@@ -103,7 +103,7 @@ export class Outskirts {
     // a proper forest: mesquite and oak with fat, lumpy canopies; cedars and pines; undergrowth in the gaps, so you cannot see straight through
     for (const [k, c] of [["leaf4", "#4d7a2e"], ["leaf5", "#3a6a2a"], ["pine", "#1f3d27"], ["pine2", "#2b5233"], ["bush", "#35542a"], ["bush2", "#4a6a2e"]] as [string, string][]) b.defMat(k, c, {});
     const LEAF = ["leaf", "leaf2", "leaf3", "leaf4", "leaf5"], inForest = (x: number, z: number) => !(x > 30 && z > -250) && Math.hypot(x - RIVAL.x, z - RIVAL.z) >= 150 && Math.hypot(x - C.x, z - C.z) >= 17 && Math.hypot(x, z) <= 540;
-    for (let gx = -340; gx < 340; gx += 9.5) for (let gz = -150; gz > -560; gz -= 9.5) {
+    for (let gx = -340; gx < 340; gx += 11) for (let gz = -150; gz > -560; gz -= 11) {
       const x = gx + (R() - 0.5) * 7, z = gz + (R() - 0.5) * 7, kind = R();
       if (R() < 0.14 || !inForest(x, z)) continue;
       if (kind < 0.3) {   // cedar / pine: a trunk and three stacked cones
@@ -114,17 +114,17 @@ export class Outskirts {
         const h = 3.2 + R() * 2.4, w = 0.4 + R() * 0.3, big = 4.4 + R() * 2.6, m1 = LEAF[(R() * 5) | 0], m2 = LEAF[(R() * 5) | 0];
         b.cyl("bark", x, h / 2, z, w, h, { tess: 6, dia2: w * 0.6 });
         const fx = (R() - 0.5) * 1.6, fz = (R() - 0.5) * 1.6; b.beam("bark", new Vector3(x, h * 0.55, z), new Vector3(x + fx, h + 0.8, z + fz), 0.11, 5);
-        b.sphere("leaf2", x, h + big * 0.08, z, big * 0.92, 6);
-        b.sphere(m1, x, h + big * 0.42, z, big * 0.86, 6);
-        for (let k = 0; k < 4; k++) { const an = k * 1.571 + R() * 0.8, rr = big * (0.3 + R() * 0.12); b.sphere(k % 2 ? m1 : m2, x + Math.cos(an) * rr, h + big * (0.22 + R() * 0.3), z + Math.sin(an) * rr, big * (0.5 + R() * 0.18), 6); }
+        b.sphere("leaf2", x, h + big * 0.08, z, big * 0.92, 5);
+        b.sphere(m1, x, h + big * 0.42, z, big * 0.86, 5);
+        for (let k = 0; k < 2; k++) { const an = k * 3.14 + R() * 0.8, rr = big * (0.3 + R() * 0.12); b.sphere(k % 2 ? m1 : m2, x + Math.cos(an) * rr, h + big * (0.22 + R() * 0.3), z + Math.sin(an) * rr, big * (0.5 + R() * 0.18), 5); }
       }
       b.blocker(x - 0.3, 0, z - 0.3, x + 0.3, 4, z + 0.3);
     }
     // undergrowth: low bushes between the trees
-    for (let gx = -340; gx < 340; gx += 7) for (let gz = -150; gz > -560; gz -= 7) {
+    for (let gx = -340; gx < 340; gx += 9) for (let gz = -150; gz > -560; gz -= 9) {
       const x = gx + (R() - 0.5) * 6, z = gz + (R() - 0.5) * 6, d = 1.3 + R() * 1.6;
       if (R() < 0.5 || !inForest(x, z)) continue;
-      b.sphere(R() < 0.5 ? "bush" : "bush2", x, d * 0.38, z, d, 5);
+      b.sphere(R() < 0.5 ? "bush" : "bush2", x, d * 0.38, z, d, 4);
     }
     // the hunters' camp: a tent, a fire ring with log seats, a cooler, and a sign
     b.box("tent", C.x - 4, 0.9, C.z + 1, 3.2, 1.8, 2.6, true); b.beam("tentd", new Vector3(C.x - 4, 1.9, C.z - 0.4), new Vector3(C.x - 4, 1.9, C.z + 2.4), 0.12);

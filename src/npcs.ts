@@ -263,7 +263,7 @@ export class Human {
     // ---- head: skull, jaw, ears, nose, brows, eyes, mouth, hair
     const HY = 1.665, HAIR_TILT = 0.55;
     ball(0.225, skin, this.root, 0, HY, 0, 0.9, 1.1, 1.0, 22);                              // skull
-    ball(0.19, skin, this.root, 0, HY - 0.06, 0.012, 0.95, 0.88, 0.98, 20);                 // lower face: a soft rounded jaw that blends into the skull, no pointy chin
+    ball(0.19, skin, this.root, 0, HY - 0.075, -0.006, 0.94, 0.86, 0.94, 20);                 // lower face: a soft rounded jaw that blends into the skull, no pointy chin
     for (const s of [-1, 1]) {
       ball(0.05, skin, this.root, s * 0.102, HY - 0.005, -0.004, 0.45, 1, 0.8, 10);       // ears
       ball(0.026, "#f4f4f2", this.root, s * 0.04, HY + 0.012, 0.099, 1, 0.8, 0.5, 10);     // eye whites

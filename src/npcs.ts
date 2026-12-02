@@ -53,7 +53,7 @@ function hardHatParts(sc: Scene): { mesh: Mesh; x: number; y: number; z: number 
 }
 
 /** the unlockable hats: each is its own shape, built from simple solids and positioned from the brim line of the head (y = 0 is where a hard hat's brim sits) */
-export type HatKind = "hardhat" | "cone" | "beanie" | "cowboy" | "cap" | "helmet" | "tophat" | "tinfoil" | "sombrero" | "fur" | "bucket" | "party" | "robot" | "crown";
+export type HatKind = "hardhat" | "cone" | "beanie" | "cowboy" | "cap" | "helmet" | "tophat" | "tinfoil" | "sombrero" | "fur" | "bucket" | "party" | "robot" | "crown" | "antlers";
 function hatParts(sc: Scene, kind: HatKind): { mesh: Mesh; x: number; y: number; z: number; hex: string; shine?: boolean; glow?: boolean; alpha?: number }[] {
   type P = { mesh: Mesh; x: number; y: number; z: number; hex: string; shine?: boolean; glow?: boolean; alpha?: number };
   const out: P[] = [];
@@ -81,6 +81,15 @@ function hatParts(sc: Scene, kind: HatKind): { mesh: Mesh; x: number; y: number;
     case "bucket": cyl("bk", 0.22, 0.28, 0.13, 0.07, "#3a7a8a"); cyl("bkbrim", 0.46, 0.46, 0.014, 0.0, "#3a7a8a"); box(0.03, 0.06, 0.012, 0.1, 0.03, 0.14, "#ff7a1a"); box(0.02, 0.07, 0.012, 0.12, 0.02, 0.14, "#e8e8d0"); break;
     case "party": cyl("pcone", 0.012, 0.24, 0.32, 0.17, "#ff8ad8"); cyl("pstripe1", 0.07, 0.15, 0.04, 0.17, "#ffffff"); cyl("pstripe2", 0.13, 0.19, 0.04, 0.08, "#ffd24a"); ball(0.07, 0, 0.34, 0, "#ffd24a", { glow: true }); break;
     case "robot": box(0.44, 0.44, 0.42, 0, -0.04, 0, "#9aa4b0", { shine: true }); box(0.34, 0.1, 0.02, 0, 0.0, 0.215, "#10151c"); for (const s of [-1, 1]) ball(0.05, s * 0.07, 0.0, 0.225, "#2ee6ff", { glow: true }); box(0.2, 0.025, 0.02, 0, -0.14, 0.215, "#2a3446"); cyl("rant", 0.012, 0.012, 0.16, 0.26, "#cfd8e0"); ball(0.045, 0, 0.35, 0, "#ff3ad6", { glow: true }); for (const s of [-1, 1]) cyl("rear", 0.07, 0.07, 0.06, -0.04, "#6a7480").rotation.z = Math.PI / 2; break;
+    case "antlers": {   // the prize buck's rack: a band, and two beams each with tines, curving up and out
+      cyl("antband", 0.25, 0.25, 0.03, 0.02, "#6a4a30");
+      for (const s of [-1, 1]) {
+        const beam = (len: number, x: number, y: number, z: number, rz: number, rx: number, d: number) => { const m = MeshBuilder.CreateCylinder("antler", { diameterTop: d * 0.5, diameterBottom: d, height: len, tessellation: 7 }, sc); m.rotation.z = rz; m.rotation.x = rx; out.push({ mesh: m, x, y, z, hex: "#e8dcc0" }); };
+        beam(0.34, s * 0.1, 0.17, 0.02, -s * 0.35, -0.1, 0.04); beam(0.3, s * 0.2, 0.35, 0.0, -s * 0.12, -0.25, 0.034);   // the main beam in two sweeps
+        beam(0.16, s * 0.13, 0.22, 0.12, -s * 0.9, -0.2, 0.026); beam(0.16, s * 0.2, 0.27, 0.0, -s * 0.8, 0, 0.024); beam(0.15, s * 0.24, 0.38, -0.05, -s * 0.5, 0.2, 0.022); beam(0.12, s * 0.22, 0.48, -0.03, -s * 0.15, -0.3, 0.02);   // tines
+      }
+      break;
+    }
     case "crown": cyl("crown", 0.28, 0.24, 0.12, 0.06, "#f2c230", { shine: true }); for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2; const sp = MeshBuilder.CreateCylinder("cpt", { diameterTop: 0.0, diameterBottom: 0.06, height: 0.09, tessellation: 6 }, sc); out.push({ mesh: sp, x: Math.cos(a) * 0.125, y: 0.15, z: Math.sin(a) * 0.125, hex: "#f2c230", shine: true }); ball(0.03, Math.cos(a) * 0.125, 0.21, Math.sin(a) * 0.125, "#c4231c", { glow: true }); } break;
     default: break;
   }

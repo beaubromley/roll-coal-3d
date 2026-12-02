@@ -671,6 +671,8 @@ export class Vehicles {
       spot = new Vector3(px, sup, pz); break;
     }
     if (!spot) spot = new Vector3(v.x - rx * off, 0, v.z - rz * off);
+    // on a hill the ground under the door is higher than the support check found: stand on the terrain (or the truck's own ground), never inside it
+    if (this.terrain) spot.y = Math.max(spot.y, this.terrain(spot.x, spot.z), v.gy ?? 0) + 0.35;
     this.active = null; this.setSolid(v, true); v.speed = 0;
     this.player.body.seated = false; this.player.bodyHold = false;
     this.player.ride = false; this.player.third = this.wasThird;

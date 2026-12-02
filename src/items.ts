@@ -70,9 +70,12 @@ export class Items {
     const o = p.pos.add(new Vector3(0, 1.55, 0)), ray = p.cam.getForwardRay(200), d = ray.direction.clone().normalize();
     let hitAt: Vector3 | null = null;
     const sp = g.outskirts.wild.shoot(o, d);
-    const to = o.add(d.scale(sp ? 30 : 60)); hitAt = sp ? null : to.clone();
+    const cow = !sp && g.outskirts.shootCow(o, d), foot = !sp && !cow && g.outskirts.shootBigfoot(o, d);
+    const to = o.add(d.scale(sp || cow || foot ? 30 : 60)); hitAt = sp || cow || foot ? null : to.clone();
     g.outskirts.shotFx(o.add(d.scale(0.8)).add(new Vector3(0, -0.15, 0)), to, hitAt);
     if (sp) this.onBagged(sp);
+    if (cow) { g.stat("bagged"); g.flags.cowsShot = (g.flags.cowsShot ?? 0) + 1; g.sim.addCost(2500); g.gain(0, -2); g.award("cow"); g.ui.toast("BAGGED: COW", "About 1,100 lb. The neighbour bills the rig $2,500 for it."); if (g.flags.cowsShot === 1) g.radio("hank" as any, "Was that one of the Hendersons'? That's a nice cow. WAS a nice cow.", 6000); }
+    if (foot) { g.stat("bagged"); g.award("bigfootdown"); g.gain(0.2, 12); g.logBonus("Bigfoot", "+0.2 approval · +12 morale"); g.ui.toast("YOU SHOT BIGFOOT", "Eight feet of legend, down. Nobody is going to believe you."); g.radio("hank" as any, "You… you actually got him? Don't tell anybody. Nobody would believe it. Everyone would show up.", 8000); }
   }
   /** an animal went down */
   onBagged(k: Species) {
@@ -95,6 +98,7 @@ export class Items {
       { label: "The Directional Driller (Tex)", run: () => later(dd) },
       { label: "The Superintendent (Walt)", run: () => later(superintendent) },
       { label: "Houston", run: () => later(houston) },
+      ...(g.flags.hankFriend ? [{ label: "Hank (the landowner)", run: () => later(hank) }] : []),
       { label: "Mom", run: () => later(mom) },
       { label: "Never mind", cls: "alt" },
     ] as any, "Cell phone");
@@ -106,6 +110,7 @@ export class Items {
       { label: "More weight on bit (+5)", run: () => { call(); if (s.auto.on) { later(() => dale("The autodriller's running it, boss. Change the set point at the console, or I switch it off first.")); return; } s.wobTarget = clamp(s.wobTarget + 5, 0, 60); later(() => dale("WOB's at " + s.wobTarget + ". Watching the diff pressure.")); } },
       { label: "Less weight on bit (-5)", run: () => { call(); if (s.auto.on) { later(() => dale("The autodriller's running it, boss.")); return; } s.wobTarget = clamp(s.wobTarget - 5, 0, 60); later(() => dale("WOB's at " + s.wobTarget + ".")); } },
       { label: s.auto.on ? "Turn the autodriller off" : "Turn the autodriller on", run: () => { call(); s.auto.on = !s.auto.on; if (s.auto.on) g.flags.laserOn = false; later(() => dale(s.auto.on ? "Autodriller's on. Same set points as before." : "Autodriller's off. I've got the brake.")); } },
+      ...(g.flags.laserUnlocked ? [{ label: g.flags.laserOn ? "Turn the laser off" : "Switch to LASER drilling", run: () => { call(); if (g.flags.laserOn) { g.flags.laserOn = false; later(() => dale("Laser's off. Back to the bit.")); return; } if (s.mode !== "drilling") { later(() => dale("Laser only fires while we're drilling, boss. Not while we're " + s.mode + ".")); return; } g.flags.laserOn = true; s.auto.on = false; g.award("pew"); later(() => dale("Laser's firing. Five hundred an hour, nothing wears out. Autodriller's off, I don't need it.")); } }] : []),
       { label: "Trip for a new bit", run: () => { call(); if (s.mode !== "drilling" && !s.needTrip) { later(() => dale("Can't trip right now, boss. Not while we're " + s.mode + ".")); return; } g.cabinAction("trip"); } },
       { label: "Flow check's good: open the BOP", run: () => { call(); if (s.kill.stage !== "flowcheck") { later(() => dale("Nothing to open, boss. We're not at the flow check.")); return; } g.cabinAction("open"); } },
       { label: "Never mind", cls: "alt", run: () => { call(); g.radio("dale", "Okay, boss. I'll be here.", 4000); } },
@@ -139,6 +144,8 @@ export class Items {
     ] as any, "Tex — Directional Driller");
     const superintendent = () => g.say("super" as any, "Walt. Talk to me.", [
       { label: "Give me a status", run: () => { call(); later(() => g.say("super" as any, `We're at ${Math.round(s.depth).toLocaleString("en-US")} feet. Spent $${Math.round(s.cost / 1000).toLocaleString("en-US")}k against $${Math.round(3400)}k. ${s.cost > 3400000 ? "Houston's going to want to talk about that." : "Houston hasn't called yet. Keep it that way."}`, [{ label: "OK", cls: "green" }] as any, "Walt — on the phone")); } },
+      { label: "Order 4,000 gal of diesel ($14k)", run: () => { call(); g.orderSupply("fuel"); } },
+      { label: "Order 500 bbl of water ($4k)", run: () => { call(); g.orderSupply("water"); } },
       { label: "I need more crew", run: () => { call(); later(() => g.say("super" as any, "Everybody I have is already on location. Including the guy who keeps eating lunch in my truck.", [{ label: "Fair", cls: "green" }] as any, "Walt — on the phone")); } },
       { label: "Never mind", cls: "alt", run: () => { call(); g.radio("super" as any, "Okay. I'm in the truck.", 3000); } },
     ] as any, "Walt — Superintendent");
@@ -147,6 +154,12 @@ export class Items {
       { label: "Can I get more budget?", run: () => { call(); later(() => g.say("brent", "No. The AFE is the AFE. Chad said it with his whole face.", [{ label: "Worth a try", cls: "green" }] as any, "Brent — Houston Office")); } },
       { label: "Never mind", cls: "alt", run: () => { call(); g.radio("brent", "You called Houston to say nothing. We do that every day.", 4500); } },
     ] as any, "Houston Office");
+    const hank = () => g.say("hank" as any, "Hank.", [
+      { label: "Where's Old Sixty hiding?", run: () => { call(); later(() => g.say("hank" as any, g.flags.sixty ? "You got him. I'll never forgive you. Or thank you enough." : "Look for bubbles in the deep end of the pond, past five meters. Drop a deep line right in them. He'll hit hard.", [{ label: "Thanks, Hank", cls: "green" }] as any, "Hank — on the phone")); } },
+      { label: "Where's the big buck?", run: () => { call(); later(() => g.say("hank" as any, "Way down in the thick of the south forest, south and west of the camp. Big as a horse. Don't spook him. He's got a mean streak and thirty years on you.", [{ label: "Thanks, Hank", cls: "green" }] as any, "Hank — on the phone")); } },
+      { label: "Want to go hunting?", run: () => { call(); if (g.doneIds.has("hunt")) { later(() => g.say("hank" as any, "You've got my shotgun. Go on without me.", [{ label: "OK", cls: "green" }] as any, "Hank — on the phone")); return; } if (!g.daytime()) { later(() => g.say("hank" as any, "It's dark. Call me in the morning.", [{ label: "OK", cls: "green" }] as any, "Hank — on the phone")); return; } later(() => { if (!g.startSide("hunt")) g.ui.toast("NOT NOW", "Finish what you're on first."); }); } },
+      { label: "Never mind", cls: "alt", run: () => { call(); g.radio("hank" as any, "Hmph.", 3000); } },
+    ] as any, "Hank — The Landowner");
     const mom = () => { call(); const first = !g.flags.momCalled; g.flags.momCalled = true; if (first) g.gain(0, 4); g.say("mom" as any, first ? "Oh, honey! Are you wearing your hard hat? Have you eaten? You sound tired. I'm proud of you. Call your father." : pick(["Are you wearing a hard hat? Don't lie.", "I saw an oil rig on the news. Was that yours?", "Your sister's having a baby. Or a dog. I'll call you back.", "Don't work too hard. Work a normal amount."]), [{ label: "Love you, Mom", cls: "green", run: () => { if (first) g.ui.toast("+4 MORALE", "Mom is proud of you."); } }] as any, "Mom"); };
     menu();
   }
@@ -166,10 +179,12 @@ export class Items {
     if (!show && this.held === "shotgun") this.held = "none";
     // the gun in hand: on the camera in first person, on the body in third
     if (this.held === "shotgun") {
-      if (!this.gunBody) { this.gunBody = this.makeGun(); this.gunBody.parent = p.body.root; this.gunBody.position.set(0.22, 1.18, 0.5); this.gunBody.rotation.set(0.12, 0.03, 0); }
-      if (!this.gunCam) { this.gunCam = this.makeGun(); this.gunCam.parent = p.cam; this.gunCam.position.set(0.3, -0.26, 0.85); this.gunCam.rotation.set(0.05, -0.08, 0); }
+      if (!this.gunBody) { this.gunBody = this.makeGun(); this.gunBody.parent = p.body.root; this.gunBody.position.set(0.27, 1.02, 0.12); this.gunBody.rotation.set(0.18, 0.05, 0); }   // tucked under the right arm, muzzle down
+      if (!this.gunCam) { this.gunCam = this.makeGun(); this.gunCam.parent = p.cam; this.gunCam.position.set(0.42, -0.42, 0.75); this.gunCam.rotation.set(0.3, -0.1, 0); }   // resting low at the side
       this.gunBody.setEnabled(p.third); this.gunCam.setEnabled(!p.third);
-      p.body.root.rotation.y = p.yaw; p.body.useHand("gas", 0.4);
+      // resting under the arm: no raised hand
+      // walking onto the lease with a shotgun out is a safety violation
+      if (Math.hypot(p.pos.x, p.pos.z - 10) < 85 && !g.astMode) { this.held = "none"; g.sim.addCost(10000); g.sfx.bad(); g.ui.toast("FINED $10,000", "A shotgun out on location. Earl wrote it up. The shotgun goes back under your arm, and into your pocket."); g.radio("earl", "A SHOTGUN? On MY location? That's ten thousand dollars and a safety stand-down. Put it away.", 8000); }
     } else {
       this.gunBody?.setEnabled(false); this.gunCam?.setEnabled(false);
       // the phone in hand: held up in front of you, on the camera in first person and in the hand in third

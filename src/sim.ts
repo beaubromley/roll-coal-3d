@@ -382,6 +382,8 @@ export class Sim {
     }
   }
 
+  /** how far the drill pipe pressure may stray from the target and still count as in the band (psi): the second kill, in the gas zone at about 6,177 ft, is a harder well, so it gets a much wider band */
+  killBand(): number { return this.s.stats.kicksKilled >= 1 ? 320 : 120; }
   // ---- driller's-method circulation with a manual choke ----
   private stepKill(dt: number) {
     const s = this.s, k = s.kill;
@@ -409,14 +411,14 @@ export class Sim {
       this.histAt = this.killClock; const pore = s.kick.pore * 0.052 * s.depth, frac = fracAt(s.depth) * 0.052 * s.depth;
       (k.hist ??= []).push({ p: k.progress, dpp: k.dpp, tgt: k.dppTarget, cp: k.cp, bhp: pore + 150 + (k.dpp - k.dppTarget), pore, frac });
     }
-    k.total += dt; if (Math.abs(k.dpp - k.dppTarget) <= 120) k.inBand += dt;
+    k.total += dt; if (Math.abs(k.dpp - k.dppTarget) <= this.killBand()) k.inBand += dt;
     if (k.cp > k.maasp && !k.fractured) { k.fractured = true; this.events.push({ type: "fractured" }); s.cost += 220000; s.pit -= 120; }
     // kill mud displaces the hole: mud weight in the system moves to KMW
     if (p > 0.5) { s.mw += (k.kmw - s.mw) * Math.min(1, 0.04 * dt); }
     s.kick.gain = Math.max(0, s.kick.gain * (1 - p * 0.02 * dt));
     if (k.progress >= 1) {
       const frac = k.inBand / Math.max(1, k.total);
-      const good = frac > 0.7 && !k.fractured;
+      const good = frac > (s.stats.kicksKilled >= 1 ? 0.5 : 0.7) && !k.fractured;
       k.stage = "flowcheck"; k.pumping = false; s.mode = "shutin";
       // the kill leaves the hole overbalanced for good: the well must not kick again the moment it goes back to drilling
       const need = s.kick.pore + 0.3 - this.ecd - s.lcm * 0.003;

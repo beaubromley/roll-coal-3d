@@ -163,7 +163,7 @@
 
   #intro, #end { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; text-align: center; padding: 20px;
     background: radial-gradient(1200px 700px at 50% 30%, rgba(24,44,68,.5), rgba(7,11,16,.94)), #070b10; }
-  #end { display: none; }
+  #end { display: none; overflow-y: auto; -webkit-overflow-scrolling: touch; } #end > div { margin: auto; padding: 16px 0 40px; }
   #intro h1, #end h1 { font-family: var(--display); font-weight: normal; font-size: clamp(44px, 9vw, 104px); line-height: .9; margin: 0; text-transform: uppercase; letter-spacing: 1px; }
   #intro h1 em, #end h1 em { color: var(--gold); font-style: normal; }
   #intro .tag { font-size: 20px; margin: 14px 0 22px; color: #dbe6f0; } #intro .tag i { color: var(--gold); }

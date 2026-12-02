@@ -86,7 +86,7 @@ export class Wildlife {
     }
     for (let i = 0; i < 5; i++) { const a = mk("doe", 1.0, 1, 1.1, 10, 40); deerLike(a, "#9a7a55", "#d4bc94", 0, 1.0); }
     for (let i = 0; i < 3; i++) { const a = mk("buck", 1.1, 1, 1.2, 10, 42); deerLike(a, "#7a5a3a", "#cdb48a", 1, 1.12); }
-    { const a = this.base("prize", -190, -470, 1.7, 3); a.hy = 1.9; a.hp0 = 3; a.fs = 11; a.tr = 55; deerLike(a, "#5a3e26", "#c8b088", 2, 1.6); }   // the prize buck, out where the forest is thickest
+    { const a = this.base("prize", -190, -470, 2.7, 3); a.hy = 2.9; a.hp0 = 3; a.fs = 11; a.tr = 55; deerLike(a, "#5a3e26", "#c8b088", 2, 2.5); }   // the prize buck, out where the forest is thickest
   }
   private bear(x: number, z: number) {
     const a = this.base("bear", x, z, 1.5, 2), n = a.n;

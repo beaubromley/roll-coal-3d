@@ -145,7 +145,7 @@ export class Outskirts {
   private bfEye() { if (!this.bfEyeMat) { const m = new StandardMaterial("bfeye", this.scene); m.emissiveColor = new Color3(1, 0.85, 0.3); m.diffuseColor = Color3.Black(); m.disableLighting = true; this.bfEyeMat = m; } return this.bfEyeMat; }
   /** Bigfoot keeps his distance: he stands about, and walks off when you get close, to turn up somewhere else a while later */
   private bigfootStep(dt: number) {
-    const bf = this.bf; if (!bf) return; const g = this.g, p = g.player.pos, POSTS: [number, number][] = [[-120, -430], [70, -480], [-260, -190], [160, -420], [-20, -250], [-190, -440]];
+    const bf = this.bf; if (!bf || this.g.flags.bigfootDead) return; const g = this.g, p = g.player.pos, POSTS: [number, number][] = [[-120, -430], [70, -480], [-260, -190], [160, -420], [-20, -250], [-190, -440]];
     const d = Math.hypot(p.x - bf.position.x, p.z - bf.position.z);
     bf.position.y = Math.max(0, this.terrain(bf.position.x, bf.position.z));
     if (d < 70 && !this.bfSeen) { this.bfSeen = true; g.ui.toast("DISCOVERED", "BIGFOOT? (Something big is watching you from the trees.)"); g.sfx.good(); g.gain(0, 6); g.award("bigfoot"); }
@@ -342,7 +342,20 @@ export class Outskirts {
   /** a catch card is showing */
   catchShowing(): boolean { return this.catchT > 0; }
   isFishing(): boolean { return this.fish.st !== "idle"; }
-  nearPeople(x: number, z: number): boolean { return Math.hypot(x - FARM.x, z - FARM.z) < 95 || Math.hypot(x - TACO.x, z - TACO.z) < 70 || Math.hypot(x - RIVAL.x, z - RIVAL.z) < 75; }
+  /** a shot at the cattle: true if one went down (the neighbour will want paying) */
+  shootCow(o: Vector3, d: Vector3): boolean {
+    let best = -1, bt = 90;
+    this.cows.forEach((c, i) => { if (c.down > 0) return; const ctr = new Vector3(c.x, this.terrain(c.x, c.z) + 1.0, c.z), v = ctr.subtract(o), t = Vector3.Dot(v, d); if (t < 1 || t > bt) return; if (Math.sqrt(Math.max(0, v.lengthSquared() - t * t)) < 1.15 + 0.03 * t) { best = i; bt = t; } });
+    if (best < 0) return false; const c = this.cows[best]; c.down = 90; c.sp = 0; return true;
+  }
+  /** a shot at Bigfoot */
+  shootBigfoot(o: Vector3, d: Vector3): boolean {
+    const bf = this.bf; if (!bf || !bf.isEnabled() || this.g.flags.bigfootDead) return false;
+    const ctr = new Vector3(bf.position.x, bf.position.y + 1.5, bf.position.z), v = ctr.subtract(o), t = Vector3.Dot(v, d); if (t < 1 || t > 120) return false;
+    if (Math.sqrt(Math.max(0, v.lengthSquared() - t * t)) > 1.3) return false;
+    this.g.flags.bigfootDead = true; this.bfRun = 0; bf.rotation.x = -1.4; setTimeout(() => bf.setEnabled(false), 5000); return true;
+  }
+  nearPeople(x: number, z: number): boolean { return Math.hypot(x - FARM.x, z - FARM.z) < 45 || Math.hypot(x - TACO.x, z - TACO.z) < 70 || Math.hypot(x - RIVAL.x, z - RIVAL.z) < 75; }
   shotFx(o: Vector3, to: Vector3, puffAt: Vector3 | null) {
     const f = this.fx, d = to.subtract(o), len = d.length(); if (len < 0.1) return;
     f.tracer.setEnabled(true); f.tracer.position.copyFrom(o.add(to).scale(0.5)); f.tracer.scaling.y = len;

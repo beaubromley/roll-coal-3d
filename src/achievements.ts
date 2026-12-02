@@ -37,6 +37,8 @@ export const ACHIEVEMENTS: Ach[] = [
   { id: "bag1", name: "Dinner Is Served", desc: "Bag an animal." },
   { id: "variety", name: "Full Game Bag", desc: "Bag five different kinds of animal." },
   { id: "trophy", name: "Trophy Buck", desc: "Bag the prize buck.", secret: true },
+  { id: "cow", name: "Beef: It's What's For Dinner", desc: "Shoot a cow. The neighbour will send a bill.", secret: true },
+  { id: "bigfootdown", name: "Cryptid Control", desc: "Shoot Bigfoot.", secret: true },
   { id: "td", name: "Total Depth", desc: `Reach ${WELL.td.toLocaleString("en-US")} feet.`, check: (g) => g.sim.s.depth >= WELL.td - 1 },
 ];
 
@@ -56,7 +58,7 @@ export const HATS: Hat[] = [
   { id: "bucket", name: "Old Sixty Bucket Hat", icon: "🎣", ach: "sixty" },
   { id: "party", name: "Zero Harm Party Hat", icon: "🥳", ach: "zero" },
   { id: "tinfoil", name: "Tinfoil Hat", icon: "🛸", ach: "nightcall" },
-  { id: "crown", name: "Trophy Crown", icon: "👑", ach: "trophy" },
+  { id: "antlers", name: "Prize Buck Antlers", icon: "🦌", ach: "trophy" },
 ];
 
 export function checkAchievements(g: Game) {

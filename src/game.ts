@@ -259,10 +259,12 @@ export class Game {
   }
   /** achievements */
   private achT = 1;
-  hasAward(id: string) { return !!(this.flags.ach && this.flags.ach[id]); }
+  hasAward(id: string) { return !!(this.flags.ach && this.flags.ach[id]) || this.globalAch().has(id); }
+  private globalAch(): Set<string> { try { return new Set<string>(JSON.parse(localStorage.getItem("rcmh2.ach") ?? "[]")); } catch { return new Set<string>(); } }
   award(id: string) {
     const a = ACHIEVEMENTS.find((x) => x.id === id); if (!a || this.hasAward(id)) return;
     (this.flags.ach ??= {})[id] = Math.round(this.realT);
+    try { const set = this.globalAch(); set.add(id); localStorage.setItem("rcmh2.ach", JSON.stringify([...set])); } catch { /* ignore */ }
     this.sfx.good(); this.ui.toast("★ ACHIEVEMENT", a.name + " — " + a.desc); this.gain(0, 2);
   }
   /** the tally book on the pause screen */
@@ -962,10 +964,10 @@ export class Game {
         const set = (id: string, t: string) => { const e = p.querySelector(id); if (e) e.textContent = t; };
         set("#gd", String(Math.round(k.dpp))); set("#gdt", "target " + Math.round(k.dppTarget)); set("#gc", String(Math.round(k.cp))); set("#chv", String(Math.round(k.choke * 100)));
         const gc = p.querySelector<HTMLElement>("#gc"); if (gc) gc.style.color = k.cp > k.maasp * 0.9 ? "var(--red)" : "";
-        const off = Math.abs(k.dpp - k.dppTarget); const gd = p.querySelector<HTMLElement>("#gd"); if (gd) gd.style.color = off <= 120 ? "var(--green)" : off <= 250 ? "var(--gold)" : "var(--red)";
+        const off = Math.abs(k.dpp - k.dppTarget); const gd = p.querySelector<HTMLElement>("#gd"); if (gd) { const B = this.sim.killBand(); gd.style.color = off <= B ? "var(--green)" : off <= B * 2 ? "var(--gold)" : "var(--red)"; }
         // bar: map ±400 psi around target to the bar width
         const needle = p.querySelector<HTMLElement>("#gneedle"), band = p.querySelector<HTMLElement>("#gband"), tgt = p.querySelector<HTMLElement>("#gtgt");
-        if (needle && band && tgt) { const pos = clamp(50 + ((k.dpp - k.dppTarget) / 800) * 100, 0, 100); needle.style.left = pos + "%"; tgt.style.left = "50%"; band.style.left = "35%"; band.style.width = "30%"; }
+        if (needle && band && tgt) { const pos = clamp(50 + ((k.dpp - k.dppTarget) / 800) * 100, 0, 100); needle.style.left = pos + "%"; tgt.style.left = "50%"; const bw = (2 * this.sim.killBand() / 800) * 100; band.style.left = (50 - bw / 2) + "%"; band.style.width = bw + "%"; }
         const sl = p.querySelector<HTMLInputElement>("#chk"); if (sl && document.activeElement !== sl) sl.value = String(Math.round(k.choke * 100));
         const r = p.querySelectorAll(".row b"); if (r[0]) { r[0].textContent = Math.round(k.progress * 100) + "%"; const pct = Math.round((k.inBand / Math.max(1, k.total)) * 100); r[1].textContent = pct + "%"; r[1].className = pct > 70 ? "ok" : "bad"; r[2].textContent = s.mw.toFixed(2) + " ppg"; }
       }
@@ -1244,7 +1246,25 @@ export class Game {
       const leg = MeshBuilder.CreateCylinder("al", { diameter: 0.35, height: 26, tessellation: 6 }, sc); leg.material = orange; leg.position.set(ox + x * 0.8, 13.2, oz + z * 0.8);
     }
     const pipe = MeshBuilder.CreateCylinder("apipe", { diameter: 0.3, height: 1, tessellation: 8 }, sc); pipe.material = steel; this.arm.pipe = pipe; pipe.position.set(ox, 10, oz); pipe.scaling.y = 20;
-    const topd = MeshBuilder.CreateBox("atd", { width: 1.2, height: 2, depth: 1.2 }, sc); topd.material = orange; topd.position.set(ox, 22, oz); this.arm.rig = topd;
+    // a proper top drive on the mast: travelling block with sheaves, bails, a swivel and gooseneck with its hose, the drive motor and gearbox, and a spinning quill with a saver sub
+    {
+      const dark = new StandardMaterial("astd", sc); dark.diffuseColor = Color3.FromHexString("#2a2f36");
+      const yellow = new StandardMaterial("astdy", sc); yellow.diffuseColor = Color3.FromHexString("#e8b923");
+      const td = new TransformNode("atopdrive", sc); td.position.set(ox, 21, oz);
+      const part = (m: Mesh, mat: StandardMaterial, x: number, y: number, z: number) => { m.material = mat; m.parent = td; m.position.set(x, y, z); m.isPickable = false; return m; };
+      part(MeshBuilder.CreateBox("atdblk", { width: 2.2, height: 0.9, depth: 1.5 }, sc), yellow, 0, 4.4, 0);
+      for (const sx of [-0.55, 0.55]) { const sh = part(MeshBuilder.CreateCylinder("atdsh", { diameter: 0.95, height: 0.3, tessellation: 16 }, sc), dark, sx, 4.4, 0); sh.rotation.x = Math.PI / 2; }
+      for (const sx of [-0.5, 0.5]) part(MeshBuilder.CreateBox("atdbail", { width: 0.14, height: 1.9, depth: 0.14 }, sc), steel, sx, 3.0, 0);
+      part(MeshBuilder.CreateCylinder("atdsw", { diameter: 0.75, height: 0.9, tessellation: 14 }, sc), dark, 0, 2.2, 0);
+      part(MeshBuilder.CreateCylinder("atdgn", { diameter: 0.3, height: 1.1, tessellation: 10 }, sc), steel, 0, 2.75, -0.5).rotation.x = Math.PI / 2.6;
+      const hose = part(MeshBuilder.CreateCylinder("atdhose", { diameter: 0.14, height: 4.2, tessellation: 8 }, sc), dark, 1.1, 1.2, -1.3); hose.rotation.z = -0.55; hose.rotation.x = 0.1;
+      part(MeshBuilder.CreateCylinder("atdmot", { diameter: 1.15, height: 1.6, tessellation: 18 }, sc), orange, 0, 0.95, 0);
+      part(MeshBuilder.CreateBox("atdgb", { width: 1.6, height: 0.95, depth: 1.35 }, sc), dark, 0, -0.1, 0);
+      const quill = part(MeshBuilder.CreateCylinder("atdq", { diameter: 0.42, height: 1.5, tessellation: 12 }, sc), steel, 0, -1.3, 0);
+      part(MeshBuilder.CreateBox("atdmark", { width: 0.5, height: 0.08, depth: 0.1 }, sc), yellow, 0, -0.7, 0.24).parent = quill;
+      part(MeshBuilder.CreateCylinder("atdsub", { diameter: 0.55, height: 0.45, tessellation: 12 }, sc), dark, 0, -2.2, 0);
+      (this.arm as any).quill = quill; this.arm.rig = td as any;
+    }
     // the driller's station: a desk, a chair and three live monitors (the same EDR, autodriller and parameters screens as the main rig)
     const desk = MeshBuilder.CreateBox("acon", { width: 4.2, height: 1.0, depth: 1.1 }, sc); desk.material = steel; desk.position.set(ox + 4, 0.75, oz + 3);
     this.colliders.push({ x0: ox + 1.9, x1: ox + 6.1, y0: 0.5, y1: 1.5, z0: oz + 2.4, z1: oz + 3.6 });
@@ -1313,6 +1333,12 @@ export class Game {
   /** with the autodriller on, Dale now and then nudges a set point himself (and says so). They never wander on their own. */
   /** notes that pop up when the rig needs something ordered, with the order button on the note itself */
   private supplyEl: HTMLDivElement | null = null; private supplyT = 0; private ordering = new Set<string>();
+  /** order a delivery from the phone, the same as the supply notes (diesel 4,000 gal, water 500 bbl) */
+  orderSupply(kind: "fuel" | "water") {
+    const s = this.sim.s; if (this.ordering.has(kind)) { this.ui.toast("ALREADY ON THE WAY", kind === "fuel" ? "The diesel truck is already coming." : "The water hauler is already coming."); return; }
+    this.ordering.add(kind); this.sfx.click(); this.radio("brent", kind === "fuel" ? "Diesel is ordered. The truck is about twenty minutes out." : "Water is ordered. The hauler is on his way.", 6000);
+    setTimeout(() => { if (kind === "fuel") { s.fuel += 4000; this.sim.addCost(14000); this.radio("earl", "Fuel truck's here. Four thousand gallons.", 5000); } else { s.fracBbl += 500; this.sim.addCost(4000); this.radio("earl", "Water truck's here. Five hundred barrels in the frac tanks.", 5000); } this.ordering.delete(kind); this.sfx.good(); }, (kind === "fuel" ? 18 : 14) * 1000);
+  }
   private supplyNotes(dt: number) {
     const s = this.sim.s; this.supplyT -= dt; if (this.supplyT > 0 && this.supplyEl) return; this.supplyT = 1;
     const notes: { id: string; text: string; label: string; run: () => void }[] = [];
@@ -1366,6 +1392,7 @@ export class Game {
     // the storm keeps throwing rock at the site
     this.stormT -= dt;
     if (this.stormT <= 0 && s.mode === "drilling") { this.stormT = 26 + Math.random() * 20; this.finale.debrisHit(); }
+    { const q = (a as any).quill as Mesh | undefined; if (q && s.mode === "drilling" && s.rop > 0) q.rotation.y += dt * 9; }
     if (a.pipe && a.site) { a.pipe.scaling.y = 20 + a.depth * 0.02; a.pipe.position.y = 10 - a.depth * 0.005; }
   }
   armSpeech(d: number) {
@@ -1408,6 +1435,7 @@ export class Game {
     ];
     // keep the save (it is from just before the finale) and mark the slot with a star
     try { const k = Game.slotKey(this.slot), raw = localStorage.getItem(k); if (raw) { const d = JSON.parse(raw); d.beaten = true; d.grade = grade; localStorage.setItem(k, JSON.stringify(d)); } } catch { /* ignore */ }
+    this.award("world"); this.award("td"); if (this.incidents === 0) this.award("zero");
     $("endgrade").textContent = grade;
     const st = (k: string) => this.statGet(k), mi = (m: number) => (m / 1609.34).toFixed(2) + " mi", hm = (sec: number) => Math.floor(sec / 3600) + "h " + Math.floor((sec % 3600) / 60) + "m";
     const stats: [string, string][] = [["Steps walked", fmt(st("walkedM") / 0.75)], ["Distance on foot", mi(st("walkedM"))], ["Distance driven", mi(st("drivenM"))], ["Drone distance", mi(st("droneM"))], ["Time on your feet at a sprint", hm(st("sprintSec"))],

@@ -302,7 +302,6 @@ export class Human {
         c.scaling.set(sx, 1, sz); c.position.set(0, HY + dy, 0); c.rotation.y = Math.PI + (Math.PI / 2 - arc * Math.PI); return c;   // centre the arc on the face
       };
       const lens = arcMesh(0.036, 0.008, 0.222, 0.246, 0.3); lens.material = gm; lens.parent = this.root; ppeAdd(lens);
-      ppeAdd(mk(arcMesh(0.011, 0.0285, 0.224, 0.248, 0.3), "#15171a"));      // brow bar
       for (const s of [-1, 1]) {
         const tp = MeshBuilder.CreateBox("temple", { width: 0.006, height: 0.01, depth: 0.1 }, sc); tp.position.set(s * 0.1, HY + 0.018, -0.012); tp.rotation.y = 0; ppeAdd(mk(tp, "#15171a"));
       }

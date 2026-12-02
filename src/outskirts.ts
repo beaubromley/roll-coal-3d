@@ -265,7 +265,7 @@ export class Outskirts {
   }
   private boardBoat() {
     const g = this.g, B = this.boat, p = g.player; if (!B.node) return;
-    B.aboard = true; B.spd = p.speedMul; p.speedMul = 0; g.ui.toast("IN THE BOAT", "W / S row, A / D turn. Fish from here, and take it out to the deep end. X climbs out when you are next to the dock or a shore.");
+    B.aboard = true; B.spd = p.speedMul; p.speedMul = 0; g.ui.toast("IN THE BOAT", "Look where you want to go and hold W to row (S backs up, A / D nudge the turn). Fish from here, and take it out to the deep end. X climbs out when you are next to the dock or a shore.");
   }
   private leaveBoat() {
     const g = this.g, B = this.boat, p = g.player, land = this.landNear();
@@ -283,6 +283,8 @@ export class Outskirts {
           this.boat.rowT += dt * (fwd ? 5 : 0.4);
           B.v += (fwd * (fwd > 0 ? 7.2 : 3.2) * (0.9 + 0.1 * Math.sin(B.rowT * 2)) - B.v) * Math.min(1, dt * 2.4);
           B.yaw -= turn * dt * (0.9 + Math.min(1, Math.abs(B.v) / 3) * 0.7);
+          // rowing forward turns the bow toward where you are looking: look where you want to go and hold W
+          if (fwd > 0) { let df = p.yaw - B.yaw; while (df > Math.PI) df -= Math.PI * 2; while (df < -Math.PI) df += Math.PI * 2; B.yaw += df * Math.min(1, dt * 2.4); }
         }
         if (!fwd) B.v *= Math.max(0, 1 - dt * 0.8);
         const nx = B.x + Math.sin(B.yaw) * B.v * dt, nz = B.z + Math.cos(B.yaw) * B.v * dt, u = ((nx - POND.x) / (POND.rx - 4)) ** 2 + ((nz - POND.z) / (POND.rz - 4)) ** 2, dk = B.dock;

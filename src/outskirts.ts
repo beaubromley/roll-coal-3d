@@ -235,7 +235,8 @@ export class Outskirts {
   /** a shot from o toward the target: flash at the muzzle, a tracer line, and a puff where it lands */
   /** the rowboat: climb in at the dock, row with W / S and turn with A / D, fish from it, climb out at any shore */
   boat = { node: null as TransformNode | null, x: 0, z: 0, yaw: Math.PI / 2, v: 0, aboard: false, oars: [] as TransformNode[], rowT: 0, spd: 1, dock: { x0: 0, x1: 0, z: 0 } };
-  private bkeys = new Set<string>();
+  private bkeys = new Set<string>(); private boatHint = -99; private boatEl: HTMLDivElement | null = null;
+  private boatHud(text: string | null) { if (!this.boatEl) { const d = document.createElement("div"); d.style.cssText = "position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:7;display:none;padding:5px 12px;background:rgba(10,16,24,.85);border:2px solid #4fd6ff;color:#fff;font:700 12px system-ui,sans-serif;pointer-events:none"; document.body.appendChild(d); this.boatEl = d; } this.boatEl.style.display = text ? "block" : "none"; if (text) this.boatEl.textContent = text; }
   private buildBoat(x: number, z: number) {
     const sc = this.scene, bn = new TransformNode("rowboat", sc), B = this.boat;
     const mat = (hex: string) => { const m = new StandardMaterial("bm" + hex, sc); m.diffuseColor = Color3.FromHexString(hex); m.specularColor = Color3.Black(); return m; };
@@ -274,10 +275,12 @@ export class Outskirts {
   }
   private updateBoat(dt: number) {
     const B = this.boat, g = this.g, p = g.player; if (!B.node) return;
+    if (!B.aboard) this.boatHud(null);
     if (B.aboard) {
       if (g.veh.riding || g.astMode) { B.aboard = false; p.speedMul = B.spd || 1; }
       else {
-        const k = this.bkeys, fwd = (k.has("KeyW") || k.has("ArrowUp") ? 1 : 0) - (k.has("KeyS") || k.has("ArrowDown") ? 1 : 0), turn = (k.has("KeyD") || k.has("ArrowRight") ? 1 : 0) - (k.has("KeyA") || k.has("ArrowLeft") ? 1 : 0);
+        const k = this.bkeys, pk: Set<string> = (p as any).keys ?? new Set<string>(), has = (...c: string[]) => c.some((x) => k.has(x) || pk.has(x)), tm = p.touchMove;   // keys from our own listener or the player's, and the touch stick
+        const fwd = Math.max(-1, Math.min(1, (has("KeyW", "ArrowUp") ? 1 : 0) - (has("KeyS", "ArrowDown") ? 1 : 0) + (tm.y || 0))), turn = Math.max(-1, Math.min(1, (has("KeyD", "ArrowRight") ? 1 : 0) - (has("KeyA", "ArrowLeft") ? 1 : 0) + (tm.x || 0)));
         if (g.ui.panelOpen || g.paused || this.fish.st === "charge") { /* no rowing while a panel is up or you are casting */ }
         else {
           this.boat.rowT += dt * (fwd ? 5 : 0.4);
@@ -289,7 +292,8 @@ export class Outskirts {
         if (!fwd) B.v *= Math.max(0, 1 - dt * 0.8);
         const nx = B.x + Math.sin(B.yaw) * B.v * dt, nz = B.z + Math.cos(B.yaw) * B.v * dt, u = ((nx - POND.x) / (POND.rx - 4)) ** 2 + ((nz - POND.z) / (POND.rz - 4)) ** 2, dk = B.dock;
         const onDock = Math.abs(nz - dk.z) < 1.9 && nx > dk.x0 - 1.2 && nx < dk.x1 + 1.2;
-        if (u > 1 || onDock) { B.v *= -0.2; } else { B.x = nx; B.z = nz; }
+        if (u > 1 || onDock) { B.v *= -0.2; if (fwd > 0 && this.t - this.boatHint > 4) { this.boatHint = this.t; g.ui.toast("AGAINST THE BANK", onDock ? "The dock is in the way. Look out over the water and row around it." : "That's the shore. Turn toward open water."); } } else { B.x = nx; B.z = nz; }
+        this.boatHud(`ROWBOAT · ${Math.abs(B.v).toFixed(1)} m/s · hold W to row where you look · S back · X climb out`);
         // you stand in the boat: it carries you
         p.pos.set(B.x, WATER_Y + 0.5, B.z); p.vel.setAll(0); p.grounded = true;
         if (this.fish.st === "idle") p.body.root.rotation.y = B.yaw;

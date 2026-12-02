@@ -250,7 +250,9 @@ export class Outskirts {
     for (const s of [-1, 1]) { const piv = new TransformNode("oar", sc); piv.parent = bn; piv.position.set(s * 0.74, 0.6, -0.05); const oar = MeshBuilder.CreateCylinder("oar", { diameter: 0.045, height: 2.0, tessellation: 6 }, sc); oar.material = wood; oar.parent = piv; oar.rotation.z = Math.PI / 2; oar.position.x = s * 0.55; oar.isPickable = false; const blade = MeshBuilder.CreateBox("blade", { width: 0.4, height: 0.02, depth: 0.14 }, sc); blade.material = dark; blade.parent = piv; blade.position.x = s * 1.5; blade.isPickable = false; B.oars.push(piv); }
     B.node = bn; B.x = x; B.z = z; B.yaw = Math.PI / 2; bn.position.set(x, WATER_Y, z); bn.rotation.y = B.yaw;
     B.dock = { x0: x - 4.2 - 0.2, x1: x - 4.2 + 18.4, z: z - 2.9 };
-    window.addEventListener("keydown", (ev) => { this.bkeys.add(ev.code); if (ev.code === "KeyX" && !ev.repeat && this.boat.aboard) this.leaveBoat(); });   // X climbs out (E is for fishing while you are aboard) window.addEventListener("keyup", (ev) => this.bkeys.delete(ev.code)); window.addEventListener("blur", () => this.bkeys.clear());
+    // (X climbs out; E is for fishing while you are aboard)
+    window.addEventListener("keydown", (ev) => { this.bkeys.add(ev.code); if (ev.code === "KeyX" && !ev.repeat && this.boat.aboard) this.leaveBoat(); });
+    window.addEventListener("keyup", (ev) => this.bkeys.delete(ev.code)); window.addEventListener("blur", () => this.bkeys.clear());
   }
   /** the nearest bit of land to the boat (for climbing out), or null if it is all water */
   private landNear(): Vector3 | null {
@@ -266,7 +268,7 @@ export class Outskirts {
   }
   private boardBoat() {
     const g = this.g, B = this.boat, p = g.player; if (!B.node) return;
-    B.aboard = true; B.spd = p.speedMul; p.speedMul = 0; g.ui.toast("IN THE BOAT", "Look where you want to go and hold W to row (S backs up, A / D nudge the turn). Fish from here, and take it out to the deep end. X climbs out when you are next to the dock or a shore.");
+    B.aboard = true; B.spd = p.speedMul; p.speedMul = 0; B.v = 0; B.yaw = -Math.PI / 2; p.yaw = B.yaw;   // bow and view toward the open water g.ui.toast("IN THE BOAT", "Look where you want to go and hold W to row (S backs up, A / D nudge the turn). Fish from here, and take it out to the deep end. X climbs out when you are next to the dock or a shore.");
   }
   private leaveBoat() {
     const g = this.g, B = this.boat, p = g.player, land = this.landNear();
@@ -290,12 +292,14 @@ export class Outskirts {
           if (fwd > 0) { let df = p.yaw - B.yaw; while (df > Math.PI) df -= Math.PI * 2; while (df < -Math.PI) df += Math.PI * 2; B.yaw += df * Math.min(1, dt * 2.4); }
         }
         if (!fwd) B.v *= Math.max(0, 1 - dt * 0.8);
-        const nx = B.x + Math.sin(B.yaw) * B.v * dt, nz = B.z + Math.cos(B.yaw) * B.v * dt, u = ((nx - POND.x) / (POND.rx - 4)) ** 2 + ((nz - POND.z) / (POND.rz - 4)) ** 2, dk = B.dock;
+        const nx = B.x + Math.sin(B.yaw) * B.v * dt, nz = B.z + Math.cos(B.yaw) * B.v * dt, uAt = (x: number, z: number) => ((x - POND.x) / (POND.rx - 1.5)) ** 2 + ((z - POND.z) / (POND.rz - 1.5)) ** 2, u = uAt(nx, nz), dk = B.dock;
         const onDock = Math.abs(nz - dk.z) < 1.9 && nx > dk.x0 - 1.2 && nx < dk.x1 + 1.2;
         // a boat that is already inside the dock or past the bank (an old save, a bad spot) is never pinned: it may move freely until it is clear
-        const u0 = ((B.x - POND.x) / (POND.rx - 4)) ** 2 + ((B.z - POND.z) / (POND.rz - 4)) ** 2, stuck0 = u0 > 1 || (Math.abs(B.z - dk.z) < 1.9 && B.x > dk.x0 - 1.2 && B.x < dk.x1 + 1.2);
+        const u0 = uAt(B.x, B.z), stuck0 = u0 > 1 || (Math.abs(B.z - dk.z) < 1.9 && B.x > dk.x0 - 1.2 && B.x < dk.x1 + 1.2);
         if (stuck0) { B.x = nx; B.z = nz; if (u0 > 1) { B.x += (POND.x - B.x) * dt * 0.4; B.z += (POND.z - B.z) * dt * 0.4; } }
+        else if ((u > 1 || onDock) && ((): boolean => { const dockAt = (x: number, z: number) => Math.abs(z - dk.z) < 1.9 && x > dk.x0 - 1.2 && x < dk.x1 + 1.2; if (uAt(nx, B.z) <= 1 && !dockAt(nx, B.z)) { B.x = nx; B.v *= 0.9; return true; } if (uAt(B.x, nz) <= 1 && !dockAt(B.x, nz)) { B.z = nz; B.v *= 0.9; return true; } return false; })()) { /* slid along the bank or the dock */ }
         else if (u > 1 || onDock) { B.v *= -0.2; if (fwd > 0 && this.t - this.boatHint > 4) { this.boatHint = this.t; g.ui.toast("AGAINST THE BANK", onDock ? "The dock is in the way. Look out over the water and row around it." : "That's the shore. Turn toward open water."); } } else { B.x = nx; B.z = nz; }
+        if (uAt(B.x, B.z) > 0.96) { B.x += (POND.x - B.x) * dt * 0.35; B.z += (POND.z - B.z) * dt * 0.35; }   // the bank gives a little push back, so you can always slide along it and away
         this.boatHud(`ROWBOAT · ${Math.abs(B.v).toFixed(1)} m/s · hold W to row where you look · S back · X climb out`);
         // you stand in the boat: it carries you
         p.pos.set(B.x, WATER_Y + 0.5, B.z); p.vel.setAll(0); p.grounded = true;

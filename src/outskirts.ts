@@ -292,7 +292,10 @@ export class Outskirts {
         if (!fwd) B.v *= Math.max(0, 1 - dt * 0.8);
         const nx = B.x + Math.sin(B.yaw) * B.v * dt, nz = B.z + Math.cos(B.yaw) * B.v * dt, u = ((nx - POND.x) / (POND.rx - 4)) ** 2 + ((nz - POND.z) / (POND.rz - 4)) ** 2, dk = B.dock;
         const onDock = Math.abs(nz - dk.z) < 1.9 && nx > dk.x0 - 1.2 && nx < dk.x1 + 1.2;
-        if (u > 1 || onDock) { B.v *= -0.2; if (fwd > 0 && this.t - this.boatHint > 4) { this.boatHint = this.t; g.ui.toast("AGAINST THE BANK", onDock ? "The dock is in the way. Look out over the water and row around it." : "That's the shore. Turn toward open water."); } } else { B.x = nx; B.z = nz; }
+        // a boat that is already inside the dock or past the bank (an old save, a bad spot) is never pinned: it may move freely until it is clear
+        const u0 = ((B.x - POND.x) / (POND.rx - 4)) ** 2 + ((B.z - POND.z) / (POND.rz - 4)) ** 2, stuck0 = u0 > 1 || (Math.abs(B.z - dk.z) < 1.9 && B.x > dk.x0 - 1.2 && B.x < dk.x1 + 1.2);
+        if (stuck0) { B.x = nx; B.z = nz; if (u0 > 1) { B.x += (POND.x - B.x) * dt * 0.4; B.z += (POND.z - B.z) * dt * 0.4; } }
+        else if (u > 1 || onDock) { B.v *= -0.2; if (fwd > 0 && this.t - this.boatHint > 4) { this.boatHint = this.t; g.ui.toast("AGAINST THE BANK", onDock ? "The dock is in the way. Look out over the water and row around it." : "That's the shore. Turn toward open water."); } } else { B.x = nx; B.z = nz; }
         this.boatHud(`ROWBOAT · ${Math.abs(B.v).toFixed(1)} m/s · hold W to row where you look · S back · X climb out`);
         // you stand in the boat: it carries you
         p.pos.set(B.x, WATER_Y + 0.5, B.z); p.vel.setAll(0); p.grounded = true;

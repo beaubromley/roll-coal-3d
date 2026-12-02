@@ -195,7 +195,7 @@ engine.runRenderLoop(() => {
   sfx.engine(Math.min(1, s.rop / 200));
   // keep the shadow frustum centred on the player
   sun.position = player.pos.subtract(sun.direction.scale(110));
-  scene.render();
+  if (!game.paused || !game.started) scene.render();   // nothing moves while paused: keep the last frame on screen instead of redrawing it
 });
 
 // dev only: a file changed. Do not reload (that wipes the game); offer it instead.

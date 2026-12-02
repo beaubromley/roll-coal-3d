@@ -88,6 +88,13 @@ export class Outskirts {
     for (const [x, z] of [[-290, 330], [-130, -210], [310, -340]] as [number, number][]) {
       b.cyl("wtwhite", x, 17, z, 2.2, 34, { tess: 14, dia2: 1.1 }); b.box("wtwhite", x, 35.2, z, 4.2, 2.2, 2.4); b.cyl("rust", x, 34.2, z + 1.4, 1.3, 0.6, { axis: "z", tess: 10 });
       b.blocker(x - 1.2, 0, z - 1.2, x + 1.2, 8, z + 1.2);
+      // the turbine's control box: a grey cabinet on a pad with a hazard sign, a lit panel, a disconnect handle and a beacon on top
+      b.defMat("ctrlbox", "#6f767e", { spec: 0.2 }); b.defMat("ctrlyel", "#ffc400", { emissive: "#ffc400" }); b.defMat("ctrlred", "#ff2a1a", { emissive: "#ff2a1a" });
+      b.slab("dsteel", x - 1.1, 0, z + 1.5, x + 1.1, 0.12, z + 3.1);
+      b.slab("ctrlbox", x - 0.8, 0.12, z + 1.75, x + 0.8, 1.95, z + 2.55, true); b.slab("dsteel", x - 0.86, 1.95, z + 1.7, x + 0.86, 2.05, z + 2.6);
+      b.slab("ctrlyel", x - 0.45, 1.25, z + 2.56, x + 0.45, 1.75, z + 2.58); b.slab("ctrlred", x + 0.5, 0.6, z + 2.56, x + 0.62, 1.0, z + 2.6); b.slab("dsteel", x - 0.5, 0.6, z + 2.56, x - 0.2, 0.75, z + 2.62);
+      b.sphere("ctrlred", x, 2.25, z + 2.15, 0.28, 8);
+      b.label("TURBINE\nCONTROL", x, 1.5, z + 2.6, 1.0, 0.5, 0, "#1c1c1e", "#ffc400", 26);
       const rot = new TransformNode("turbrot", this.scene); rot.position.set(x, 35.2, z + 2.0);
       const bm = new StandardMaterial("blade", this.scene); bm.diffuseColor = Color3.FromHexString("#f2f4f6"); bm.specularColor = Color3.Black();
       for (let k = 0; k < 3; k++) { const arm = new TransformNode("arm", this.scene); arm.parent = rot; arm.rotation.z = (k / 3) * Math.PI * 2; const bl = MeshBuilder.CreateBox("blade", { width: 0.7, height: 15, depth: 0.2 }, this.scene); bl.material = bm; bl.parent = arm; bl.position.y = 7.8; bl.isPickable = false; }
@@ -133,12 +140,27 @@ export class Outskirts {
     b.box("cooler", C.x - 2.2, 0.3, C.z - 2.2, 0.9, 0.6, 0.55, true);
     b.label("BIGFOOT NATIONAL\nMESQUITE FOREST", C.x + 4.5, 2.4, C.z - 3, 3.4, 1.0, 0, "#233a52", "#ffd24a", 44);
     b.slab("dwood", C.x + 4.4, 0, C.z - 3.05, C.x + 4.6, 2.2, C.z - 2.95);
-    // something large, dark and hairy, standing a way off between the trees
-    const bf = new TransformNode("bigfoot", this.scene), mk = (m: Mesh, x: number, y: number, z: number) => { m.parent = bf; m.position.set(x, y, z); m.material = mat; m.isPickable = false; return m; };
-    const mat = new StandardMaterial("bigfootm", this.scene); mat.diffuseColor = Color3.FromHexString("#2b1f18"); mat.specularColor = Color3.Black();
-    for (const s of [-1, 1]) { mk(MeshBuilder.CreateCylinder("bfl", { diameterTop: 0.45, diameterBottom: 0.38, height: 1.3, tessellation: 7 }, this.scene), s * 0.3, 0.65, 0); mk(MeshBuilder.CreateCylinder("bfa", { diameterTop: 0.3, diameterBottom: 0.26, height: 1.7, tessellation: 7 }, this.scene), s * 0.78, 1.55, 0.1).rotation.z = s * 0.14; }
-    mk(MeshBuilder.CreateBox("bft", { width: 1.2, height: 1.5, depth: 0.7 }, this.scene), 0, 1.95, 0); mk(MeshBuilder.CreateSphere("bfh", { diameter: 0.62, segments: 8 }, this.scene), 0, 2.95, 0.05);
-    for (const s of [-1, 1]) mk(MeshBuilder.CreateSphere("bfe", { diameter: 0.07, segments: 4 }, this.scene), s * 0.12, 3.0, 0.32).material = this.bfEye();
+    // Bigfoot: a big, broad, hairy shape built from smooth tapered limbs and a lumpy torso, wrapped in two soft shells of translucent fur and a dark smudge of haze, so he is never quite in focus
+    const bf = new TransformNode("bigfoot", this.scene);
+    const fur = (hex: string, a: number) => { const m = new StandardMaterial("bigfootm" + hex + a, this.scene); m.diffuseColor = Color3.FromHexString(hex); m.specularColor = Color3.Black(); if (a < 1) { m.alpha = a; m.backFaceCulling = false; } return m; };
+    const solid = fur("#2b1f18", 1), shell1 = fur("#3a2a20", 0.28), shell2 = fur("#4a362a", 0.14);
+    const put = (m: Mesh, mat: StandardMaterial, x: number, y: number, z: number) => { m.parent = bf; m.position.set(x, y, z); m.material = mat; m.isPickable = false; return m; };
+    const ball = (d: number, x: number, y: number, z: number, sx = 1, sy = 1, sz = 1) => { for (const [mat, k] of [[solid, 1], [shell1, 1.1], [shell2, 1.22]] as [StandardMaterial, number][]) { const m = put(MeshBuilder.CreateSphere("bfs", { diameter: d * k, segments: 16 }, this.scene), mat, x, y, z); m.scaling.set(sx, sy, sz); } };
+    const limb = (top: number, bot: number, h: number, x: number, y: number, z: number, rz = 0, rx = 0) => { for (const [mat, k] of [[solid, 1], [shell1, 1.2], [shell2, 1.45]] as [StandardMaterial, number][]) { const m = put(MeshBuilder.CreateCylinder("bfl", { diameterTop: top * k, diameterBottom: bot * k, height: h, tessellation: 14 }, this.scene), mat, x, y, z); m.rotation.z = rz; m.rotation.x = rx; } };
+    ball(1.15, 0, 1.95, 0, 1.15, 1.35, 0.85);                                   // the chest and back
+    ball(0.8, 0, 1.35, 0.02, 1.0, 0.9, 0.8);                                   // the belly
+    ball(0.5, 0, 2.85, 0.1, 1.0, 0.95, 1.0); ball(0.62, 0, 2.55, -0.02, 1.7, 0.55, 0.9);   // the head, and the heavy shoulders
+    for (const s of [-1, 1]) {
+      limb(0.36, 0.28, 1.35, s * 0.3, 0.7, 0); ball(0.44, s * 0.3, 0.08, 0.12, 1, 0.45, 1.8);   // the legs and big flat feet
+      limb(0.26, 0.22, 1.2, s * 0.82, 1.9, 0.05, s * 0.12); ball(0.32, s * 0.9, 1.25, 0.1);       // the long arms and their hands
+    }
+    const eyeMat = this.bfEye();
+    for (const s of [-1, 1]) put(MeshBuilder.CreateSphere("bfe", { diameter: 0.075, segments: 6 }, this.scene), eyeMat, s * 0.11, 2.9, 0.34);
+    put(MeshBuilder.CreateBox("bfbrow", { width: 0.34, height: 0.06, depth: 0.1 }, this.scene), solid, 0, 2.97, 0.3);
+    // a soft dark halo that always faces you: the blur
+    { const tex = new DynamicTexture("bfhalo", { width: 128, height: 192 }, this.scene, true), cx = tex.getContext() as CanvasRenderingContext2D, gr = cx.createRadialGradient(64, 100, 6, 64, 100, 78); gr.addColorStop(0, "rgba(20,12,8,0.55)"); gr.addColorStop(0.55, "rgba(30,20,14,0.28)"); gr.addColorStop(1, "rgba(30,20,14,0)"); cx.fillStyle = gr; cx.fillRect(0, 0, 128, 192); tex.update(); tex.hasAlpha = true;
+      const hm = new StandardMaterial("bfhalom", this.scene); hm.diffuseTexture = tex; hm.useAlphaFromDiffuseTexture = true; hm.emissiveColor = new Color3(0.05, 0.03, 0.02); hm.disableLighting = true; hm.backFaceCulling = false;
+      const halo = MeshBuilder.CreatePlane("bfhalo", { width: 4.2, height: 6.2 }, this.scene); halo.material = hm; halo.parent = bf; halo.position.set(0, 1.7, 0); halo.billboardMode = Mesh.BILLBOARDMODE_ALL; halo.isPickable = false; }
     bf.position.set(-120, 0, -430); this.bf = bf; this.bfPost = 0;
   }
   private bf: TransformNode | null = null; private bfPost = 0; private bfSeen = false; private bfRun = 0; private bfEyeMat: StandardMaterial | null = null;

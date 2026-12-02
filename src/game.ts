@@ -7,6 +7,7 @@ import { setupBoard } from "./scores";
 import { drawEdr, Screens, type ScreenData } from "./screens";
 import { drawMissionArt } from "./cards";
 import { Items } from "./items";
+import { portraitUrl } from "./portraits";
 import { ACHIEVEMENTS, HATS, checkAchievements } from "./achievements";
 import { Dd, OFFSETS, DEFAULT_WPS, presetWps, planStats } from "./dd";
 import { drawPlanEditor, planEditorMap } from "./ddscreens";
@@ -917,9 +918,9 @@ export class Game {
       } else {
         body = `<div class="note" style="border-color:var(--green)"><b>Circulation complete.</b> Pressures bled to zero. Go to the Driller's console, flow-check the well and open the BOP.</div>
         <div class="hint" style="margin:10px 0 4px">How you held it: drill pipe, casing and bottom hole pressure through the kill</div>
-        <canvas id="kc_dp" width="640" height="130" style="width:100%;display:block;margin-bottom:6px;background:#06090d;border:2px solid #000;border-radius:6px"></canvas>
-        <canvas id="kc_cp" width="640" height="130" style="width:100%;display:block;margin-bottom:6px;background:#06090d;border:2px solid #000;border-radius:6px"></canvas>
-        <canvas id="kc_bhp" width="640" height="130" style="width:100%;display:block;background:#06090d;border:2px solid #000;border-radius:6px"></canvas>`;
+        <canvas id="kc_dp" style="width:100%;height:88px;display:block;margin-bottom:4px;background:#06090d;border:2px solid #000;border-radius:6px"></canvas>
+        <canvas id="kc_cp" style="width:100%;height:88px;display:block;margin-bottom:4px;background:#06090d;border:2px solid #000;border-radius:6px"></canvas>
+        <canvas id="kc_bhp" style="width:100%;height:88px;display:block;background:#06090d;border:2px solid #000;border-radius:6px"></canvas>`;
       }
       return `<div class="eyebrow">Well Control</div><h2>Remote Choke Panel</h2>${body}<div class="btns"><button class="b alt" data-close>Close</button></div>`;
     };
@@ -978,7 +979,7 @@ export class Game {
   private drawKillCharts(p: HTMLElement) {
     const k = this.sim.s.kill, H = k.hist; if (!H || !H.length) return;
     const draw = (id: string, title: string, unit: string, series: { f: (h: (typeof H)[0]) => number; col: string; dash?: boolean; w?: number; label?: string }[], band?: (h: (typeof H)[0]) => [number, number]) => {
-      const cv = p.querySelector<HTMLCanvasElement>("#" + id); if (!cv) return; const c = cv.getContext("2d")!, W = cv.width, Hh = cv.height, L = 62, T = 22, R = 10, B = 16;
+      const cv = p.querySelector<HTMLCanvasElement>("#" + id); if (!cv) return; const dpr = Math.min(2, window.devicePixelRatio || 1), W = cv.clientWidth || 600, Hh = cv.clientHeight || 88; cv.width = Math.round(W * dpr); cv.height = Math.round(Hh * dpr); const c = cv.getContext("2d")!; c.setTransform(dpr, 0, 0, dpr, 0, 0); const L = 56, T = 20, R = 10, B = 12;   // drawn at the screen's real resolution
       let lo = Infinity, hi = -Infinity; for (const s of series) for (const h of H) { const v = s.f(h); lo = Math.min(lo, v); hi = Math.max(hi, v); }
       const pad = Math.max(40, (hi - lo) * 0.12); lo -= pad; hi += pad;
       const X = (u: number) => L + u * (W - L - R), Y = (v: number) => T + (1 - (v - lo) / (hi - lo)) * (Hh - T - B);
@@ -1418,7 +1419,7 @@ export class Game {
     $("fade").style.transition = "opacity .15s"; $("fade").style.background = "#fff"; $("fade").style.opacity = "1";
     this.sfx.thud(); this.sfx.horn();
     setTimeout(() => {
-      this.ui.panel(`<div class="eyebrow">Victory</div><div class="who"><img src="${import.meta.env.BASE_URL}portraits/nasa.jpg" alt=""/><div><h2 style="font-size:26px">BEN AFFLECK</h2><p>“I asked Michael why it was easier to train oil drillers to become astronauts than it was to train astronauts to become oil drillers, and he told me to shut the %$&! up. So that was the end of that talk.”</p></div></div><div class="btns"><button class="b" id="vc">Continue</button></div>`, { closable: false });
+      this.ui.panel(`<div class="eyebrow">Victory</div><div class="who"><img src="${portraitUrl("ben")}" alt=""/><div><h2 style="font-size:26px">BEN AFFLECK</h2><p>“I asked Michael why it was easier to train oil drillers to become astronauts than it was to train astronauts to become oil drillers, and he told me to shut the %$&! up. So that was the end of that talk.”</p></div></div><div class="btns"><button class="b" id="vc">Continue</button></div>`, { closable: false });
       $("fade").style.opacity = "0"; $("fade").style.background = "#000"; $("fade").style.transition = "opacity .5s";
       $("vc").onclick = () => { this.ui.closePanel(); this.showEnd(); };
     }, 1500);

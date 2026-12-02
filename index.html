@@ -114,6 +114,7 @@
   #crosshair.lock { width: 30px; height: 30px; margin: -15px; background: transparent; box-shadow: 0 0 0 2px rgba(0,0,0,.7), inset 0 0 0 2px rgba(0,0,0,.7); border: 3px solid #f4c04a; }
 
   #panelwrap { position: fixed; inset: 0; display: none; place-items: center; background: rgba(4,8,12,.55); z-index: 10; }
+  #panel::before { content: "✕"; position: sticky; float: right; top: 0; margin: -10px -12px 0 0; z-index: 5; width: 34px; height: 34px; line-height: 32px; text-align: center; font: 700 20px system-ui, sans-serif; color: #fff; background: #3a4a62; border: 2px solid #8aa0c0; border-radius: 6px; cursor: pointer; } #panel.noclose::before { display: none; }
   #panel { width: min(94vw, 720px); max-height: 88vh; overflow: auto; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 20px 60px rgba(0,0,0,.6); padding: 22px 24px 20px; }
   #panel.wide { width: min(98vw, 1600px); max-height: 96vh; padding: 12px 18px 12px; }
   #panel.wide h2 { font-size: 26px; margin-bottom: 2px; }

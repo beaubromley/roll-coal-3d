@@ -1,3 +1,4 @@
+import { portraitUrl } from "./portraits";
 export const $ = (id: string) => document.getElementById(id) as HTMLElement;
 
 export const CAST = {
@@ -53,6 +54,8 @@ export class UI {
       if (e.code === "Escape" && this.panelOpen) { this.closePanel(); }
     });
     $("panelwrap").addEventListener("mousedown", (e) => { if (e.target === $("panelwrap") && this.closable) this.closePanel(); });
+    // the X in the top right corner of every panel that can be closed
+    $("panel").addEventListener("click", (e) => { if (!this.closable) return; const r = $("panel").getBoundingClientRect(); if (e.clientX > r.right - 46 && e.clientY < r.top + 46) this.closePanel(); });
   }
   closable = true;
 
@@ -80,7 +83,7 @@ export class UI {
     this.record(c.name, text);
     const el = document.createElement("div");
     el.className = "rmsg";
-    el.innerHTML = `<img src="${import.meta.env.BASE_URL}portraits/${c.img}.jpg" alt=""/><div><div class="who">${c.name}</div><div class="txt">${text}</div></div>`;
+    el.innerHTML = `<img src="${portraitUrl(who)}" alt=""/><div><div class="who">${c.name}</div><div class="txt">${text}</div></div>`;
     $("radio").appendChild(el);
     this.radioQ.push(el);
     while (this.radioQ.length > 2) this.radioQ.shift()!.remove();
@@ -90,7 +93,7 @@ export class UI {
   /** Open a modal panel. `tick` runs every frame while open (for live gauges). */
   panel(html: string, o: { wide?: boolean; closable?: boolean; tick?: () => void } = {}): HTMLElement {
     const p = $("panel");
-    p.className = o.wide ? "wide" : "";
+    p.className = (o.wide ? "wide" : "") + (o.closable === false ? " noclose" : "");
     p.innerHTML = html;
     $("panelwrap").style.display = "grid";
     this.panelOpen = true; this.closable = o.closable !== false; this.panelTick = o.tick ?? null;
@@ -112,7 +115,7 @@ export class UI {
     this.record(c.name, text);
     const p = this.panel(`
       ${eyebrow ? `<div class="eyebrow">${eyebrow}</div>` : ""}
-      <div class="who"><img src="${import.meta.env.BASE_URL}portraits/${c.img}.jpg" alt=""/><div><h2 style="font-size:26px">${c.name}</h2><p>${text}</p></div></div>
+      <div class="who"><img src="${portraitUrl(who)}" alt=""/><div><h2 style="font-size:26px">${c.name}</h2><p>${text}</p></div></div>
       <div class="btns">${choices.map((ch, i) => `<button class="b ${ch.cls ?? ""}" data-i="${i}" ${ch.disabled ? "disabled" : ""}>${ch.label}</button>`).join("")}</div>`,
       { closable: o.closable ?? false });
     p.querySelectorAll<HTMLButtonElement>("button[data-i]").forEach((btn) => {

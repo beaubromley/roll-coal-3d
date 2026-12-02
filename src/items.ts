@@ -74,7 +74,7 @@ export class Items {
     const to = o.add(d.scale(sp || cow || foot ? 30 : 60)); hitAt = sp || cow || foot ? null : to.clone();
     g.outskirts.shotFx(o.add(d.scale(0.8)).add(new Vector3(0, -0.15, 0)), to, hitAt);
     if (sp) this.onBagged(sp);
-    if (cow) { g.stat("bagged"); g.flags.cowsShot = (g.flags.cowsShot ?? 0) + 1; g.sim.addCost(2500); g.gain(0, -2); g.award("cow"); g.ui.toast("BAGGED: COW", "About 1,100 lb. The neighbour bills the rig $2,500 for it."); if (g.flags.cowsShot === 1) g.radio("hank" as any, "Was that one of the Hendersons'? That's a nice cow. WAS a nice cow.", 6000); }
+    if (cow) { g.stat("bagged"); g.flags.cowsShot = (g.flags.cowsShot ?? 0) + 1; g.sim.addCost(5000); g.inc(1, "CATTLE SHOT"); g.gain(0, -2); g.award("cow"); g.ui.toast("BAGGED: COW", "About 1,100 lb. The neighbour bills the rig $5,000 for it, same as hitting one with a truck."); if (g.flags.cowsShot === 1) g.radio("hank" as any, "Was that one of the Hendersons'? That's a nice cow. WAS a nice cow.", 6000); }
     if (foot) { g.stat("bagged"); g.award("bigfootdown"); g.gain(0.2, 12); g.logBonus("Bigfoot", "+0.2 approval · +12 morale"); g.ui.toast("YOU SHOT BIGFOOT", "Eight feet of legend, down. Nobody is going to believe you."); g.radio("hank" as any, "You… you actually got him? Don't tell anybody. Nobody would believe it. Everyone would show up.", 8000); }
   }
   /** an animal went down */
@@ -96,8 +96,10 @@ export class Items {
       { label: "The Driller (Big Dale)", run: () => later(driller) },
       { label: "The Engineer (Marcus)", run: () => later(engineer) },
       { label: "The Directional Driller (Tex)", run: () => later(dd) },
-      { label: "The Superintendent (Walt)", run: () => later(superintendent) },
       { label: "Houston", run: () => later(houston) },
+      { label: "Order diesel (4,000 gal, $14k)", run: () => { call(); g.orderSupply("fuel"); } },
+      { label: "Order water (500 bbl, $4k)", run: () => { call(); g.orderSupply("water"); } },
+      ...(armOn() ? [{ label: "The President", cls: "red", run: () => later(president) }] : []),
       ...(g.flags.hankFriend ? [{ label: "Hank (the landowner)", run: () => later(hank) }] : []),
       { label: "Mom", run: () => later(mom) },
       { label: "Never mind", cls: "alt" },
@@ -142,13 +144,6 @@ export class Items {
       { label: "Oscillate", run: () => { call(); g.dd.mode = "osc"; g.radio("tex", "Oscillating. The string's going to wiggle.", 4500); } },
       { label: "Never mind", cls: "alt", run: () => { call(); g.radio("tex", "Alright.", 3000); } },
     ] as any, "Tex — Directional Driller");
-    const superintendent = () => g.say("super" as any, "Walt. Talk to me.", [
-      { label: "Give me a status", run: () => { call(); later(() => g.say("super" as any, `We're at ${Math.round(s.depth).toLocaleString("en-US")} feet. Spent $${Math.round(s.cost / 1000).toLocaleString("en-US")}k against $${Math.round(3400)}k. ${s.cost > 3400000 ? "Houston's going to want to talk about that." : "Houston hasn't called yet. Keep it that way."}`, [{ label: "OK", cls: "green" }] as any, "Walt — on the phone")); } },
-      { label: "Order 4,000 gal of diesel ($14k)", run: () => { call(); g.orderSupply("fuel"); } },
-      { label: "Order 500 bbl of water ($4k)", run: () => { call(); g.orderSupply("water"); } },
-      { label: "I need more crew", run: () => { call(); later(() => g.say("super" as any, "Everybody I have is already on location. Including the guy who keeps eating lunch in my truck.", [{ label: "Fair", cls: "green" }] as any, "Walt — on the phone")); } },
-      { label: "Never mind", cls: "alt", run: () => { call(); g.radio("super" as any, "Okay. I'm in the truck.", 3000); } },
-    ] as any, "Walt — Superintendent");
     const houston = () => g.say("brent", "Houston office. This is Brent. Please hold. …Never mind, you're already on. How can I help?", [
       { label: "How is the office feeling about me?", run: () => { call(); later(() => g.say("brent", g.approval >= 4 ? "Chad used the word 'impressive' in a meeting. He used it correctly." : g.approval >= 2.5 ? "Neutral. Which in Houston is a compliment." : "There's a meeting about you. You're not invited.", [{ label: "Thanks, Brent", cls: "green" }] as any, "Brent — Houston Office")); } },
       { label: "Can I get more budget?", run: () => { call(); later(() => g.say("brent", "No. The AFE is the AFE. Chad said it with his whole face.", [{ label: "Worth a try", cls: "green" }] as any, "Brent — Houston Office")); } },
@@ -160,6 +155,12 @@ export class Items {
       { label: "Want to go hunting?", run: () => { call(); if (g.doneIds.has("hunt")) { later(() => g.say("hank" as any, "You've got my shotgun. Go on without me.", [{ label: "OK", cls: "green" }] as any, "Hank — on the phone")); return; } if (!g.daytime()) { later(() => g.say("hank" as any, "It's dark. Call me in the morning.", [{ label: "OK", cls: "green" }] as any, "Hank — on the phone")); return; } later(() => { if (!g.startSide("hunt")) g.ui.toast("NOT NOW", "Finish what you're on first."); }); } },
       { label: "Never mind", cls: "alt", run: () => { call(); g.radio("hank" as any, "Hmph.", 3000); } },
     ] as any, "Hank — The Landowner");
+    const armOn = () => !!(g.active && g.active.m.id === "armageddon") || g.stack.some((r) => r.m.id === "armageddon") || g.astMode;
+    const president = () => { call(); g.say("president", "This is the President. I'm told you're the best Company Man we have. I'm told a lot of things. How are you holding up?", [
+      { label: "What am I supposed to do now?", run: () => later(() => { const st = g.active ? g.active.m.steps[g.active.i] : null; g.say("president", g.astMode ? "Drill that hole, son. Harry knows the rock. Listen to Harry." : st ? "Right now: " + st.text + ". The fate of the planet is on a very strict schedule." : "Stay by your phone. Stay brave.", [{ label: "On it, sir", cls: "green" }] as any, "The President — on the phone"); }) },
+      { label: "Is the world really ending?", run: () => later(() => g.say("president", pick(["It's an asteroid the size of Texas. We checked with Texas. They said not to.", "I've been told it's a 'planet-ending event.' That's the technical term. I asked for a better one.", "Not if you do your job. No pressure. Some pressure. A lot of pressure."]), [{ label: "Understood", cls: "green" }] as any, "The President — on the phone")) },
+      { label: "Never mind", cls: "alt", run: () => g.radio("president", "Good luck out there. The whole world is… very behind you. At a distance.", 5000) },
+    ] as any, "The President"); };
     const mom = () => { call(); const first = !g.flags.momCalled; g.flags.momCalled = true; if (first) g.gain(0, 4); g.say("mom" as any, first ? "Oh, honey! Are you wearing your hard hat? Have you eaten? You sound tired. I'm proud of you. Call your father." : pick(["Are you wearing a hard hat? Don't lie.", "I saw an oil rig on the news. Was that yours?", "Your sister's having a baby. Or a dog. I'll call you back.", "Don't work too hard. Work a normal amount."]), [{ label: "Love you, Mom", cls: "green", run: () => { if (first) g.ui.toast("+4 MORALE", "Mom is proud of you."); } }] as any, "Mom"); };
     menu();
   }

@@ -599,17 +599,17 @@ export class Game {
       };
       p.querySelectorAll<HTMLButtonElement>("[data-ast]").forEach((btn) => {
         const sp = SPEC[btn.dataset.ast!], dir = Number(btn.dataset.d); let to = 0, iv = 0;
-        const step = () => sp.put(Math.max(sp.lo, Math.min(sp.hi, sp.get() + dir * sp.step)));
+        const step = () => { if (!btn.isConnected) { stop(); return; } sp.put(Math.max(sp.lo, Math.min(sp.hi, sp.get() + dir * sp.step))); };   // a re-drawn panel used to leave the old button's repeat running for ever, so the set point crept on and on
         const stop = () => { clearTimeout(to); clearInterval(iv); };
-        btn.addEventListener("pointerdown", (ev) => { ev.preventDefault(); step(); this.sfx.click(); to = window.setTimeout(() => { iv = window.setInterval(step, 70); }, 350); });
+        btn.addEventListener("pointerdown", (ev) => { ev.preventDefault(); stop(); step(); this.sfx.click(); to = window.setTimeout(() => { iv = window.setInterval(step, 70); }, 350); window.addEventListener("pointerup", stop, { once: true }); window.addEventListener("blur", stop, { once: true }); });
         for (const ev of ["pointerup", "pointerleave", "pointercancel"]) btn.addEventListener(ev, stop);
       });
       // WOB arrows, as on the original console: one klb a press, and hold to repeat after 0.3 s at 20 per second
       const holdBtn = (id: string, dir: number) => {
         const b = q<HTMLButtonElement>(id); let to = 0, iv = 0;
-        const step = () => { if (s.mode === "tripping" || s.mode === "casing" || s.auto.on) return; s.wobTarget = Math.max(0, Math.min(80, Math.round(s.wobTarget) + dir)); q<HTMLInputElement>("wob").value = String(s.wobTarget); q("wv").textContent = String(s.wobTarget); };
+        const step = () => { if (!b.isConnected) { stop(); return; } if (s.mode === "tripping" || s.mode === "casing" || s.auto.on) return; s.wobTarget = Math.max(0, Math.min(80, Math.round(s.wobTarget) + dir)); q<HTMLInputElement>("wob").value = String(s.wobTarget); q("wv").textContent = String(s.wobTarget); };
         const stop = () => { clearTimeout(to); clearInterval(iv); };
-        b.addEventListener("pointerdown", (ev) => { ev.preventDefault(); step(); to = window.setTimeout(() => { iv = window.setInterval(step, 50); }, 300); });
+        b.addEventListener("pointerdown", (ev) => { ev.preventDefault(); stop(); step(); to = window.setTimeout(() => { iv = window.setInterval(step, 50); }, 300); window.addEventListener("pointerup", stop, { once: true }); window.addEventListener("blur", stop, { once: true }); });
         for (const ev of ["pointerup", "pointerleave", "pointercancel"]) b.addEventListener(ev, stop);
       };
       holdBtn("wobUp", 1); holdBtn("wobDn", -1);

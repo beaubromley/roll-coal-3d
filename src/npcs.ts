@@ -64,7 +64,15 @@ function hatParts(sc: Scene, kind: HatKind): { mesh: Mesh; x: number; y: number;
     case "cone": cyl("cone", 0.05, 0.3, 0.36, 0.2, "#ff7a1a"); cyl("conebase", 0.4, 0.4, 0.03, 0.01, "#ff7a1a"); cyl("conestripe1", 0.12, 0.2, 0.07, 0.24, "#ffffff"); cyl("conestripe2", 0.19, 0.24, 0.05, 0.1, "#ffffff"); break;
     case "beanie": ball(0.32, 0, 0.07, 0, "#ff7a1a", { sy: 0.85 }); cyl("beaniecuff", 0.3, 0.3, 0.07, 0.02, "#d9540a"); ball(0.08, 0, 0.22, 0, "#ffffff"); break;
     case "cowboy": cyl("cbrim", 0.56, 0.56, 0.014, 0.0, "#7a4a28", { sz: 1.1 }); cyl("ccrown", 0.2, 0.26, 0.14, 0.08, "#8a5a32"); cyl("cpinch", 0.1, 0.2, 0.05, 0.17, "#8a5a32"); cyl("cband", 0.27, 0.27, 0.03, 0.03, "#2b1f18"); box(0.04, 0.035, 0.012, 0, 0.03, 0.135, "#d8b640", { shine: true }); for (const s of [-1, 1]) box(0.05, 0.03, 0.34, s * 0.255, 0.02, 0, "#7a4a28"); break;
-    case "cap": ball(0.31, 0, 0.05, -0.005, "#c4231c", { sy: 0.8 }); box(0.2, 0.012, 0.2, 0, 0.0, 0.2, "#a31a14"); ball(0.03, 0, 0.17, 0, "#8a1510"); box(0.1, 0.05, 0.01, 0, 0.09, 0.155, "#ffffff"); break;
+    case "cap": {   // a cap: a snug lathed dome, a curved bill, a button, a white patch on the front and a strap at the back
+      const prof = ([[0.119, -0.022], [0.119, 0.0], [0.115, 0.03], [0.105, 0.062], [0.087, 0.083], [0.056, 0.095], [0.022, 0.099], [0, 0.1]] as [number, number][]).map(([r, y]) => new Vector3(r, y, 0));
+      const dome = MeshBuilder.CreateLathe("capdome", { shape: prof, tessellation: 32, sideOrientation: 2 }, sc); dome.scaling.z = 1.1; out.push({ mesh: dome, x: 0, y: -0.012, z: -0.004, hex: "#c4231c" });
+      const bill = ball(1, 0, -0.004, 0.158, "#a31a14"); bill.scaling.set(0.25, 0.014, 0.2); bill.rotation.x = 0.2;
+      ball(0.026, 0, 0.082, -0.004, "#a31a14");
+      const patch = box(0.07, 0.045, 0.008, 0, 0.04, 0.124, "#f2f2ee"); patch.rotation.x = -0.2;
+      box(0.06, 0.03, 0.012, 0, -0.002, -0.14, "#f2f2ee");
+      break;
+    }
     case "helmet": ball(0.5, 0, -0.04, 0, "#bfe8ff", { alpha: 0.32, shine: true }); cyl("neckring", 0.4, 0.42, 0.06, -0.24, "#cfd8e0", { shine: true }); cyl("antenna", 0.012, 0.012, 0.18, 0.3, "#8a96a6"); ball(0.04, 0, 0.4, 0, "#ff3a2a", { glow: true }); break;
     case "tophat": cyl("tbrim", 0.38, 0.38, 0.012, 0.0, "#15171a", { shine: true }); cyl("tcrown", 0.21, 0.21, 0.28, 0.14, "#15171a", { shine: true }); cyl("tband", 0.215, 0.215, 0.045, 0.04, "#c4231c"); break;
     case "tinfoil": cyl("tin", 0.015, 0.3, 0.38, 0.19, "#cfd8e0", { shine: true }); cyl("tinbase", 0.3, 0.3, 0.02, 0.0, "#aab4be", { shine: true }); break;
@@ -263,7 +271,7 @@ export class Human {
     // ---- head: skull, jaw, ears, nose, brows, eyes, mouth, hair
     const HY = 1.665, HAIR_TILT = 0.55;
     ball(0.225, skin, this.root, 0, HY, 0, 0.9, 1.1, 1.0, 22);                              // skull
-    ball(0.19, skin, this.root, 0, HY - 0.06, 0.012, 0.95, 0.88, 0.98, 20);                 // lower face: a soft rounded jaw that blends into the skull, no pointy chin
+    ball(0.19, skin, this.root, 0, HY - 0.06, -0.004, 0.95, 0.88, 0.96, 20);   // (its front sits just inside the skull at the cheeks, so the two shapes do not cross in a visible seam)                 // lower face: a soft rounded jaw that blends into the skull, no pointy chin
     for (const s of [-1, 1]) {
       ball(0.05, skin, this.root, s * 0.102, HY - 0.005, -0.004, 0.45, 1, 0.8, 10);       // ears
       ball(0.026, "#f4f4f2", this.root, s * 0.04, HY + 0.012, 0.099, 1, 0.8, 0.5, 10);     // eye whites

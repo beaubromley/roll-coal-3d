@@ -427,6 +427,27 @@ export class Game {
     const stabLines = ["A stabilizer: a collar with blades that keeps the BHA off the wall. It's holding up better than the budget.", "Four blades, one job, and a cradle that has seen things."];
     bha("bhaStabA", "Stabilizers", "STABILIZER", stabLines); bha("bhaStabB", "Stabilizers", "STABILIZER", stabLines);
     bha("bhaRss", "RSS · rotary steerable", "ROTARY STEERABLE", ["The RSS: smooth hole, fast ROP, and it always looks so promising. The rep says the failure rate is 'trending the right way.'", "Last run it lost communication after thirty feet. The vendor calls that 'a learning.'", "It costs more per day than the rig. It steers like a dream, right up until it doesn't talk to you."]);
+    // the same kind of remark all round the rig. A quip steps aside whenever the current job wants that spot.
+    const quip = (at: () => Vector3 | undefined, label: string, title: string, lines: string[], r = 3) => {
+      let n = 0;
+      add(() => at()!, label, r, () => { this.sfx.click(); this.ui.toast(title, lines[n++ % lines.length]); }, () => {
+        const p = at(); if (!p) return false;
+        const job = this.active?.m.steps[this.active.i]?.at?.(); return !job || Vector3.Distance(job, p) > 5;
+      });
+    };
+    const yard = (x: number, y: number, z: number) => { const p = new Vector3(x, y, z); return () => p; };
+    quip(yard(17.9, 1.2, -31), "Listen to the centrifuge", "CENTRIFUGE", ["It spins at 3,000 RPM and separates solids from your budget.", "It sounds like it's eating a bag of wrenches. The solids control hand says that's the good noise.", "Rented by the day. Runs by the hour. Some hours."]);
+    quip(yard(-9.6, 1.2, -28.9), "Look in the cuttings pit", "CUTTINGS PIT", ["Eight thousand feet of Texas, brought to the surface and given nowhere to go.", "The mud logger calls this 'data.' The disposal company calls it 'invoice.'", "Somebody's hard hat is in there. Nobody is going in after it."]);
+    quip(() => S.gasbuster, "Look at the poor boy", "MUD-GAS SEPARATOR", ["They call it the poor boy degasser. After the day rate, everybody on location qualifies.", "It sits there doing nothing until the one day it is the only thing you care about."]);
+    quip(yard(-20.8, 1.2, -58), "Look up at the flare", "FLARE STACK", ["Burning off gas, and any chance of a quiet word with the neighbours.", "Hank says you can see it from his bedroom. Hank has mentioned this several times."]);
+    quip(yard(20.5, 1.4, -58.4), "Count the mud products", "MUD PRODUCTS", ["Forty pallets of sacks. The mud engineer says it's the minimum. The mud engineer is paid by the sack.", "One pallet is labelled LCM. One is labelled MISC. MISC is the expensive one.", "Left out in the rain since the last well. Now it's one very large sack."], 3.5);
+    quip(yard(52, 1.6, -4), "Read the VFD house door", "VFD / SCR HOUSE", ["DANGER: HIGH VOLTAGE. Under it, in marker: ALSO THE ELECTRICIAN'S NAP SPOT.", "The only room on location with good air conditioning. Strictly for the equipment. Officially."]);
+    quip(() => S.drawworks, "Look at the drawworks", "DRAWWORKS", ["The drawworks lifts half a million pounds. Dale lifts his coffee. Both are very serious about it.", "The brake bands were 'just changed.' Nobody will say in which year."], 2.2);
+    quip(() => S.doghouse, "Look around the doghouse", "DOGHOUSE", ["The driller's office: one bench, four hard hats and a smell with seniority.", "The tour sheet says everything is fine. The tour sheet was filled out before the tour.", "A sign says CLEAN UP AFTER YOURSELF. It is the dirtiest thing in here."], 2.2);
+    quip(() => S.muster, "Check the muster point", "MUSTER POINT", ["In an emergency, gather here. In a lunch emergency, gather at the donuts.", "Last drill, everyone showed up. Eventually. One by truck."]);
+    quip(() => S.porta, "Consider the porta-john", "PORTA-JOHN", ["Serviced weekly. It is not that day. It is never that day.", "Hold your breath, keep your gloves on, and trust nothing.", "It's 108 degrees outside. In there it's a different number."]);
+    quip(() => S.casing, "Inspect the casing racks", "CASING", ["The tally says 225 joints. The rack says 224. The tally man says count again.", "Every joint drifted and inspected. Says the man who was asleep in his truck.", "Do not walk on the pipe. The boot prints are from people who read this."], 2.4);
+    quip(yard(-6.8 + 21.5 - 6, 1.4, -8.6), "Listen to the pumps", "MUD PUMPS", ["Three pumps. Two running, one 'being worked on' since the last hitch.", "That knock is a valve and seat. The derrickman heard it yesterday and chose peace."], 2.4);
     add(() => S.hopper, "Mud hopper", 3.4, () => this.openHopper());
     add(() => S.frac, "Frac tanks: transfer to the pits", 4.2, () => this.openFrac());
     add(() => S.desk, "Computer — AFE & orders", 2.8, () => this.openDesk());

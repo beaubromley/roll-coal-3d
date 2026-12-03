@@ -1493,7 +1493,7 @@ export class Game {
       + `<div class="endh">SIDE JOB BONUSES</div>` + (bl.length ? bl.map((b) => `<div class="row"><span>${b.t}</span><b style="font-size:13px">${b.n}</b></div>`).join("") : `<div class="row"><span>None. You only drilled.</span><b></b></div>`)
       + `<div class="endh">YOUR RUN</div>` + stats.map((r) => `<div class="row"><span>${r[0]}</span><b>${r[1]}</b></div>`).join("") + `<div class="row"><span>Achievements</span><b>${ach} / ${ACHIEVEMENTS.length}</b></div>`;
     $("endtitle").innerHTML = over <= 0 ? `Under <em>AFE</em>` : `Planet <em>Saved</em>`;
-    $("end").style.display = "grid"; this.player.unlock(); this.started = false; document.exitPointerLock?.(); setTimeout(() => document.exitPointerLock?.(), 400);
+    $("end").style.display = "grid"; this.player.unlock(); this.started = false; document.exitPointerLock?.(); { const free = () => { if (document.pointerLockElement) document.exitPointerLock?.(); }; window.setInterval(free, 150); document.addEventListener("pointerlockchange", free); $("end").addEventListener("pointerdown", free); }   // keep the mouse free for as long as the score screen is up (only a reload leaves it)
     void setupBoard({ score, grade, depth: well.feet, hours: Math.round(well.hours), cost: well.cost, approval: this.approval, incidents: this.incidents, signature: this.flags.sig });
   }
 

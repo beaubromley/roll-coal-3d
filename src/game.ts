@@ -388,6 +388,16 @@ export class Game {
     bha("bhaMotor", "Mud motor · bent housing", "MUD MOTOR", motorLines); bha("bhaMotor2", "Mud motor · bent housing", "MUD MOTOR", motorLines);
     const agLines = ["A drilling agitator: it shakes the string so you can slide farther. Everybody is sure it helps. Nobody can prove it.", "It rattles. That's the whole product."];
     bha("bhaAgit1", "Agitator", "AGITATOR", agLines); bha("bhaAgit2", "Agitator", "AGITATOR", agLines);
+    // the pallet of PDC bits by the company man trailer: each one has a story
+    const BITS: [string, string[]][] = [
+      ["PDC BIT · NEW", ["A brand new 8¾-inch PDC bit, still shiny. It costs more than your truck and has never met a rock.", "Six blades, a fistful of diamond cutters, and one chance to make a good impression."]],
+      ["PDC BIT · 'REPAIRABLE'", ["The invoice says 'repairable.' Three cutters are missing and the gauge is a rumour.", "It came out of the hole ringed. The vendor says that's normal. The vendor is selling you another one."]],
+      ["PDC BIT · THE FAVOURITE", ["This is the bit that drilled the last section in one run. Dale has not stopped talking about it.", "Do not touch the favourite. Dale is watching."]],
+      ["PDC BIT · MYSTERY", ["No serial number, no box, no paperwork. Somebody's cousin 'got a deal.'", "It is either a $40,000 bit or a very convincing paperweight."]],
+      ["PDC BIT · BALLED UP", ["Still packed with gumbo from the last well. Nobody wants to be the one to pressure wash it.", "It stopped drilling because it turned into a ball of clay. It remains proud of itself."]],
+      ["PDC BIT · BACKUP", ["The backup bit. The rule is you never need it until you don't have it.", "Houston asked why there are two spares. Houston has never tripped at 3 a.m."]],
+    ];
+    BITS.forEach(([title, lines], i) => bha("pdc" + i, title.replace("PDC BIT", "Look at the PDC bit"), title, lines));
     const stabLines = ["A stabilizer: a collar with blades that keeps the BHA off the wall. It's holding up better than the budget.", "Four blades, one job, and a cradle that has seen things."];
     bha("bhaStabA", "Stabilizers", "STABILIZER", stabLines); bha("bhaStabB", "Stabilizers", "STABILIZER", stabLines);
     bha("bhaRss", "RSS · rotary steerable", "ROTARY STEERABLE", ["The RSS: smooth hole, fast ROP, and it always looks so promising. The rep says the failure rate is 'trending the right way.'", "Last run it lost communication after thirty feet. The vendor calls that 'a learning.'", "It costs more per day than the rig. It steers like a dream, right up until it doesn't talk to you."]);

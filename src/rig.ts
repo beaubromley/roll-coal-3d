@@ -1182,6 +1182,7 @@ export function buildRig(scene: Scene, opts: { bump?: boolean; kit?: Kit | null 
   spots.desk = rv(31.3 + CDX, 2.0, 10.2 + CDZ);
   spots.bunk = rv(30.9 + CDX, 1.6, 18.4 + CDZ);
   spots.phone = rv(30.4 + CDX, 1.9, 12.2 + CDZ);
+  for (let i = 0; i < 2; i++) for (let j = 0; j < 3; j++) spots["pdc" + (i * 3 + j)] = rv(24.5 + i * 1.1 + CDX, 0.6, 17.1 + j * 0.9 + CDZ);   // the six bits on the pallet by the porch
   // toolpusher trailer (solid)
   if (kit) { kit.place("trailer", -(30 + CDZ), 0, 31.8 + CDX, RYAW); b.blocker(29.9, 0, 24, 33.7, 3.6, 36); }
   else { b.slab("trailer", 30, 0.7, 24, 33.6, 3.6, 36, true); b.slab("steel", 29.9, 0, 24, 33.7, 0.7, 36, true); }

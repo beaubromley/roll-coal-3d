@@ -74,7 +74,7 @@ export class Items {
     const to = o.add(d.scale(sp || cow || foot ? 30 : 60)); hitAt = sp || cow || foot ? null : to.clone();
     g.outskirts.shotFx(o.add(d.scale(0.8)).add(new Vector3(0, -0.15, 0)), to, hitAt);
     if (sp) this.onBagged(sp);
-    if (cow) { g.stat("bagged"); g.flags.cowsShot = (g.flags.cowsShot ?? 0) + 1; g.sim.addCost(5000); g.inc(1, "CATTLE SHOT"); g.gain(0, -2); g.award("cow"); g.ui.toast("BAGGED: COW", "About 1,100 lb. The neighbour bills the rig $5,000 for it, same as hitting one with a truck."); if (g.flags.cowsShot === 1) g.radio("hank" as any, "Was that one of the Hendersons'? That's a nice cow. WAS a nice cow.", 6000); }
+    if (cow) { g.stat("bagged"); g.flags.cowsShot = (g.flags.cowsShot ?? 0) + 1; g.sim.addCost(5000); g.inc(1, "CATTLE SHOT"); g.gain(0, -2); g.award("cow"); g.ui.toast("BAGGED: COW", "1,100 lb. The neighbour bills the rig $5,000 for it, same as hitting one with a truck."); if (g.flags.cowsShot === 1) g.radio("hank" as any, "Was that one of the Hendersons'? That's a nice cow. WAS a nice cow.", 6000); }
     if (foot) { g.stat("bagged"); g.award("bigfootdown"); g.gain(0.2, 12); g.logBonus("Bigfoot", "+0.2 approval · +12 morale"); g.ui.toast("YOU SHOT BIGFOOT", "Eight feet of legend, down. Nobody is going to believe you."); g.radio("hank" as any, "You… you actually got him? Don't tell anybody. Nobody would believe it. Everyone would show up.", 8000); }
   }
   /** an animal went down */
@@ -83,8 +83,8 @@ export class Items {
     if (k === "snake" || k === "bird") { g.ui.toast("BAGGED: " + name.toUpperCase(), "Nobody was going to eat that."); return; }
     g.stat("bagged"); this.bagged.add(k); (g.flags.baggedKinds ??= {})[k] = true;
     if (g.active && g.active.m.id === "hunt") g.flags.huntBag = (g.flags.huntBag ?? 0) + 1;
-    if (k === "prize") { g.ui.toast("PRIZE BUCK!", "A twelve-point monster, about " + lb + " lb. Hank is going to cry."); g.gain(0.3, 10); g.award("trophy"); g.logBonus("The prize buck", "+0.3 approval · +10 morale"); g.radio("hank" as any, "THAT'S… THAT'S HIM. THAT'S THE ONE. THIRTY YEARS. I'M NOT CRYING. IT'S ALLERGIES.", 9000); }
-    else g.ui.toast("BAGGED: " + name.toUpperCase(), "About " + lb + " lb." + (lb < 10 ? " It was a small one." : lb > 150 ? " That's a lot of freezer." : ""));
+    if (k === "prize") { g.ui.toast("PRIZE BUCK!", "A twelve-point monster, " + lb + " lb. Hank is going to cry."); g.gain(0.3, 10); g.award("trophy"); g.logBonus("The prize buck", "+0.3 approval · +10 morale"); g.radio("hank" as any, "THAT'S… THAT'S HIM. THAT'S THE ONE. THIRTY YEARS. I'M NOT CRYING. IT'S ALLERGIES.", 9000); }
+    else g.ui.toast("BAGGED: " + name.toUpperCase(), lb + " lb." + (lb < 10 ? " It was a small one." : lb > 150 ? " That's a lot of freezer." : ""));
     g.award("bag1"); if (Object.keys(g.flags.baggedKinds ?? {}).length >= 5) g.award("variety");
   }
 

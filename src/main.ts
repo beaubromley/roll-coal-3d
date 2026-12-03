@@ -167,7 +167,8 @@ engine.runRenderLoop(() => {
   player.update(dt);
   game.veh.update(dt);
   const ts = game.timeScale();
-  let left = dt * ts;
+  // asleep, time runs on the real clock even when frames are slow
+  let left = (game.sleeping ? Math.min(0.5, engine.getDeltaTime() / 1000) : dt) * ts;
   while (left > 0) { const step = Math.min(1, left); sim.step(step); left -= step; }
   const s = sim.s;
   const frame: any = {

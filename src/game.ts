@@ -466,6 +466,8 @@ export class Game {
     this.closeBtn(p);
     p.querySelector<HTMLButtonElement>("[data-s]")!.onclick = () => {
       this.ui.closePanel(); this.sleeping = true; this.sleepUntil = this.sim.s.t + 360;
+      // with the sim stopped (before spud, or once the pipe is cemented) the clock would never move: move it ourselves and wake up shortly
+      if (this.sim.s.paused || this.sim.s.mode === "done") { this.sim.s.t = this.sleepUntil; }
       $("fade").style.opacity = "0.85"; this.player.enabled = false; this.player.unlock(); this.ui.toast("ZZZ…");
     };
   }
@@ -1562,7 +1564,7 @@ export class Game {
   }
   updateMissions() {
     if (this.cardOpen || !this.started) return;
-    const quiet = !this.ui.panelOpen && !this.paused && !this.veh.riding;   // cards wait for a quiet moment
+    const quiet = !this.ui.panelOpen && !this.paused && !this.veh.riding && !this.sleeping;   // cards wait for a quiet moment
     // priority missions can interrupt
     for (const m of this.queue) {
       if (m.priority && m.trigger() && !(this.active && this.active.m === m)) {
@@ -1573,7 +1575,7 @@ export class Game {
     if (!this.active) {
       const head = this.queue.find((m) => !m.priority);
       const held = this.sim.s.depth > 8000 && !this.flags.chainDone;   // close to TD: the remaining jobs start straight away instead of waiting on their timers
-      if (head && (head.trigger() || held) && !this.ui.panelOpen && !this.paused) { this.queue.splice(this.queue.indexOf(head), 1); this.beginMission(head); }
+      if (head && (head.trigger() || held) && !this.ui.panelOpen && !this.paused && !this.sleeping) { this.queue.splice(this.queue.indexOf(head), 1); this.beginMission(head); }
       else if (this.stack.length) this.nextFromStack();
     }
     const a = this.active;
@@ -1635,6 +1637,7 @@ export class Game {
     document.body.classList.toggle("playing", this.started);
     document.body.classList.toggle("panelopen", this.ui.panelOpen);
     if (this.sleeping && (this.sim.s.t >= this.sleepUntil)) this.wake("Alarm clock");
+    if (this.sleeping && this.ui.panelOpen) this.wake("Somebody needs you");   // a panel stops the clock, so never leave it hidden behind the dark
     this.updateMissions();
     this.processDebts();
     this.processSimEvents();

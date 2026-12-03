@@ -352,6 +352,15 @@ export class Finale {
   }
 
   /** where the objective arrow should point while you are crossing the asteroid */
+  /** on foot and somewhere you cannot get back from (down the canyon, off the rock, or not on the asteroid at all)? put you back on your side of it */
+  rescueIfLost() {
+    if (this.mode !== "walk" && this.mode !== "site" && this.mode !== "run") return;
+    const p = this.g.player, x = p.pos.x - this.O.x, z = p.pos.z - this.O.z;
+    if (p.pos.y > -4 && Math.abs(x) < 440 && z > -340 && z < this.GAP1 + 490) return;
+    const farSide = this.mode !== "walk" || z > (this.GAP0 + this.GAP1) / 2;
+    if (farSide) p.teleport(this.O.x + 2, 0.6, this.O.z + this.SITE_Z - 8, Math.PI); else p.teleport(this.O.x, 0.6, this.O.z + 24, 0);
+    this.g.ui.toast("HAULED BACK", "Somebody grabbed you by the suit.");
+  }
   siteTarget(): Vector3 {
     if (this.mode === "drive" && this.d.z < this.RAMP0 - 20) { const i = Math.min(this.PATH.length - 1, this.roadSeg + 3), [px, pz] = this.PATH[i]; return v3(this.O.x + px, 1, this.O.z + pz); }   // the next bend of the road
     return v3(this.O.x, 1, this.O.z + this.SITE_Z);
@@ -522,6 +531,7 @@ export class Finale {
     tex.update(); tex.hasAlpha = false; return tex;
   }
   update(dt: number) {
+    this.rescueIfLost();
     if (this.boarders.length) {
       const sp = this.shipPos();
       for (const b of this.boarders) {

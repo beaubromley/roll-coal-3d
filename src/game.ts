@@ -321,6 +321,8 @@ export class Game {
   daytime() { const h = clockString(this.sim.s.t).hour % 24; return h >= 7 && h < 18; }
   fell(m: number) {
     this.sfx.thud(); this.award("fall");
+    // out on the asteroid there is no safety trailer: no incident, no stand-down, and never a trip home
+    if (this.astMode) { this.ui.toast("OOF", "No stand-down up here. Get up, A.J."); this.finale.rescueIfLost(); return; }
     this.inc(1, "FALL FROM HEIGHT");
     this.radio("earl", `You fell ${Math.round(m * 3.28)} feet. That's a recordable. Do the paperwork, Company Man.`);
     this.standDown(`You fell ${Math.round(m * 3.28)} feet. Someone has to call it in, and that someone is a lot of people.`, 5000, 900, () => this.player.teleport(28, 0.5, 14, Math.PI / 2));
@@ -349,6 +351,7 @@ export class Game {
   }
   /** Mandatory pause. The panel can't be dismissed until the clock runs out; then `reset` puts you back. */
   standDown(why: string, cost: number, lostSec: number, _reset: () => void) {
+    if (this.astMode) return;   // never on the asteroid: it would drag you back to Earth with no way back
     this.sim.addCost(cost); this.sim.s.t += lostSec;
     this.flags.lastIncDay = clockString(this.sim.s.t).day; this.rig.setDaysSince(0);
     // everybody huddles in the safety trailer

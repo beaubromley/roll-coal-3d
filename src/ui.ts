@@ -193,11 +193,23 @@ export class UI {
     el.classList.remove("show"); void el.offsetWidth; el.classList.add("show");     // restarts the fade-in / hold / fade-out
   }
 
-  drawMap(px: number, pz: number, yaw: number, targets: MapTarget[]) {
+  drawMap(px: number, pz: number, yaw: number, targets: MapTarget[], ast: { road: [number, number][]; half: number; ramp: number; gap0: number; gap1: number; ox: number; site: [number, number] } | null = null) {
     const c = this.mctx, S = 300, scale = 1.57; // px per metre
     c.save(); c.clearRect(0, 0, S, S);
-    c.fillStyle = "#cdb98f"; c.fillRect(0, 0, S, S);
+    c.fillStyle = ast ? "#4a4540" : "#cdb98f"; c.fillRect(0, 0, S, S);
     c.translate(S / 2, S / 2); c.rotate(-yaw); // heading-up
+    if (ast) {   // the asteroid: the winding road, the ramp, the canyon and Harry's site
+      const k = 0.85, AX = (x: number) => (x - px) * k, AZ = (z: number) => -(z - pz) * k;
+      const band = (z0: number, z1: number, col: string, hw = 700) => { c.fillStyle = col; c.fillRect(AX(ast.ox - hw), AZ(z1), 2 * hw * k, (z1 - z0) * k); };
+      band(ast.gap0, ast.gap1, "#c43a0a");
+      c.lineCap = "round"; c.lineJoin = "round";
+      const path = () => { c.beginPath(); ast.road.forEach(([x, z], i) => (i ? c.lineTo(AX(x), AZ(z)) : c.moveTo(AX(x), AZ(z)))); };
+      path(); c.strokeStyle = "#8a8278"; c.lineWidth = ast.half * 2 * k * 0.8; c.stroke();
+      path(); c.strokeStyle = "#ffd24a"; c.lineWidth = 3; c.setLineDash([8, 7]); c.stroke(); c.setLineDash([]);
+      c.fillStyle = "#e8b923"; c.fillRect(AX(ast.ox - 13), AZ(ast.gap0), 26 * k, (ast.gap0 - ast.ramp) * k);
+      c.fillStyle = "#e0701a"; c.fillRect(AX(ast.site[0] - 8), AZ(ast.site[1] + 8), 16 * k, 16 * k);
+      c.restore();
+    } else {
     const X = (x: number) => (x - px) * scale, Z = (z: number) => -(z - pz) * scale;
     const rect = (x0: number, z0: number, x1: number, z1: number, col: string) => { c.fillStyle = col; c.fillRect(X(x0), Z(z1), (x1 - x0) * scale, (z1 - z0) * scale); };
     // flip drawing frame so +z is "north"
@@ -218,6 +230,7 @@ export class UI {
     rect(27, 40, 33, 44, "#2f9a4a");                 // muster
     rect(5, 94, 8.4, 98, "#e0dccb");
     c.restore();
+    }
     // task markers are drawn in screen space (always upright) and clamped to the map edge
     for (const t of targets) {
       const rx = (t.x - px) * scale, rz = -(t.z - pz) * scale;

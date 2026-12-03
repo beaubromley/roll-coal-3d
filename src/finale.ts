@@ -165,6 +165,7 @@ export class Finale {
     g.colliders.push({ x0: ox - 460, x1: ox + 460, y0: -5, y1: 40, z0: oz + this.GAP0, z1: oz + this.GAP1 });   // nobody walks into the canyon
     this.buildWreck(mat);
     this.buildArmadillo(mat);
+    this.buildAliens();
     // Harry's site, past the canyon, with the Freedom standing next to it
     g.buildAsteroidSite(ox, oz + this.SITE_Z);
     g.arm.console = v3(ox + 4, 1.8, oz + this.SITE_Z + 4.6);
@@ -270,6 +271,7 @@ export class Finale {
     const fwd = (k.has("KeyW") || k.has("ArrowUp") ? 1 : 0) - (k.has("KeyS") || k.has("ArrowDown") ? 1 : 0);
     const steer = (k.has("KeyD") || k.has("ArrowRight") ? 1 : 0) - (k.has("KeyA") || k.has("ArrowLeft") ? 1 : 0);
     const gy = this.groundY(d.z), grounded = d.y <= gy + 0.04 && d.vy <= 0.5 && gy > -50;
+    this.showBoost(!grounded && d.fuel > 0.02);
     d.thrusting = false;
     if (!grounded && k.has("Space") && d.fuel > 0) this.shakeAmt = Math.max(this.shakeAmt, 0.06);
     if (grounded) {
@@ -360,6 +362,78 @@ export class Finale {
     const farSide = this.mode !== "walk" || z > (this.GAP0 + this.GAP1) / 2;
     if (farSide) p.teleport(this.O.x + 2, 0.6, this.O.z + this.SITE_Z - 8, Math.PI); else p.teleport(this.O.x, 0.6, this.O.z + 24, 0);
     this.g.ui.toast("HAULED BACK", "Somebody grabbed you by the suit.");
+  }
+  /** what the mini map needs out here: where you are (the Armadillo while driving) and the lie of the course, in world metres */
+  mapData(): { x: number; z: number; yaw: number; road: [number, number][]; half: number; ramp: number; gap0: number; gap1: number; ox: number; site: [number, number] } | null {
+    if (this.mode !== "walk" && this.mode !== "drive" && this.mode !== "site" && this.mode !== "run") return null;
+    const O = this.O, p = this.g.player, drive = this.mode === "drive";
+    return { x: drive ? O.x + this.d.x : p.pos.x, z: drive ? O.z + this.d.z : p.pos.z, yaw: drive ? this.d.yaw : p.yaw, road: this.PATH.map(([x, z]) => [O.x + x, O.z + z] as [number, number]), half: this.ROAD_HALF, ramp: O.z + this.RAMP0, gap0: O.z + this.GAP0, gap1: O.z + this.GAP1, ox: O.x, site: [O.x, O.z + this.SITE_Z] };
+  }
+  /** a flashing thruster button while the Armadillo is in the air (it works if you press or tap it, too) */
+  private boostEl: HTMLButtonElement | null = null;
+  private showBoost(on: boolean) {
+    if (!this.boostEl) {
+      if (!on) return;
+      const st = document.createElement("style"); st.textContent = "@keyframes boostflash { 50% { background:#fff; color:#c4231c; transform:translateX(-50%) scale(1.1); } }"; document.head.appendChild(st);
+      const b = document.createElement("button"); b.style.cssText = "position:fixed;left:50%;top:30%;transform:translateX(-50%);z-index:12;display:none;padding:14px 26px;font:900 20px system-ui,sans-serif;letter-spacing:1px;color:#fff;background:#ff5a14;border:4px solid #000;border-radius:10px;cursor:pointer;animation:boostflash .36s steps(1) infinite;touch-action:none";
+      b.textContent = document.body.classList.contains("touch") ? "HOLD: THRUSTERS" : "HOLD SPACE: THRUSTERS";
+      b.addEventListener("pointerdown", (ev) => { ev.preventDefault(); this.keys.add("Space"); });
+      for (const n of ["pointerup", "pointercancel", "pointerleave"]) b.addEventListener(n, () => this.keys.delete("Space"));
+      document.body.appendChild(b); this.boostEl = b;
+    }
+    const was = this.boostEl.style.display !== "none"; if (was !== on) this.boostEl.style.display = on ? "block" : "none";
+  }
+  /** secret neighbours round Harry's rig: little green people peeking out from behind rocks, and a parked saucer. Walk up to one and see */
+  private aliens: { root: TransformNode; x: number; z: number; ph: number; gone: number }[] = [];
+  private saucer: { root: TransformNode; vy: number; gone: boolean } | null = null;
+  private buildAliens() {
+    const sc = this.g.scene, { x: ox, z: oz } = this.O, SZ = oz + this.SITE_Z;
+    const mat = (hex: string, em?: string) => { const m = new StandardMaterial("alienm" + hex, sc); m.diffuseColor = Color3.FromHexString(hex); m.specularColor = new Color3(0.15, 0.15, 0.15); if (em) m.emissiveColor = Color3.FromHexString(em); return m; };
+    const skin = mat("#6fd86a", "#14320f"), eye = mat("#050608"), glow = mat("#b8ff6a", "#b8ff6a"), hull = mat("#aab4c4", "#1c2430"), dome = mat("#5fe0ff", "#1b7a90"), rock = mat("#4a4540");
+    const put = (m: Mesh, par: TransformNode, mm: StandardMaterial, x: number, y: number, z: number) => { m.parent = par; m.position.set(x, y, z); m.material = mm; m.isPickable = false; return m; };
+    for (const [dx, dz] of [[-27, 9], [31, -13], [-18, -30], [24, 26], [-44, -6]]) {
+      const x = ox + dx, z = SZ + dz, root = new TransformNode("alien", sc); root.position.set(x, 0, z);
+      put(MeshBuilder.CreateCylinder("albody", { diameterTop: 0.24, diameterBottom: 0.42, height: 0.6, tessellation: 10 }, sc), root, skin, 0, 0.45, 0);
+      const head = put(MeshBuilder.CreateSphere("alhead", { diameter: 0.62, segments: 12 }, sc), root, skin, 0, 1.05, 0); head.scaling.set(1.05, 0.95, 0.9);
+      for (const s of [-1, 1]) {
+        const e2 = put(MeshBuilder.CreateSphere("aleye", { diameter: 0.2, segments: 8 }, sc), root, eye, s * 0.13, 1.08, 0.25); e2.scaling.set(0.8, 1.2, 0.5); e2.rotation.z = s * 0.35;
+        put(MeshBuilder.CreateCylinder("alant", { diameter: 0.025, height: 0.3, tessellation: 5 }, sc), root, skin, s * 0.14, 1.45, 0).rotation.z = -s * 0.4;
+        put(MeshBuilder.CreateSphere("altip", { diameter: 0.08, segments: 6 }, sc), root, glow, s * 0.2, 1.59, 0);
+        put(MeshBuilder.CreateCylinder("alarm", { diameter: 0.07, height: 0.42, tessellation: 6 }, sc), root, skin, s * 0.24, 0.55, 0).rotation.z = s * 0.5;
+      }
+      // the rock each one hides behind (between it and the rig)
+      const toRig = Math.atan2(ox - x, SZ - z), rk = MeshBuilder.CreatePolyhedron("alrock", { type: 2, size: 0.75 }, sc); rk.material = rock; rk.position.set(x + Math.sin(toRig) * 1.1, 0.45, z + Math.cos(toRig) * 1.1); rk.rotation.set(dx * 0.1, dz * 0.1, 0.4); rk.isPickable = false;
+      this.aliens.push({ root, x, z, ph: Math.abs(dx + dz), gone: 0 });
+    }
+    // the saucer, parked a way off where nobody on the rig would look
+    const root = new TransformNode("saucer", sc); root.position.set(ox - 78, 1.6, SZ + 34);
+    put(MeshBuilder.CreateSphere("ufo", { diameter: 9, segments: 20 }, sc), root, hull, 0, 0, 0).scaling.set(1, 0.22, 1);
+    put(MeshBuilder.CreateSphere("ufodome", { diameter: 3.6, segments: 14 }, sc), root, dome, 0, 0.8, 0).scaling.set(1, 0.75, 1);
+    for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2; put(MeshBuilder.CreateSphere("ufolamp", { diameter: 0.5, segments: 6 }, sc), root, glow, Math.cos(a) * 3.9, -0.25, Math.sin(a) * 3.9); }
+    for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2; put(MeshBuilder.CreateCylinder("ufoleg", { diameter: 0.2, height: 1.7, tessellation: 6 }, sc), root, hull, Math.cos(a) * 2.6, -1.0, Math.sin(a) * 2.6); }
+    this.saucer = { root, vy: 0, gone: false };
+  }
+  private alienStep(dt: number) {
+    if (this.mode !== "walk" && this.mode !== "site" && this.mode !== "drive" && this.mode !== "run") return;
+    const g = this.g, p = g.player.pos, t = performance.now() * 0.001;
+    for (const a of this.aliens) {
+      if (a.gone > 0) { a.root.position.y -= dt * 2.4; a.gone -= dt; if (a.gone <= 0) a.root.setEnabled(false); continue; }
+      if (!a.root.isEnabled()) continue;
+      const d = Math.hypot(p.x - a.x, p.z - a.z);
+      a.root.position.y = -0.55 + Math.max(0, Math.sin(t * 0.9 + a.ph)) * 0.6;   // peek up over the rock, duck, peek
+      a.root.rotation.y = Math.atan2(p.x - a.x, p.z - a.z);
+      if (this.mode !== "drive" && d < 4.5) {
+        a.gone = 1; g.sfx.good(); g.award("alien");
+        g.ui.toast("CLOSE ENCOUNTER", ["\"TAKE ME TO YOUR TOOLPUSHER.\"", "\"YOU ARE DRILLING INTO OUR BASEMENT.\"", "\"DO YOU HAVE ANY TACOS?\"", "\"WE DID NOT SEE ANYTHING. NEITHER DID YOU.\"", "\"YOUR WEIGHT ON BIT IS TOO HIGH.\""][Math.floor(Math.random() * 5)]);
+        g.radio("harry", "Did that rock just talk to you? Never mind. Don't tell NASA.", 5000);
+      }
+    }
+    const u = this.saucer;
+    if (u && u.root.isEnabled()) {
+      u.root.rotation.y += dt * (u.gone ? 6 : 0.4);
+      if (u.gone) { u.vy += dt * 14; u.root.position.y += u.vy * dt; if (u.root.position.y > 160) u.root.setEnabled(false); }
+      else if (Math.hypot(p.x - u.root.position.x, p.z - u.root.position.z) < 14) { u.gone = true; g.sfx.horn(); g.award("alien"); g.ui.toast("THE SAUCER", "It was parked. Now it is leaving, in a hurry, with its dome light on."); }
+    }
   }
   siteTarget(): Vector3 {
     if (this.mode === "drive" && this.d.z < this.RAMP0 - 20) { const i = Math.min(this.PATH.length - 1, this.roadSeg + 3), [px, pz] = this.PATH[i]; return v3(this.O.x + px, 1, this.O.z + pz); }   // the next bend of the road
@@ -531,7 +605,8 @@ export class Finale {
     tex.update(); tex.hasAlpha = false; return tex;
   }
   update(dt: number) {
-    this.rescueIfLost();
+    this.rescueIfLost(); this.alienStep(dt);
+    if (this.mode !== "drive") this.showBoost(false);
     if (this.boarders.length) {
       const sp = this.shipPos();
       for (const b of this.boarders) {

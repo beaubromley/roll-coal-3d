@@ -39,6 +39,7 @@ export const ACHIEVEMENTS: Ach[] = [
   { id: "trophy", name: "Trophy Buck", desc: "Bag the prize buck.", secret: true },
   { id: "cow", name: "Beef: It's What's For Dinner", desc: "Shoot a cow. The neighbour will send a bill.", secret: true },
   { id: "bigfootdown", name: "Cryptid Control", desc: "Shoot Bigfoot.", secret: true },
+  { id: "alien", name: "Close Encounter", desc: "Meet the neighbours on the asteroid.", secret: true },
   { id: "td", name: "Total Depth", desc: `Reach ${WELL.td.toLocaleString("en-US")} feet.`, check: (g) => g.sim.s.depth >= WELL.td - 1 },
 ];
 

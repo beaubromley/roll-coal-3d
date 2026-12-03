@@ -1822,7 +1822,8 @@ export class Game {
     });
     this.ui.setPins(pins);
     this.updateBeams(show ? markers.filter((m) => !m.side) : []);
-    this.ui.drawMap(p.pos.x, p.pos.z, p.yaw, markers.map((m) => ({ x: m.pos.x, z: m.pos.z, color: m.color })));
+    { const am = this.astMode ? this.finale.mapData() : null, mk = markers.map((m) => ({ x: m.pos.x, z: m.pos.z, color: m.color }));
+      if (am) this.ui.drawMap(am.x, am.z, am.yaw, mk, am); else this.ui.drawMap(p.pos.x, p.pos.z, p.yaw, mk); }
     const target = markers[0]?.pos ?? null; void target;
 
     if (!this.active && this.started && !this.astMode && !this.flags.finish) this.ui.tickIdleObjective(this.sim.s.depth > 8000 && !this.flags.chainDone ? `Drill to TD, and finish the open jobs (${this.queue.filter((m) => !m.priority && m.id !== "armageddon" && m.id !== "welldone").length} left)` : `Drill to TD: ${fmt(this.sim.s.depth)} / 8,500 ft`);

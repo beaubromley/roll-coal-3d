@@ -75,7 +75,7 @@ export class Game {
               env: { hemi: HemisphericLight; sun: DirectionalLight }) {
     this.env = env;
     this.ui.onPanelOpen = () => { this.player.enabled = false; this.player.unlock(); };
-    this.player.canLock = () => !this.ui.panelOpen && !this.paused;
+    this.player.canLock = () => !this.ui.panelOpen && !this.paused && document.getElementById("end")?.style.display !== "grid";   // the end screen keeps the mouse free, even for a lock that lands late
     this.finale = new Finale(this);
     this.ui.logClock = () => { const c = clockString(this.sim.s.t); return "Day " + c.day + " " + c.hhmm; };
     this.ui.onPanelClose = () => { if (this.cardPending) { const f = this.cardPending; this.cardPending = null; f(); } this.mini.cleanup(); this.miniTick = null; this.live = false; this.slip.on = false; if (this.chokeKeyHandler) { window.removeEventListener("keydown", this.chokeKeyHandler); this.chokeKeyHandler = null; } this.player.enabled = true; this.player.lock(); };
@@ -1493,7 +1493,7 @@ export class Game {
       + `<div class="endh">SIDE JOB BONUSES</div>` + (bl.length ? bl.map((b) => `<div class="row"><span>${b.t}</span><b style="font-size:13px">${b.n}</b></div>`).join("") : `<div class="row"><span>None. You only drilled.</span><b></b></div>`)
       + `<div class="endh">YOUR RUN</div>` + stats.map((r) => `<div class="row"><span>${r[0]}</span><b>${r[1]}</b></div>`).join("") + `<div class="row"><span>Achievements</span><b>${ach} / ${ACHIEVEMENTS.length}</b></div>`;
     $("endtitle").innerHTML = over <= 0 ? `Under <em>AFE</em>` : `Planet <em>Saved</em>`;
-    $("end").style.display = "grid"; this.player.unlock(); this.started = false;
+    $("end").style.display = "grid"; this.player.unlock(); this.started = false; document.exitPointerLock?.(); setTimeout(() => document.exitPointerLock?.(), 400);
     void setupBoard({ score, grade, depth: well.feet, hours: Math.round(well.hours), cost: well.cost, approval: this.approval, incidents: this.incidents, signature: this.flags.sig });
   }
 

@@ -16,7 +16,8 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 export function openSlotPicker(game: Game, mode: "new" | "continue", pick: (slot: number) => void) {
   const rows = [1, 2, 3].map((n) => {
     const info = game.slotInfo(n);
-    const star = info?.beaten ? `<i style="color:#ffd24a;font-style:normal">★ BEATEN${info.grade ? " (" + info.grade + ")" : ""}</i> · ` : "";
+    const stars = info?.stars ? "★".repeat(Math.min(5, info.stars)) : "";
+    const star = stars || info?.beaten ? `<i style="color:#ffd24a;font-style:normal">${stars || "★"}${info?.beaten ? " BEATEN" + (info.grade ? " (" + info.grade + ")" : "") : ""}</i> · ` : "";
     const label = info ? `${star}DAY ${info.day} · ${Math.round(info.depth).toLocaleString("en-US")} FT${info.done ? " · " + info.done + " JOBS" : ""}<small>${new Date(info.at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</small>` : "EMPTY<small>nothing saved here</small>";
     const off = mode === "continue" && !info;
     return `<button class="tslot" data-n="${n}" ${off ? "disabled" : ""}><b>SLOT ${n}</b><span>${label}</span></button>`;

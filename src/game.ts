@@ -1131,8 +1131,13 @@ export class Game {
   hasSave(n?: number): boolean { try { return n ? !!localStorage.getItem(Game.slotKey(n)) : [1, 2, 3].some((i) => !!localStorage.getItem(Game.slotKey(i))); } catch { return false; } }
   clearSave(n = this.slot) { try { localStorage.removeItem(Game.slotKey(n)); } catch { /* ignore */ } }
   /** what is in a slot, for the picker */
-  slotInfo(n: number): { day: number; depth: number; at: number; done: number; beaten: boolean; grade: string } | null {
-    try { const raw = localStorage.getItem(Game.slotKey(n)); if (!raw) return null; const d = JSON.parse(raw); return { day: clockString(d.s?.t ?? 0).day, depth: d.s?.depth ?? 0, at: d.at ?? 0, done: Array.isArray(d.done) ? d.done.length : 0, beaten: !!d.beaten, grade: d.grade ?? "" }; } catch { return null; }
+  /** how many times this player has beaten the game: the star stays with you, whatever happens to the save */
+  wins(): number {
+    let n = 0; try { n = Number(localStorage.getItem("rcmh2.wins")) || 0; } catch { /* ignore */ }
+    return n || (this.globalAch().has("world") ? 1 : 0);   // beaten before the count was kept
+  }
+  slotInfo(n: number): { day: number; depth: number; at: number; done: number; beaten: boolean; grade: string; stars: number } | null {
+    try { const raw = localStorage.getItem(Game.slotKey(n)); if (!raw) return null; const d = JSON.parse(raw); return { day: clockString(d.s?.t ?? 0).day, depth: d.s?.depth ?? 0, at: d.at ?? 0, done: Array.isArray(d.done) ? d.done.length : 0, beaten: !!d.beaten, grade: d.grade ?? "", stars: this.wins() }; } catch { return null; }
   }
   save() {
     if (!this.started || this.flags.finish || this.astMode || this.sleeping) return;
@@ -1471,6 +1476,7 @@ export class Game {
       ["Office approval", this.approval.toFixed(1) + " ★"], ["Crew morale", Math.round(this.morale) + "%"], ["Incidents", String(this.incidents)], ["Kicks killed", String(s.stats.kicksKilled)],
     ];
     // keep the save (it is from just before the finale) and mark the slot with a star
+    try { localStorage.setItem("rcmh2.wins", String((Number(localStorage.getItem("rcmh2.wins")) || 0) + 1)); } catch { /* ignore */ }
     try { const k = Game.slotKey(this.slot), raw = localStorage.getItem(k); if (raw) { const d = JSON.parse(raw); d.beaten = true; d.grade = grade; localStorage.setItem(k, JSON.stringify(d)); } } catch { /* ignore */ }
     this.award("world"); this.award("td"); if (this.incidents === 0) this.award("zero");
     $("endgrade").textContent = grade;

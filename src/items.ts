@@ -180,10 +180,10 @@ export class Items {
     if (!show && this.held === "shotgun") this.held = "none";
     // the gun in hand: on the camera in first person, on the body in third
     if (this.held === "shotgun") {
-      if (!this.gunBody) { this.gunBody = this.makeGun(); this.gunBody.parent = p.body.root; this.gunBody.position.set(0.27, 1.02, 0.12); this.gunBody.rotation.set(0.18, 0.05, 0); }   // tucked under the right arm, muzzle down
+      if (!this.gunBody) { this.gunBody = this.makeGun(); this.gunBody.parent = p.body.root; this.gunBody.position.set(0.19, 1.035, 0.5); this.gunBody.rotation.set(0.13, 0, 0); }   // the stock tucked under the right arm, the hand on its wrist, muzzle a little down
       if (!this.gunCam) { this.gunCam = this.makeGun(); this.gunCam.parent = p.cam; this.gunCam.position.set(0.42, -0.42, 0.75); this.gunCam.rotation.set(0.3, -0.1, 0); }   // resting low at the side
       this.gunBody.setEnabled(p.third); this.gunCam.setEnabled(!p.third);
-      // resting under the arm: no raised hand
+      p.body.useHand("gun", 0.4);   // forearm forward, holding it against the ribs
       // walking onto the lease with a shotgun out is a safety violation
       if (Math.hypot(p.pos.x, p.pos.z - 10) < 85 && !g.astMode) { this.held = "none"; g.sim.addCost(10000); g.sfx.bad(); g.ui.toast("FINED $10,000", "A shotgun out on location. Earl wrote it up. The shotgun goes back under your arm, and into your pocket."); g.radio("earl", "A SHOTGUN? On MY location? That's ten thousand dollars and a safety stand-down. Put it away.", 8000); }
     } else {

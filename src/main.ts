@@ -124,7 +124,7 @@ const story = new Story();
 const begin = (cont: boolean, slot = 1) => {
   sfx.init(); sfx.good(); fx.stop();
   game.slot = slot;
-  if (cont) game.load(slot); else game.clearSave(slot);
+  if (cont) game.load(slot); else { game.gatherFromSaves(); game.clearSave(slot); game.issueGear(); }
   $("intro").style.display = "none";
   $("hud").style.display = "block";
   game.started = true;

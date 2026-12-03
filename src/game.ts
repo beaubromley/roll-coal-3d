@@ -258,6 +258,28 @@ export class Game {
     if (id === this.hatApplied) return; this.hatApplied = id;
     this.player.body.setHat(id as any);
   }
+  /** what stays yours from one hitch to the next: the shotgun, the stolen laser and the hat you wear (achievements are kept the same way) */
+  private readGear(): { shotgun?: boolean; laser?: boolean; hat?: string } { try { return JSON.parse(localStorage.getItem("rcmh2.gear") ?? "{}") || {}; } catch { return {}; } }
+  private keepGear(f: Record<string, any> = this.flags) {
+    const g = this.readGear(); if (f.items?.shotgun) g.shotgun = true; if (f.laserUnlocked) g.laser = true; if (f.hat) g.hat = f.hat;
+    try { localStorage.setItem("rcmh2.gear", JSON.stringify(g)); } catch { /* ignore */ }
+  }
+  /** before a new game wipes a slot: gather the gear and achievements out of every save */
+  gatherFromSaves() {
+    try {
+      const ach = this.globalAch();
+      for (const n of [1, 2, 3]) { const raw = localStorage.getItem(Game.slotKey(n)); if (!raw) continue; const f = JSON.parse(raw).flags ?? {}; for (const id of Object.keys(f.ach ?? {})) ach.add(id); this.keepGear(f); }
+      localStorage.setItem("rcmh2.ach", JSON.stringify([...ach]));
+    } catch { /* a bad save carries nothing over */ }
+  }
+  /** hand a fresh game the gear you already own */
+  issueGear() {
+    const g = this.readGear();
+    if (g.shotgun) (this.flags.items ??= {}).shotgun = true;
+    if (g.laser) this.flags.laserUnlocked = true;
+    if (g.hat) this.flags.hat = g.hat;
+    if (g.shotgun || g.laser) this.ui.toast("YOUR GEAR CAME WITH YOU", [g.shotgun ? "Shotgun" : "", g.laser ? "Stolen laser" : ""].filter(Boolean).join(" · "));
+  }
   /** achievements */
   private achT = 1;
   hasAward(id: string) { return !!(this.flags.ach && this.flags.ach[id]) || this.globalAch().has(id); }
@@ -1649,7 +1671,7 @@ export class Game {
     this.daleTweak(realDt);
     this.inspectStep();
     this.pumpRadio(); this.trackStats(realDt); this.items.update(realDt);
-    if ((this.achT -= realDt) <= 0) { this.achT = 1; if (this.started) checkAchievements(this); this.applyHat(); }
+    if ((this.achT -= realDt) <= 0) { this.achT = 1; if (this.started) { checkAchievements(this); this.keepGear(); } this.applyHat(); }
     if (this.flags.laserOn && this.sim.s.mode !== "drilling" && this.sim.s.mode !== "connection") { this.flags.laserOn = false; this.ui.toast("LASER OFF", "The laser only fires while you are drilling. Switch it back on when you are."); }
     this.sim.laser = !!this.flags.laserUnlocked && !!this.flags.laserOn && !this.astMode;
     if (this.started && !this.paused && !this.astMode && !this.flags.finish) this.supplyNotes(realDt); else if (this.supplyEl) this.supplyEl.innerHTML = "";

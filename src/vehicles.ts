@@ -1102,7 +1102,7 @@ export class Vehicles {
         else { this.wobHold.t -= dt; while (this.wobHold.t <= 0) { this.wobHold.t += 0.05; s.wobTarget = Math.max(0, Math.min(80, Math.round(s.wobTarget) + dir)); } }
       } else this.wobHold.dir = 0;
       if (side) s.flowTarget = Math.max(400, Math.min(1000, s.flowTarget + side * 150 * dt));
-      this.hud.textContent = `DRILLER'S CHAIR — ${s.mode.toUpperCase()}   DEPTH ${Math.round(s.depth).toLocaleString()} ft   ROP ${Math.round(s.rop)} ft/hr\n`
+      this.hud.textContent = `DRILLER'S CHAIR — ${s.mode.toUpperCase()}   ${busy ? "BIT DEPTH" : "DEPTH"} ${Math.round(busy ? this.game.sim.bitDepth : s.depth).toLocaleString()} ft   ROP ${Math.round(s.rop)} ft/hr\n`
         + `WOB ${s.wob.toFixed(1)} → ${s.wobTarget.toFixed(0)} klbs   PUMP ${Math.round(s.flowTarget)} gpm   SPP ${Math.round(s.spp)} psi   AUTO ${s.auto.on ? "ON" : "OFF"}\n`
         + `W/S weight on bit  ·  A/D pump rate  ·  SPACE brake  ·  T autodriller  ·  C console panel  ·  TAB to the DD seat  ·  E stand up`;
       return;

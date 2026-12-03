@@ -282,7 +282,7 @@ export class Game {
     if (g.shotgun || g.laser) this.ui.toast("YOUR GEAR CAME WITH YOU", [g.shotgun ? "Shotgun" : "", g.laser ? "Stolen laser" : ""].filter(Boolean).join(" · "));
   }
   /** achievements */
-  private achT = 1;
+  private achT = 1; private edrFeed: Screens | null = null;
   hasAward(id: string) { return !!(this.flags.ach && this.flags.ach[id]) || this.globalAch().has(id); }
   private globalAch(): Set<string> { try { return new Set<string>(JSON.parse(localStorage.getItem("rcmh2.ach") ?? "[]")); } catch { return new Set<string>(); } }
   award(id: string) {
@@ -674,7 +674,6 @@ export class Game {
       if (s.kick.active && !s.kick.shut) btns.push(`<button class="b red" data-a="shut">SHUT IN THE WELL</button>`);
       if (s.kill.stage === "flowcheck") btns.push(`<button class="b green" data-a="open">Flow check OK — open BOP & resume</button>`);
       if ((s.mode === "drilling" || s.mode === "connection") && !s.kick.active) btns.push(`<button class="b alt" data-a="trip">Trip for a new bit</button>`);
-      if (s.depth >= WELL.td - 0.5 && s.mode === "idle") btns.push(`<button class="b green" data-a="casing">Run 9⅝″ casing & cement</button>`);
       if (!this.astMode) btns.push(`<button class="b alt" data-a="flip">Move to the DD seat (Tab)</button>`);
       btns.push(`<button class="b alt" data-close>Close</button>`);
       const box = q("cbtn"); box.innerHTML = btns.join("");
@@ -692,7 +691,7 @@ export class Game {
       const sig = s.mode + s.kick.active + s.kick.shut + s.kill.stage + (s.depth >= WELL.td) + s.auto.on;
       if (sig !== sig0) { sig0 = sig; this.rerenderCabin(p, render, bind); }
       const set = (id: string, v: string, cls = "") => { const e = p.querySelector<HTMLElement>("#" + id); if (e) { e.textContent = v; if (cls !== undefined) e.className = cls; } };
-      set("c_depth", fmt(s.depth) + " ft" + (s.mode === "tripping" ? "  ·  bit at " + fmt(this.sim.bitDepth) + " ft" : "")); set("c_form", formationAt(s.depth).name); set("c_rop", fmt(s.rop) + " ft/hr");
+      set("c_depth", fmt(s.depth) + " ft" + (s.mode === "tripping" || s.mode === "casing" ? "  ·  bit at " + fmt(this.sim.bitDepth) + " ft" : "")); set("c_form", formationAt(s.depth).name); set("c_rop", fmt(s.rop) + " ft/hr");
       set("c_dp", fmt(s.dp) + " psi" + (s.stallT > 0 ? " · STALLED" : ""), s.dp > STALL_DP * 0.9 || s.stallT > 0 ? "bad" : "");
       set("c_tq", fmt(s.torque) + " ft-lb", s.torque > TORQUE_MAX * 0.9 ? "bad" : "");
       set("c_bit", Math.round(s.bit) + "%", s.bit < 25 ? "bad" : ""); set("c_lcm", s.lcm.toFixed(0) + " lb/bbl", s.lcm > 5 ? "ok" : ""); set("c_motor", Math.round(s.motor) + "%", s.motor < 30 ? "bad" : s.motor < 60 ? "warn" : ""); set("c_spp", fmt(s.spp) + " psi"); set("c_mw", s.mw.toFixed(2) + " ppg");
@@ -721,8 +720,6 @@ export class Game {
       setTimeout(() => this.radio("marcus", "That gas pocket was only about 60 feet thick. Once we drill through it, dilute the mud back toward 11 ppg at the hopper — at this weight we're over frac and we'll lose returns.", 14000), 4000);
     } else if (a === "trip") {
       this.ui.closePanel(); this.sim.startTrip(); this.radio("dale", "Tripping out. See you in about nine hours of staring at pipe.");
-    } else if (a === "casing") {
-      this.ui.closePanel(); this.sim.startCasing(); this.flags.casingStarted = true;
     }
   }
 
@@ -1633,7 +1630,8 @@ export class Game {
         case "fractured": this.radio("dale", "Casing pressure's too high — we just broke down the shoe!", 9000); this.inc(1, "SHOE BROKE DOWN"); break;
         case "killDone": if (e.good) this.award("textbook"); this.radio("marcus", e.good ? "Kill's complete. Textbook." : "Kill's done, but that was ugly. Houston's going to ask.", 9000); if (!e.good) this.inc(1); this.sfx.good(); break;
         case "blackout": if (!this.flags.blackout) { this.flags.blackout = true; this.radio("earl", "We're out of diesel! Power's down, boss. Order fuel at the tank!", 10000); } break;
-        case "td": this.radio("dale", "TD, boss. Eighty-five hundred feet. Circulate and condition?", 9000); break;
+        case "td": this.radio("dale", "TD, boss. Eighty-five hundred feet. We'll circulate a bit, then trip out and run pipe.", 9000); break;
+        case "casingPhase": this.radio("dale", e.phase === "pooh" ? "Tripping out of the hole. We've got it from here: trip, casing, cement." : e.phase === "run" ? "Out of the hole. Running nine and five-eighths." : "Casing's on bottom. Pumping cement.", 7000); break;
         case "casingDone": this.ui.toast("CASING & CEMENT IN PLACE"); break;
         default: break;
       }
@@ -1683,7 +1681,8 @@ export class Game {
     }
     this.daleTweak(realDt);
     this.inspectStep();
-    this.pumpRadio(); this.trackStats(realDt); this.items.update(realDt);
+    this.pumpRadio(); this.trackStats(realDt);
+    if (this.scrData) (this.edrFeed ??= new Screens(this.scene)).update(this.scrData); this.items.update(realDt);
     if ((this.achT -= realDt) <= 0) { this.achT = 1; if (this.started) { checkAchievements(this); this.keepGear(); } this.applyHat(); }
     if (this.flags.laserOn && this.sim.s.mode !== "drilling" && this.sim.s.mode !== "connection") { this.flags.laserOn = false; this.ui.toast("LASER OFF", "The laser only fires while you are drilling. Switch it back on when you are."); }
     this.sim.laser = !!this.flags.laserUnlocked && !!this.flags.laserOn && !this.astMode;
@@ -1731,7 +1730,7 @@ export class Game {
     const s = this.sim.s, c = clockString(s.t);
     const k = s.kick;
     const items = [
-      { k: "Day " + c.day, v: c.hhmm }, { k: s.mode === "tripping" ? "Bit depth" : "Depth", v: fmt(this.sim.bitDepth) + " ft" }, { k: "ROP", v: fmt(s.rop) }, { k: "WOB", v: String(Math.round(s.wob)) },
+      { k: "Day " + c.day, v: c.hhmm }, { k: s.mode === "tripping" || s.mode === "casing" ? "Bit depth" : "Depth", v: fmt(this.sim.bitDepth) + " ft" }, { k: "ROP", v: fmt(s.rop) }, { k: "WOB", v: String(Math.round(s.wob)) },
       { k: "MW ppg", v: s.mw.toFixed(1) }, { k: "SPP psi", v: fmt(s.spp) }, { k: "Diff psi", v: fmt(s.dp), warn: s.dp > STALL_DP * 0.9 }, { k: "Auto", v: s.auto.on ? "ON" : "OFF" }, { k: "Pits Δ", v: (s.pit - s.pitBase >= 0 ? "+" : "") + fmt(s.pit - s.pitBase), warn: k.active || s.loss.active },
       { k: "Bit", v: Math.round(s.bit) + "%", warn: s.bit < 20 }, { k: "Cost / AFE", v: money(s.cost) + "/" + (WELL.afe / 1e6).toFixed(1) + "M", warn: s.cost > WELL.afe },
     ];
@@ -1831,7 +1830,7 @@ export class Game {
     { const pp = p.pos; for (const r of this.rig.roofs) { const inside = pp.x > r.x0 && pp.x < r.x1 && pp.z > r.z0 && pp.z < r.z1 && pp.y > r.y0 && pp.y < r.y1; if (inside === r.mesh.isEnabled()) r.mesh.setEnabled(!inside); } }
     // casing and cement: show live progress, since there is nothing to click while it runs
     if (this.sim.s.mode === "casing" && this.started && !this.flags.finish) {
-      const cs = this.sim.s.casing; this.ui.setSub((cs.phase === "run" ? "Running casing: " : "Pumping cement: ") + Math.round(cs.progress * 100) + "%");
+      const cs = this.sim.s.casing; this.ui.setSub((cs.phase === "pooh" ? "Tripping out: " : cs.phase === "run" ? "Running casing: " : "Pumping cement: ") + Math.round(cs.progress * 100) + "%" + (cs.phase === "cement" ? "" : " · " + (cs.phase === "run" ? "casing" : "bit") + " at " + Math.round(this.sim.bitDepth).toLocaleString("en-US") + " ft"));
     }
     // the White House call: the phone keeps ringing (and Earl keeps nagging) until it is answered
     if (this.flags.ringing && this.started && !this.ui.panelOpen) {

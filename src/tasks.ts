@@ -78,12 +78,12 @@ export function defineMissions(g: Game) {
 
   // ================================================================ 16. ARMAGEDDON (finale)
   // ================================================================ 15. the well: TD, run pipe, rig release (the finale only comes after this is done)
-  M({ id: "welldone", title: "Finish the Well", sub: "Drill to TD, then run the casing and cement. When the pipe is cemented the well is done and the rig is released.", trigger: () => g.flags.chainDone === true, a: 0.6, m: 8,
+  M({ id: "welldone", title: "Finish the Well", sub: "Drill to TD. The crew then trips out, runs casing and cements. When the pipe is cemented the well is done and the rig is released.", trigger: () => g.flags.chainDone === true, a: 0.6, m: 8,
     start: () => { g.hold = null; sim.hold = null; g.radio("dale", "Released the hold. We're drilling to TD, boss.", 8000); },
     steps: [
       { text: "TD: drill to 8,500 ft (set weight at the driller's console)", at: sy(S.cabin), label: "Driller's console", r: 3.5, act: () => g.openCabin(), watch: () => s.depth >= WELL.td - 0.5 && (s.mode === "idle" || s.mode === "casing" || s.mode === "done") },   // (casing may already be running or finished by the time the first step is looked at)
-      { text: "Run Pipe: run the casing & cement at the console", at: sy(S.cabin), label: "Driller's console — run casing", r: 3.5, act: () => g.openCabin(), watch: () => s.mode === "casing" || s.mode === "done" },
-      { text: "Run Pipe: casing & cement in the hole…", watch: () => s.casing.phase === "done" || s.mode === "done" },
+      { text: "Run Pipe: the crew is getting ready to trip out…", watch: () => s.mode === "casing" || s.mode === "done" },
+      { text: "Run Pipe: trip out, casing & cement. The crew has it.", watch: () => s.casing.phase === "done" || s.mode === "done" },
     ], end: () => { g.flags.wellDoneAt = g.realT; g.flags.wellStats = { hours: s.t / 60, cost: s.cost, feet: s.stats.feetDrilled }; g.radio("earl", "Casing's cemented. The well's done and the rig is released, boss. Houston's about to call.", 8000); } });
 
   // ================================================================ 16. ARMAGEDDON (finale): only after the well is done

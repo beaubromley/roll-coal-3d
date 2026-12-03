@@ -3,6 +3,8 @@ import { Scene, MeshBuilder, StandardMaterial, Color3, Vector3, Mesh } from "@ba
 import type { Game } from "./game";
 import { SPECIES_NAME, SPECIES_LB, type Species } from "./wildlife";
 import { clockString } from "./sim";
+import { drawEdr } from "./screens";
+import { portraitUrl } from "./portraits";
 
 type Held = "none" | "phone" | "shotgun" | "rod";
 const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
@@ -102,26 +104,56 @@ export class Items {
     g.award("bag1"); if (Object.keys(g.flags.baggedKinds ?? {}).length >= 5) g.award("variety");
   }
 
+  private drawPhoneEdr() {
+    const cv = document.querySelector<HTMLCanvasElement>("#panel .ph-edr canvas"), d = this.g.scrData; if (!cv || !d) return;
+    const now = performance.now(); if (now - this.edrAt < 200) return; this.edrAt = now;
+    drawEdr(cv.getContext("2d")!, d, cv.width, cv.height);
+  }
+  private edrAt = 0;
   // ---------------------------------------------------------------------------------------------- the cell phone
   phone() {
     const g = this.g; g.sfx.click();
     const later = (f: () => void) => setTimeout(f, 60);
-    const menu = () => g.say("me", "Who do you want to call?", [
-      { label: "The Driller (Big Dale)", run: () => later(driller) },
-      { label: "The Engineer (Marcus)", run: () => later(engineer) },
-      { label: "The Directional Driller (Tex)", run: () => later(dd) },
-      { label: "Houston", run: () => later(houston) },
+    // the phone: a handset with the call screen, and beside it the live EDR
+    let seq = 0;
+    const say = (who: string, text: string, choices: { label: string; cls?: string; run?: () => void; who?: string }[], eyebrow = "") => {
+      seq++;
+      let p = g.ui.panelOpen && document.querySelector<HTMLElement>("#panel .phonerow") ? document.getElementById("panel")! : null;
+      if (!p) {
+        p = g.open(`<div class="phonerow"><div class="phone"><div class="ph-top"><span class="ph-time"></span><i></i><span>▂▄▆ 87%</span></div><div class="ph-screen"></div><div class="ph-home"></div></div><div class="phone ph-edr"><div class="ph-top"><span>EDR · LIVE</span><i></i><span>Rig 107</span></div><canvas width="900" height="620"></canvas><div class="ph-home"></div></div></div>`, { live: true, tick: () => this.drawPhoneEdr() });
+        p.classList.add("phonepanel");
+      }
+      p.querySelector(".ph-time")!.textContent = clockString(g.sim.s.t).hhmm;
+      const screen = p.querySelector<HTMLElement>(".ph-screen")!, menuView = who === "me";
+      const row = (c: { label: string; cls?: string; who?: string }, i: number) => menuView
+        ? (c.who ? `<button class="ph-row ${c.cls ?? ""}" data-i="${i}"><img src="${portraitUrl(c.who)}" alt=""/><span>${c.label}</span><em>›</em></button>` : `<button class="ph-row plain ${c.cls ?? ""}" data-i="${i}"><span>${c.label}</span></button>`)
+        : `<button class="ph-reply ${c.cls ?? ""}" data-i="${i}">${c.label}</button>`;
+      screen.innerHTML = menuView
+        ? `<div class="ph-title">Contacts</div><div class="ph-list">${choices.map(row).join("")}</div>`
+        : `<div class="ph-call"><img src="${portraitUrl(who)}" alt=""/><div class="ph-name">${eyebrow.replace(" — on the phone", "")}</div><div class="ph-state">on call</div></div><div class="ph-bubble">${text}</div><div class="ph-replies">${choices.map(row).join("")}</div>`;
+      screen.querySelectorAll<HTMLButtonElement>("[data-i]").forEach((btn) => btn.onclick = () => {
+        const c = choices[Number(btn.dataset.i)], was = seq; g.sfx.click(); c.run?.();
+        // hang up unless that opened another screen (or some other panel)
+        setTimeout(() => { if (seq === was && document.querySelector("#panel .phonerow")) g.ui.closePanel(); }, 140);
+      });
+      this.drawPhoneEdr();
+    };
+    const menu = () => say("me", "Who do you want to call?", [
+      { who: "dale", label: "Big Dale · Driller", run: () => later(driller) },
+      { who: "marcus", label: "Marcus · Engineer", run: () => later(engineer) },
+      { who: "tex", label: "Tex · Directional", run: () => later(dd) },
+      { who: "brent", label: "Houston office", run: () => later(houston) },
       { label: "Order diesel (4,000 gal, $14k)", run: () => { call(); g.orderSupply("fuel"); } },
       { label: "Order water (500 bbl, $4k)", run: () => { call(); g.orderSupply("water"); } },
-      ...(armOn() ? [{ label: "The President", cls: "red", run: () => later(president) }] : []),
-      ...(g.flags.hankFriend ? [{ label: "Hank (the landowner)", run: () => later(hank) }] : []),
-      { label: "Mom", run: () => later(mom) },
-      { label: "Never mind", cls: "alt" },
+      ...(armOn() ? [{ who: "president", label: "The President", cls: "red", run: () => later(president) }] : []),
+      ...(g.flags.hankFriend ? [{ who: "hank", label: "Hank · Landowner", run: () => later(hank) }] : []),
+      { who: "mom", label: "Mom", run: () => later(mom) },
+      { label: "Hang up", cls: "alt" },
     ] as any, "Cell phone");
     const call = () => g.stat("calls");
     const s = g.sim.s;
-    const dale = (text: string, back = true) => g.say("dale", text, [{ label: back ? "Anything else?" : "OK", cls: "alt", run: () => back && later(driller) }, { label: "That's all", cls: "alt" }] as any, "Big Dale — on the phone");
-    const driller = () => g.say("dale", "Dale. Go ahead, boss.", [
+    const dale = (text: string, back = true) => say("dale", text, [{ label: back ? "Anything else?" : "OK", cls: "alt", run: () => back && later(driller) }, { label: "That's all", cls: "alt" }] as any, "Big Dale — on the phone");
+    const driller = () => say("dale", "Dale. Go ahead, boss.", [
       { label: "Shut in the well", cls: "red", run: () => { call(); if (!(s.kick.active || s.mode === "drilling")) { later(() => dale("Not much to shut in right now, boss.")); return; } g.cabinAction("shut"); } },
       { label: "More weight on bit (+5)", run: () => { call(); if (s.auto.on) { later(() => dale("The autodriller's running it, boss. Change the set point at the console, or I switch it off first.")); return; } s.wobTarget = clamp(s.wobTarget + 5, 0, 60); later(() => dale("WOB's at " + s.wobTarget + ". Watching the diff pressure.")); } },
       { label: "Less weight on bit (-5)", run: () => { call(); if (s.auto.on) { later(() => dale("The autodriller's running it, boss.")); return; } s.wobTarget = clamp(s.wobTarget - 5, 0, 60); later(() => dale("WOB's at " + s.wobTarget + ".")); } },
@@ -143,39 +175,39 @@ export class Items {
       if (s.depth >= 8300) return "Nearly at TD. Finish up any open jobs, then the big one starts.";
       return "Nothing's on fire. Keep drilling, keep the autodriller sane, and watch the pits for a gain.";
     };
-    const engineer = () => g.say("marcus", "Marcus.", [
-      { label: "What should I do next?", run: () => { call(); later(() => g.say("marcus", nextStep(), [{ label: "Thanks", cls: "green" }] as any, "Marcus — on the phone")); } },
+    const engineer = () => say("marcus", "Marcus.", [
+      { label: "What should I do next?", run: () => { call(); later(() => say("marcus", nextStep(), [{ label: "Thanks", cls: "green" }] as any, "Marcus — on the phone")); } },
       { label: "Never mind", cls: "alt", run: () => {
         call(); const h = clockString(s.t).hour % 24;
         if (h >= 23 || h < 5) { g.award("nightcall"); g.radio("marcus", "It's " + clockString(s.t).hhmm + ". You woke me up to say nevermind?", 7000); }
         else g.radio("marcus", "No problem. Call any time.", 4000);
       } },
     ] as any, "Marcus — Mud Engineer");
-    const dd = () => g.say("tex", "Tex. Yeah?", [
-      { label: "How's the well path?", run: () => { call(); later(() => g.say("tex", pick(["We're tracking the plan. I'm not going to say 'perfect', because the last time I said that it wasn't.", "A little high, a little right. Nothing a slide won't fix.", "Looking good. The offsets are staying clear of us, if that's what you're asking.", "Pretty close. I've seen worse. I've caused worse."]), [{ label: "Thanks, Tex", cls: "green" }] as any, "Tex — on the phone")); } },
+    const dd = () => say("tex", "Tex. Yeah?", [
+      { label: "How's the well path?", run: () => { call(); later(() => say("tex", pick(["We're tracking the plan. I'm not going to say 'perfect', because the last time I said that it wasn't.", "A little high, a little right. Nothing a slide won't fix.", "Looking good. The offsets are staying clear of us, if that's what you're asking.", "Pretty close. I've seen worse. I've caused worse."]), [{ label: "Thanks, Tex", cls: "green" }] as any, "Tex — on the phone")); } },
       { label: "Rotate", run: () => { call(); g.dd.mode = "rotate"; g.radio("tex", "Rotating.", 3500); } },
       { label: "Slide", run: () => { call(); g.dd.mode = "slide"; g.radio("tex", "Sliding. It's slow, but it's pointed the right way.", 4500); } },
       { label: "Oscillate", run: () => { call(); g.dd.mode = "osc"; g.radio("tex", "Oscillating. The string's going to wiggle.", 4500); } },
       { label: "Never mind", cls: "alt", run: () => { call(); g.radio("tex", "Alright.", 3000); } },
     ] as any, "Tex — Directional Driller");
-    const houston = () => g.say("brent", "Houston office. This is Brent. Please hold. …Never mind, you're already on. How can I help?", [
-      { label: "How is the office feeling about me?", run: () => { call(); later(() => g.say("brent", g.approval >= 4 ? "Chad used the word 'impressive' in a meeting. He used it correctly." : g.approval >= 2.5 ? "Neutral. Which in Houston is a compliment." : "There's a meeting about you. You're not invited.", [{ label: "Thanks, Brent", cls: "green" }] as any, "Brent — Houston Office")); } },
-      { label: "Can I get more budget?", run: () => { call(); later(() => g.say("brent", "No. The AFE is the AFE. Chad said it with his whole face.", [{ label: "Worth a try", cls: "green" }] as any, "Brent — Houston Office")); } },
+    const houston = () => say("brent", "Houston office. This is Brent. Please hold. …Never mind, you're already on. How can I help?", [
+      { label: "How is the office feeling about me?", run: () => { call(); later(() => say("brent", g.approval >= 4 ? "Chad used the word 'impressive' in a meeting. He used it correctly." : g.approval >= 2.5 ? "Neutral. Which in Houston is a compliment." : "There's a meeting about you. You're not invited.", [{ label: "Thanks, Brent", cls: "green" }] as any, "Brent — Houston Office")); } },
+      { label: "Can I get more budget?", run: () => { call(); later(() => say("brent", "No. The AFE is the AFE. Chad said it with his whole face.", [{ label: "Worth a try", cls: "green" }] as any, "Brent — Houston Office")); } },
       { label: "Never mind", cls: "alt", run: () => { call(); g.radio("brent", "You called Houston to say nothing. We do that every day.", 4500); } },
     ] as any, "Houston Office");
-    const hank = () => g.say("hank" as any, "Hank.", [
-      { label: "Where's Old Sixty hiding?", run: () => { call(); later(() => g.say("hank" as any, g.flags.sixty ? "You got him. I'll never forgive you. Or thank you enough." : "Look for bubbles in the deep end of the pond, past five meters. Drop a deep line right in them. He'll hit hard.", [{ label: "Thanks, Hank", cls: "green" }] as any, "Hank — on the phone")); } },
-      { label: "Where's the big buck?", run: () => { call(); later(() => g.say("hank" as any, "Way down in the thick of the south forest, south and west of the camp. Big as a horse. Don't spook him. He's got a mean streak and thirty years on you.", [{ label: "Thanks, Hank", cls: "green" }] as any, "Hank — on the phone")); } },
-      { label: "Want to go hunting?", run: () => { call(); if (g.doneIds.has("hunt")) { later(() => g.say("hank" as any, "You've got my shotgun. Go on without me.", [{ label: "OK", cls: "green" }] as any, "Hank — on the phone")); return; } if (!g.daytime()) { later(() => g.say("hank" as any, "It's dark. Call me in the morning.", [{ label: "OK", cls: "green" }] as any, "Hank — on the phone")); return; } later(() => { if (!g.startSide("hunt")) g.ui.toast("NOT NOW", "Finish what you're on first."); }); } },
+    const hank = () => say("hank" as any, "Hank.", [
+      { label: "Where's Old Sixty hiding?", run: () => { call(); later(() => say("hank" as any, g.flags.sixty ? "You got him. I'll never forgive you. Or thank you enough." : "Look for bubbles in the deep end of the pond, past five meters. Drop a deep line right in them. He'll hit hard.", [{ label: "Thanks, Hank", cls: "green" }] as any, "Hank — on the phone")); } },
+      { label: "Where's the big buck?", run: () => { call(); later(() => say("hank" as any, "Way down in the thick of the south forest, south and west of the camp. Big as a horse. Don't spook him. He's got a mean streak and thirty years on you.", [{ label: "Thanks, Hank", cls: "green" }] as any, "Hank — on the phone")); } },
+      { label: "Want to go hunting?", run: () => { call(); if (g.doneIds.has("hunt")) { later(() => say("hank" as any, "You've got my shotgun. Go on without me.", [{ label: "OK", cls: "green" }] as any, "Hank — on the phone")); return; } if (!g.daytime()) { later(() => say("hank" as any, "It's dark. Call me in the morning.", [{ label: "OK", cls: "green" }] as any, "Hank — on the phone")); return; } later(() => { if (!g.startSide("hunt")) g.ui.toast("NOT NOW", "Finish what you're on first."); }); } },
       { label: "Never mind", cls: "alt", run: () => { call(); g.radio("hank" as any, "Hmph.", 3000); } },
     ] as any, "Hank — The Landowner");
     const armOn = () => !!(g.active && g.active.m.id === "armageddon") || g.stack.some((r) => r.m.id === "armageddon") || g.astMode;
-    const president = () => { call(); g.say("president", "This is the President. I'm told you're the best Company Man we have. I'm told a lot of things. How are you holding up?", [
-      { label: "What am I supposed to do now?", run: () => later(() => { const st = g.active ? g.active.m.steps[g.active.i] : null; g.say("president", g.astMode ? "Drill that hole, son. Harry knows the rock. Listen to Harry." : st ? "Right now: " + st.text + ". The fate of the planet is on a very strict schedule." : "Stay by your phone. Stay brave.", [{ label: "On it, sir", cls: "green" }] as any, "The President — on the phone"); }) },
-      { label: "Is the world really ending?", run: () => later(() => g.say("president", pick(["It's an asteroid the size of Texas. We checked with Texas. They said not to.", "I've been told it's a 'planet-ending event.' That's the technical term. I asked for a better one.", "Not if you do your job. No pressure. Some pressure. A lot of pressure."]), [{ label: "Understood", cls: "green" }] as any, "The President — on the phone")) },
+    const president = () => { call(); say("president", "This is the President. I'm told you're the best Company Man we have. I'm told a lot of things. How are you holding up?", [
+      { label: "What am I supposed to do now?", run: () => later(() => { const st = g.active ? g.active.m.steps[g.active.i] : null; say("president", g.astMode ? "Drill that hole, son. Harry knows the rock. Listen to Harry." : st ? "Right now: " + st.text + ". The fate of the planet is on a very strict schedule." : "Stay by your phone. Stay brave.", [{ label: "On it, sir", cls: "green" }] as any, "The President — on the phone"); }) },
+      { label: "Is the world really ending?", run: () => later(() => say("president", pick(["It's an asteroid the size of Texas. We checked with Texas. They said not to.", "I've been told it's a 'planet-ending event.' That's the technical term. I asked for a better one.", "Not if you do your job. No pressure. Some pressure. A lot of pressure."]), [{ label: "Understood", cls: "green" }] as any, "The President — on the phone")) },
       { label: "Never mind", cls: "alt", run: () => g.radio("president", "Good luck out there. The whole world is… very behind you. At a distance.", 5000) },
     ] as any, "The President"); };
-    const mom = () => { call(); const first = !g.flags.momCalled; g.flags.momCalled = true; if (first) g.gain(0, 4); g.say("mom" as any, first ? "Oh, honey! Are you wearing your hard hat? Have you eaten? You sound tired. I'm proud of you. Call your father." : pick(["Are you wearing a hard hat? Don't lie.", "I saw an oil rig on the news. Was that yours?", "Your sister's having a baby. Or a dog. I'll call you back.", "Don't work too hard. Work a normal amount."]), [{ label: "Love you, Mom", cls: "green", run: () => { if (first) g.ui.toast("+4 MORALE", "Mom is proud of you."); } }] as any, "Mom"); };
+    const mom = () => { call(); const first = !g.flags.momCalled; g.flags.momCalled = true; if (first) g.gain(0, 4); say("mom" as any, first ? "Oh, honey! Are you wearing your hard hat? Have you eaten? You sound tired. I'm proud of you. Call your father." : pick(["Are you wearing a hard hat? Don't lie.", "I saw an oil rig on the news. Was that yours?", "Your sister's having a baby. Or a dog. I'll call you back.", "Don't work too hard. Work a normal amount."]), [{ label: "Love you, Mom", cls: "green", run: () => { if (first) g.ui.toast("+4 MORALE", "Mom is proud of you."); } }] as any, "Mom"); };
     menu();
   }
 

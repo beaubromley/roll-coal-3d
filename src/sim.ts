@@ -90,7 +90,7 @@ export interface SimState {
     /** the pressures through the circulation, for the charts at the end: progress 0..1, drill pipe, its target, casing, bottom hole, and the pore / fracture pressures it must stay between */
     hist: { p: number; dpp: number; tgt: number; cp: number; bhp: number; pore: number; frac: number }[];
   };
-  casing: { progress: number; phase: "none" | "run" | "cement" | "done" };
+  casing: { progress: number; phase: "none" | "pooh" | "run" | "cement" | "done" };
   stats: { connections: number; feetDrilled: number; npt: number; kicksKilled: number; trips: number; stalls: number };
   paused: boolean;
   dp: number; torque: number; stallT: number;
@@ -102,7 +102,7 @@ export interface SimState {
 export type SimEvent =
   | { type: "kickAlarm" } | { type: "autoShutIn" } | { type: "lossStart" } | { type: "lossHealed" }
   | { type: "connection" } | { type: "bitDead" } | { type: "tripDone" } | { type: "formation"; name: string }
-  | { type: "td" } | { type: "casingDone" } | { type: "killDone"; good: boolean } | { type: "fractured" }
+  | { type: "td" } | { type: "casingDone" } | { type: "casingPhase"; phase: "pooh" | "run" | "cement" } | { type: "killDone"; good: boolean } | { type: "fractured" }
   | { type: "blackout" } | { type: "motorDead" } | { type: "stall" } | { type: "pitLow" } | { type: "dpSpike" };
 
 export class Sim {
@@ -112,6 +112,7 @@ export class Sim {
   /** diff-pressure spike multiplier (the original game's DP spikes near the motor limit); decays back to 1 */
   spike = 1;
   private dist = 0;
+  private tdWait = 0;   // minutes on bottom at TD before the crew starts out of the hole
   /** ROP multiplier from the directional driller: sliding and oscillating cost penetration rate */
   ropMul = 1;
   /** laser drilling (stolen from AGI Drilling): a flat 500 ft/hr, no weight on bit, no bit wear, no motor wear */
@@ -187,6 +188,8 @@ export class Sim {
   /** where the bit is in the hole: the hole depth normally, but it comes up the hole on a trip out and goes back down on the way in */
   get bitDepth(): number {
     const s = this.s;
+    // end of the well: the drill string comes out, then the casing shoe is what is in the hole
+    if (s.mode === "casing") return s.casing.phase === "pooh" ? s.depth * (1 - s.casing.progress) : s.casing.phase === "run" ? s.depth * s.casing.progress : s.depth;
     if (s.mode !== "tripping") return s.depth;
     const frac = Math.min(1, s.tripT / Math.max(1, s.tripTotal));
     const out = Math.min(1, frac * (s.tripTotal / (s.tripTotal - 60 + 1e-6)));
@@ -228,7 +231,7 @@ export class Sim {
   /** debris hits the rig: a pressure spike and some motor damage */
   hit(motor: number) { this.spike = 1.35; this.s.motor = Math.max(0, this.s.motor - motor); }
 
-  startCasing() { const s = this.s; s.mode = "casing"; s.casing = { progress: 0, phase: "run" }; }
+  startCasing() { const s = this.s; s.mode = "casing"; s.casing = { progress: 0, phase: "pooh" }; s.wob = 0; s.rop = 0; this.events.push({ type: "casingPhase", phase: "pooh" }); }
 
   step(dt: number) { // dt in game minutes
     const s = this.s;
@@ -370,15 +373,21 @@ export class Sim {
       case "killing": this.stepKill(dt); s.stats.npt += dt / 60; break;
       case "casing": {
         s.rop = 0;
-        const rate = s.casing.phase === "run" ? 1 / (6 * 60) : 1 / (2 * 60);   // about 36 s to run the casing and 12 s to cement it at the casing time scale
-        s.casing.progress += rate * dt;
+        const rate = 1 / ((s.casing.phase === "pooh" ? 4 : s.casing.phase === "run" ? 6 : 2) * 60);   // about 24 s to trip out, 36 s to run the casing and 12 s to cement it at the casing time scale
+        s.casing.progress += rate * dt; s.spp = 0; s.dp = 0; s.torque = 0;
+        if (s.casing.phase === "pooh") s.standsRacked = Math.min(40, Math.round(40 * s.casing.progress));
         if (s.casing.progress >= 1) {
-          if (s.casing.phase === "run") { s.casing = { progress: 0, phase: "cement" }; }
+          if (s.casing.phase === "pooh") { s.casing = { progress: 0, phase: "run" }; s.standsRacked = 40; this.events.push({ type: "casingPhase", phase: "run" }); }
+          else if (s.casing.phase === "run") { s.casing = { progress: 0, phase: "cement" }; this.events.push({ type: "casingPhase", phase: "cement" }); }
           else { s.casing = { progress: 1, phase: "done" }; s.cost += WELL.casingCost; s.mode = "done"; this.events.push({ type: "casingDone" }); }
         }
         break;
       }
-      default: s.rop = 0; break;
+      default:
+        s.rop = 0;
+        // at TD nobody has to be told: after a few minutes on bottom the crew trips out, runs casing and cements
+        if (s.mode === "idle" && !this.astMode && s.casing.phase === "none" && !s.kick.active && s.depth >= this.td - 0.5) { this.tdWait += dt; if (this.tdWait >= 12) this.startCasing(); }
+        break;
     }
   }
 

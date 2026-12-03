@@ -8,7 +8,7 @@ import { drawReport, drawRcmh1 } from "./deskscreens";
 /** Live data for the cabin's monitors. */
 export interface ScreenData {
   depth: number; wob: number; rop: number; spp: number; flow: number; pit: number; mw: number; mode: string;
-  rotating: boolean; kicking: boolean; dd: Dd; t: number; auto?: AutoView; wobSet?: number; motor?: number; dp?: number; torque?: number; tripping?: boolean; tripOut?: boolean; bitDepth?: number; cost?: number; simT?: number; casing?: "run" | "cement" | "done" | "none";
+  rotating: boolean; kicking: boolean; dd: Dd; t: number; auto?: AutoView; wobSet?: number; motor?: number; dp?: number; torque?: number; tripping?: boolean; tripOut?: boolean; bitDepth?: number; cost?: number; simT?: number; casing?: "pooh" | "run" | "cement" | "done" | "none";
 }
 
 export type ScreenKind = "params" | "trends" | "pits" | "alarms" | "pumps" | "hookload" | "survey" | "toolface" | "gamma" | "mwd" | "steer" | "plan" | "edr" | "news" | "auto" | "geo" | "ac" | "systems" | "dirq" | "ddq" | "weight" | "report" | "rcmh1";
@@ -81,7 +81,7 @@ function draw(kind: ScreenKind, c: CanvasRenderingContext2D, d: ScreenData) {
   switch (kind) {
     case "params": {
       frame(c, "DRILLING PARAMETERS");
-      c.fillStyle = TX; c.font = "bold 26px monospace"; c.textAlign = "left"; c.fillText(Math.round(d.depth).toLocaleString("en-US"), 8, 40);
+      c.fillStyle = TX; c.font = "bold 26px monospace"; c.textAlign = "left"; c.fillText(Math.round(d.bitDepth ?? d.depth).toLocaleString("en-US"), 8, 40);
       c.fillStyle = DIM; c.font = "10px monospace"; c.fillText("BIT DEPTH  FT", 8, 58);
       c.fillStyle = d.rotating ? GR : AM; c.textAlign = "right"; c.font = "bold 12px monospace"; c.fillText(d.mode.toUpperCase(), W - 8, 40);
       bar(c, 8, 82, 112, 8, d.wob, 60, CY, "WOB", "klbs"); bar(c, 136, 82, 112, 8, d.rop, 380, GR, "ROP", "ft/h");
@@ -306,8 +306,8 @@ export function drawEdr(c: CanvasRenderingContext2D, d: ScreenData, w: number, h
   c.font = "bold 13px monospace"; c.textAlign = "left"; c.fillStyle = "#e6ebf0"; c.fillText("ARMADILLO 107", 10, 15);
   c.font = "11px monospace"; c.fillStyle = "#8d98a5"; c.fillText("COMPANY MAN 1H", 118, 15);
   c.fillStyle = "#8d98a5"; c.fillText("HOLE", 250, 15); c.fillStyle = "#e6ebf0"; c.font = "bold 13px monospace"; c.fillText(Math.round(d.depth).toLocaleString("en-US") + " ft", 288, 15);
-  c.fillStyle = "#8d98a5"; c.font = "11px monospace"; c.fillText("BIT", 374, 15); c.fillStyle = "#3ddc84"; c.font = "bold 13px monospace"; c.fillText(Math.round(d.depth).toLocaleString("en-US") + " ft", 400, 15);
-  c.fillStyle = "#8d98a5"; c.font = "11px monospace"; c.fillText("STATE", 490, 15); const drilling = d.mode === "drilling" && d.rop > 0, slid = drilling && d.dd.mode !== "rotate"; c.fillStyle = slid ? "#ffb02a" : d.rotating ? "#3ddc84" : "#8d98a5"; c.font = "bold 13px monospace"; c.fillText(d.tripping ? "Tripping" : drilling ? (d.dd.mode === "slide" ? "Slide Drill" : d.dd.mode === "osc" ? "Oscillating Slide" : "Rotary Drill") : d.mode, 532, 15);
+  c.fillStyle = "#8d98a5"; c.font = "11px monospace"; c.fillText("BIT", 374, 15); c.fillStyle = "#3ddc84"; c.font = "bold 13px monospace"; c.fillText(Math.round(d.bitDepth ?? d.depth).toLocaleString("en-US") + " ft", 400, 15);
+  c.fillStyle = "#8d98a5"; c.font = "11px monospace"; c.fillText("STATE", 490, 15); const drilling = d.mode === "drilling" && d.rop > 0, slid = drilling && d.dd.mode !== "rotate"; c.fillStyle = slid ? "#ffb02a" : d.rotating ? "#3ddc84" : "#8d98a5"; c.font = "bold 13px monospace"; c.fillText(d.casing === "pooh" ? "Tripping Out" : d.casing === "run" ? "Running Casing" : d.casing === "cement" ? "Cementing" : d.tripping ? "Tripping" : drilling ? (d.dd.mode === "slide" ? "Slide Drill" : d.dd.mode === "osc" ? "Oscillating Slide" : "Rotary Drill") : d.mode, 532, 15);
   const live = Math.floor(d.t * 1.5) % 2 === 0; c.fillStyle = "#3ddc84"; c.font = "bold 10px monospace"; c.textAlign = "right"; c.fillText("LIVE", w - 8, 15); c.fillStyle = live ? "#3ddc84" : "#1b5a38"; c.beginPath(); c.arc(w - 40, 15, 3, 0, 6.3); c.fill();
   // layout
   const top = 34, tl = 36, bottom = 52, gap = 3, tw = (w - tl - gap * (EDR.length + 1)) / EDR.length, ph = h - top - bottom;

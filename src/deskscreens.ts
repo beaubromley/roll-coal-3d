@@ -44,7 +44,7 @@ export function drawReport(c: CanvasRenderingContext2D, d: ScreenData) {
   bar(104, "Hole drilled", (d.depth - WELL.startDepth) / (WELL.td - WELL.startDepth), Math.round(((d.depth - WELL.startDepth) / (WELL.td - WELL.startDepth)) * 100) + "%", "#3ddc84");
   // operations summary
   c.fillStyle = "#16467a"; c.fillRect(0, 111, W, 10); c.fillStyle = "#fff"; c.font = "bold 6.5px sans-serif"; c.textAlign = "left"; c.fillText("OPERATIONS SUMMARY", 5, 116);
-  const act: Record<string, string> = { idle: "Rig up / waiting on orders", drilling: "Drilling 8-3/4\" hole, sliding as needed", connection: "Making a connection: slips, break, stab, make up", tripping: "Tripping pipe", shutin: "Well shut in: waiting on pressures", killing: "Circulating the kick out, Driller's Method", casing: "Running 9-5/8\" casing", done: "Cement in place: rig release" };
+  const act: Record<string, string> = { idle: "Rig up / waiting on orders", drilling: "Drilling 8-3/4\" hole, sliding as needed", connection: "Making a connection: slips, break, stab, make up", tripping: "Tripping pipe", shutin: "Well shut in: waiting on pressures", killing: "Circulating the kick out, Driller's Method", casing: "Trip out, 9-5/8\" casing and cement", done: "Cement in place: rig release" };
   c.fillStyle = "#e8eef5"; c.font = "7px sans-serif";
   c.fillText(cs.hhmm + "  " + (act[d.mode] ?? d.mode), 5, 127);
   c.fillStyle = "#a8b9ca"; c.fillText("06:00  Safety meeting; JSA reviewed; coffee consumed", 5, 136);

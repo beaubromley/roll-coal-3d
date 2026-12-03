@@ -202,11 +202,18 @@ export class Items {
       { label: "Never mind", cls: "alt", run: () => { call(); g.radio("hank" as any, "Hmph.", 3000); } },
     ] as any, "Hank — The Landowner");
     const armOn = () => !!(g.active && g.active.m.id === "armageddon") || g.stack.some((r) => r.m.id === "armageddon") || g.astMode;
-    const president = () => { call(); say("president", "This is the President. I'm told you're the best Company Man we have. I'm told a lot of things. How are you holding up?", [
+    const president = () => {
+      call();
+      const arm = g.active?.m.id === "armageddon" ? g.active : null;
+      // taking the briefing on the cell counts as answering: it moves the job on, and that brings the shuttle down
+      if (arm && arm.i === 0) { g.ui.closePanel(); arm.m.steps[0].act?.(() => { if (g.active === arm && arm.i === 0) g.stepDone(); }); return; }
+      if (arm && arm.i === 1) g.finale.callShuttle();   // (does nothing if it is already on its way or down)
+      say("president","This is the President. I'm told you're the best Company Man we have. I'm told a lot of things. How are you holding up?", [
       { label: "What am I supposed to do now?", run: () => later(() => { const st = g.active ? g.active.m.steps[g.active.i] : null; say("president", g.astMode ? "Drill that hole, son. Harry knows the rock. Listen to Harry." : st ? "Right now: " + st.text + ". The fate of the planet is on a very strict schedule." : "Stay by your phone. Stay brave.", [{ label: "On it, sir", cls: "green" }] as any, "The President — on the phone"); }) },
       { label: "Is the world really ending?", run: () => later(() => say("president", pick(["It's an asteroid the size of Texas. We checked with Texas. They said not to.", "I've been told it's a 'planet-ending event.' That's the technical term. I asked for a better one.", "Not if you do your job. No pressure. Some pressure. A lot of pressure."]), [{ label: "Understood", cls: "green" }] as any, "The President — on the phone")) },
       { label: "Never mind", cls: "alt", run: () => g.radio("president", "Good luck out there. The whole world is… very behind you. At a distance.", 5000) },
-    ] as any, "The President"); };
+      ] as any, "The President");
+    };
     const mom = () => { call(); const first = !g.flags.momCalled; g.flags.momCalled = true; if (first) g.gain(0, 4); say("mom" as any, first ? "Oh, honey! Are you wearing your hard hat? Have you eaten? You sound tired. I'm proud of you. Call your father." : pick(["Are you wearing a hard hat? Don't lie.", "I saw an oil rig on the news. Was that yours?", "Your sister's having a baby. Or a dog. I'll call you back.", "Don't work too hard. Work a normal amount."]), [{ label: "Love you, Mom", cls: "green", run: () => { if (first) g.ui.toast("+4 MORALE", "Mom is proud of you."); } }] as any, "Mom"); };
     menu();
   }

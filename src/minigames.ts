@@ -114,13 +114,13 @@ export class Mini {
     const pt = (e: PointerEvent): Pt => { const r = cv.getBoundingClientRect(); return { x: ((e.clientX - r.left) / r.width) * W, y: ((e.clientY - r.top) / r.height) * H }; };
     cv.onpointerdown = (e) => { cv.setPointerCapture(e.pointerId); cur = [pt(e)]; strokes.push(cur); refresh(); e.preventDefault(); };
     cv.onpointermove = (e) => { if (!cur) return; cur.push(pt(e)); paper(); };
-    /** keep the signature (not the initials) from the first sheet of the run, as a small transparent PNG: it goes on the high-score board */
+    /** keep the signature and the initials from the first sheet of the run, as a small transparent PNG: it goes on the high-score board */
     const saveSig = () => {
       if (this.g.flags.sig) return;
       try {
-        const off = document.createElement("canvas"); off.width = 360; off.height = 90; const o = off.getContext("2d")!;
-        o.strokeStyle = "#101c4a"; o.lineWidth = 2.6; o.lineCap = "round"; o.lineJoin = "round"; o.translate(-(SIG.x - 10), -(SIG.y - 20));
-        for (const s of strokes) { if (s[0].x >= INI.x - 10) continue; o.beginPath(); s.forEach((q, i) => (i ? o.lineTo(q.x, q.y) : o.moveTo(q.x, q.y))); if (s.length === 1) o.lineTo(s[0].x + 0.1, s[0].y); o.stroke(); }
+        const off = document.createElement("canvas"); off.width = 350; off.height = 70; const o = off.getContext("2d")!;
+        o.strokeStyle = "#101c4a"; o.lineWidth = 2.6; o.lineCap = "round"; o.lineJoin = "round"; o.scale(0.7, 0.7); o.translate(-(SIG.x - 10), -(SIG.y - 20));
+        for (const s of strokes) { o.beginPath(); /* signature and initials */ s.forEach((q, i) => (i ? o.lineTo(q.x, q.y) : o.moveTo(q.x, q.y))); if (s.length === 1) o.lineTo(s[0].x + 0.1, s[0].y); o.stroke(); }
         this.g.flags.sig = off.toDataURL("image/png");
       } catch { /* a missing signature is not the end of the world */ }
     };

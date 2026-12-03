@@ -6,7 +6,7 @@ export interface ScorePost { score: number; grade: string; depth: number; hours:
 export let scoresAreLocal = false;
 const LOCAL_KEY = "rcmh2.localscores";
 const readLocal = (): ScoreRow[] => { try { const j = JSON.parse(localStorage.getItem(LOCAL_KEY) ?? "[]"); return Array.isArray(j) ? j : []; } catch { return []; } };
-const sortRows = (rows: ScoreRow[]) => rows.sort((x, y) => y.score - x.score);
+const sortRows = (rows: ScoreRow[]) => rows.sort((x, y) => x.cost - y.cost);   // cheapest well wins
 
 export async function fetchScores(): Promise<ScoreRow[] | null> {
   try { const r = await fetch("/api/scores", { cache: "no-store" }); if (r.ok) { const j = await r.json(); if (Array.isArray(j.scores)) { scoresAreLocal = false; return j.scores; } } } catch { /* fall through to the local list */ }
@@ -17,11 +17,15 @@ export async function postScore(name: string, s: ScorePost): Promise<number | nu
   // not reachable: keep it in this browser instead (wipe localStorage key "rcmh2.localscores" to clear them)
   const rows = readLocal(); rows.push({ name, score: s.score, grade: s.grade, depth: s.depth, hours: s.hours, cost: s.cost, sig: s.signature ?? null });
   const all = sortRows(rows).slice(0, 50); try { localStorage.setItem(LOCAL_KEY, JSON.stringify(all)); } catch { /* ignore */ }
-  scoresAreLocal = true; return all.findIndex((x) => x.name === name && x.score === s.score) + 1 || all.length;
+  scoresAreLocal = true; return all.findIndex((x) => x.name === name && x.cost === s.cost) + 1 || all.length;
 }
 const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c] as string));
 export function renderScores(el: HTMLElement, rows: ScoreRow[], mine?: number) {
-  el.innerHTML = `<div class="sbh">TOP HANDS</div>` + (rows.length ? rows.map((r, i) => `<div class="sbr${mine === i + 1 ? " me" : ""}"><span>${i + 1}</span><b>${esc(r.name)}${r.sig && r.sig.startsWith("data:image/png;base64,") ? ` <img class="sig" src="${r.sig}" alt=""/>` : ""}</b><em>${r.grade}</em><i>${r.score.toFixed(1)}</i></div>`).join("") : `<div class="sbr"><b>No scores yet. Be the first.</b></div>`);
+  const days = (r: ScoreRow) => r.hours / 24, money = (n: number) => n >= 1e6 ? "$" + (n / 1e6).toFixed(2) + "M" : "$" + Math.round(n / 1000) + "k";
+  const cells = (r: ScoreRow) => [days(r) > 0 ? days(r).toFixed(1) : "-", money(r.cost), days(r) > 0 ? Math.round(r.depth / days(r)).toLocaleString("en-US") : "-", r.depth > 0 ? "$" + Math.round(r.cost / r.depth).toLocaleString("en-US") : "-"];
+  el.innerHTML = `<div class="sbh">TOP HANDS · LOWEST COST WINS</div>` + (rows.length
+    ? `<div class="sbr head"><span>#</span><b>NAME · SIGNATURE</b><i>DAYS</i><i>COST</i><i>FT/DAY</i><i>$/FT</i></div>` + rows.map((r, i) => `<div class="sbr${mine === i + 1 ? " me" : ""}"><span>${i + 1}</span><b>${esc(r.name)}${r.sig && r.sig.startsWith("data:image/png;base64,") ? ` <img class="sig" src="${r.sig}" alt="signature and initials"/>` : ""}</b>${cells(r).map((v) => `<i>${v}</i>`).join("")}</div>`).join("")
+    : `<div class="sbr"><b>No scores yet. Be the first.</b></div>`);
 }
 /** the end screen: show the board, and let the player post this run under a name */
 export async function setupBoard(run: ScorePost) {

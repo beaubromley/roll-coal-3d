@@ -1440,8 +1440,9 @@ export class Game {
     const over = s.cost - WELL.afe;
     const score = this.approval * 12 + this.morale * 0.3 - over / 70000 - this.incidents * 4 + s.stats.kicksKilled * 6;
     const grade = score > 80 ? "S" : score > 68 ? "A" : score > 56 ? "B" : score > 44 ? "C" : score > 30 ? "D" : "F";
+    const well: { hours: number; cost: number; feet: number } = this.flags.wellStats ?? { hours, cost: s.cost, feet: s.stats.feetDrilled };
     const rows: [string, string][] = [
-      ["Depth drilled", fmt(s.stats.feetDrilled) + " ft"], ["Rig time", `${Math.floor(hours)} hr`], ["Final cost vs AFE", `${money(s.cost)} / ${money(WELL.afe)}`],
+      ["Depth drilled", fmt(well.feet) + " ft"], ["Days", (well.hours / 24).toFixed(1)], ["Well cost vs AFE", `${money(well.cost)} / ${money(WELL.afe)}`], ["Feet per day", fmt(well.feet / Math.max(0.1, well.hours / 24))], ["Cost per foot", "$" + fmt(well.cost / Math.max(1, well.feet))],
       ["Office approval", this.approval.toFixed(1) + " ★"], ["Crew morale", Math.round(this.morale) + "%"], ["Incidents", String(this.incidents)], ["Kicks killed", String(s.stats.kicksKilled)],
     ];
     // keep the save (it is from just before the finale) and mark the slot with a star
@@ -1459,7 +1460,7 @@ export class Game {
       + `<div class="endh">YOUR RUN</div>` + stats.map((r) => `<div class="row"><span>${r[0]}</span><b>${r[1]}</b></div>`).join("") + `<div class="row"><span>Achievements</span><b>${ach} / ${ACHIEVEMENTS.length}</b></div>`;
     $("endtitle").innerHTML = over <= 0 ? `Under <em>AFE</em>` : `Planet <em>Saved</em>`;
     $("end").style.display = "grid"; this.player.unlock(); this.started = false;
-    void setupBoard({ score, grade, depth: s.stats.feetDrilled, hours: Math.floor(hours), cost: s.cost, approval: this.approval, incidents: this.incidents, signature: this.flags.sig });
+    void setupBoard({ score, grade, depth: well.feet, hours: Math.round(well.hours), cost: well.cost, approval: this.approval, incidents: this.incidents, signature: this.flags.sig });
   }
 
   // ---------- mission engine ----------

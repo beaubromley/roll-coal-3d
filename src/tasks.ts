@@ -84,7 +84,7 @@ export function defineMissions(g: Game) {
       { text: "TD: drill to 8,500 ft (set weight at the driller's console)", at: sy(S.cabin), label: "Driller's console", r: 3.5, act: () => g.openCabin(), watch: () => s.depth >= WELL.td - 0.5 && (s.mode === "idle" || s.mode === "casing" || s.mode === "done") },   // (casing may already be running or finished by the time the first step is looked at)
       { text: "Run Pipe: run the casing & cement at the console", at: sy(S.cabin), label: "Driller's console — run casing", r: 3.5, act: () => g.openCabin(), watch: () => s.mode === "casing" || s.mode === "done" },
       { text: "Run Pipe: casing & cement in the hole…", watch: () => s.casing.phase === "done" || s.mode === "done" },
-    ], end: () => { g.flags.wellDoneAt = g.realT; g.radio("earl", "Casing's cemented. The well's done and the rig is released, boss. Houston's about to call.", 8000); } });
+    ], end: () => { g.flags.wellDoneAt = g.realT; g.flags.wellStats = { hours: s.t / 60, cost: s.cost, feet: s.stats.feetDrilled }; g.radio("earl", "Casing's cemented. The well's done and the rig is released, boss. Houston's about to call.", 8000); } });
 
   // ================================================================ 16. ARMAGEDDON (finale): only after the well is done
   M({ id: "armageddon", title: "Save the World", sub: "The well is done. Now the president is calling about an asteroid.", trigger: () => g.doneIds.has("welldone") && g.realT - (g.flags.wellDoneAt ?? -999) >= 10, a: 1.0, m: 20,

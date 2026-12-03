@@ -39,7 +39,13 @@ export class Outskirts {
   merged: Mesh[] = [];
   private g: Game; private scene: Scene;
   private cows: { n: TransformNode; x: number; z: number; h: number; sp: number; t: number; flee: number; down: number }[] = [];
-  private ducks: { m: Mesh; a: number; r: number; w: number }[] = [];
+  private ducks: { m: Mesh; a: number; r: number; w: number; down?: number }[] = [];
+  /** a shot at the ducks on the pond: true if one is down (it floats belly up for a while) */
+  shootDuck(o: Vector3, d: Vector3): boolean {
+    let best: { m: Mesh; down?: number } | null = null, bt = 80;
+    for (const dk of this.ducks) { if ((dk.down ?? 0) > 0) continue; const v = dk.m.position.add(new Vector3(0, 0.1, 0)).subtract(o), t = Vector3.Dot(v, d); if (t < 1 || t > bt) continue; if (Math.sqrt(Math.max(0, v.lengthSquared() - t * t)) < 0.45 + 0.03 * t) { best = dk; bt = t; } }
+    if (!best) return false; best.down = 90; best.m.rotation.z = Math.PI; return true;
+  }
   private guards: { h: Human; x: number; z: number; wp: [number, number][]; i: number; up?: boolean }[] = [];
   /** the secrets job: the cool-down after somebody gets thrown out */
   private raidCd = 0;
@@ -64,6 +70,7 @@ export class Outskirts {
   }
   private rodsFor(third: boolean): Mesh {
     const g = this.g;
+    
     if (!this.rodBody) { this.rodBody = this.makeRod(); this.rodBody.parent = g.player.body.root; this.rodBody.position.set(0.28, 1.65, 1.04); this.rodBody.rotation.set(0.9, 0, 0); }
     if (!this.rodCam) { this.rodCam = this.makeRod(); this.rodCam.parent = g.player.cam; this.rodCam.position.set(0.42, -0.2, 1.5); this.rodCam.rotation.set(1.05, -0.12, 0); }
     return third ? this.rodBody : this.rodCam;
@@ -290,6 +297,7 @@ export class Outskirts {
   }
   private boardBoat() {
     const g = this.g, B = this.boat, p = g.player; if (!B.node) return;
+    if (!g.items.has("rod")) g.items.give("rod");   // climbing into the boat, you grab the rod
     B.aboard = true; B.spd = p.speedMul; p.speedMul = 0; B.v = 0; B.yaw = -Math.PI / 2; p.yaw = B.yaw;   // bow and view toward the open water g.ui.toast("IN THE BOAT", "Look where you want to go and hold W to row (S backs up, A / D nudge the turn). Fish from here, and take it out to the deep end. X climbs out when you are next to the dock or a shore.");
   }
   private leaveBoat() {
@@ -362,6 +370,8 @@ export class Outskirts {
   }
   /** is a spot too close to people to fire a gun (the farm, the taco truck, the other company)? */
   /** a catch card is showing */
+  /** may the rod be used here: friends with Hank, and on the shore or in the boat */
+  canFish(): boolean { return !!this.g.flags.hankFriend && (this.nearShore() || this.boat.aboard); }
   catchShowing(): boolean { return this.catchT > 0; }
   isFishing(): boolean { return this.fish.st !== "idle"; }
   /** a shot at the cattle: true if one went down (the neighbour will want paying) */
@@ -845,8 +855,11 @@ export class Outskirts {
     // fishing is something you do at the dock: stand at the end of it, E (or a click) to cast, again to set the hook when the bobber dips, again to reel in
     // fishing is something you do from anywhere along the shore (once Hank is a friend): hold to charge the cast, release to throw it, R / F or the wheel to set how deep the bait sinks
     out.push({ pos: () => this.boat.node ? v(this.boat.x, 0.9, this.boat.z) : v(0, -999, 0), label: () => this.boat.aboard ? "Climb out of the boat" : "Get in the rowboat", r: 4.2, ok: () => !!this.boat.node && !g.veh.riding && this.fish.st === "idle", act: () => { if (!g.flags.hankFriend && !this.boat.aboard) { g.ui.toast("HANK'S BOAT", "Hank's pond, Hank's boat. Make friends with Hank first."); return; } if (this.boat.aboard) this.leaveBoat(); else this.boardBoat(); } });
+    out.push({ pos: () => this.pole.position, label: () => "Pick up the fishing rod", r: 3.2, ok: () => !g.items.has("rod") && !!g.flags.hankFriend, act: () => { g.sfx.click(); g.items.give("rod"); this.pole.setEnabled(false); } });
     out.push({ pos: () => this.boat.aboard ? g.player.pos.add(new Vector3(0, 1, 0)) : this.shorePoint(), label: () => !g.flags.hankFriend ? "Hank's pond (make friends with Hank first)" : this.fish.st === "idle" ? (this.boat.aboard ? "Fish from the boat: hold to charge a cast  ·  X climbs out" : "Fish the pond: hold to charge a cast") : this.fish.st === "bite" ? "SET THE HOOK!" : this.fish.st === "charge" ? "Release to cast" : "Reel in", r: 6, ok: () => this.nearShore() || this.boat.aboard, act: () => {
       if (!g.flags.hankFriend) { g.sfx.click(); g.ui.toast("HANK'S POND", "Hank's pond, Hank's fish. Go and make friends with Hank first. (Not near the pond.)"); return; }
+      if (!g.items.has("rod")) { g.sfx.click(); g.ui.toast("NO ROD", "Pick up the fishing rod on the dock first."); return; }
+      if (g.items.held !== "rod" && this.fish.st === "idle") g.items.select("rod");
       const r = this.fishClick(); if (r) { g.sfx.click(); g.ui.toast(r[0], r[1]); } } });
     // taco truck
     out.push({ pos: () => v(TACO.x + 3.2, 1.3, TACO.z), label: () => "Order tacos", r: 3.4, act: () => this.orderTacos() });
@@ -969,7 +982,13 @@ export class Outskirts {
     const g = this.g, p = g.player, f = this.fish;
     if (!this.fishHud) { const d = document.createElement("div"); d.style.cssText = "position:fixed;left:50%;bottom:150px;transform:translateX(-50%);z-index:8;display:none;min-width:260px;padding:8px 14px;background:rgba(10,16,24,.88);border:2px solid #4fd6ff;color:#fff;font:700 13px system-ui,sans-serif;text-align:center;pointer-events:none"; document.body.appendChild(d); this.fishHud = d; }
     const hud = this.fishHud!;
-    if (f.st === "idle") { hud.style.display = "none"; if (this.rodBody) this.rodBody.setEnabled(false); if (this.rodCam) this.rodCam.setEnabled(false); return; }
+    this.pole.setEnabled(!g.items.has("rod"));
+    if (f.st === "idle") {
+      hud.style.display = "none";
+      if (g.items.held === "rod" && !g.veh.riding) { this.rodsFor(p.third); this.rodBody!.setEnabled(p.third); this.rodCam!.setEnabled(!p.third); p.body.useHand("rod", 0.4); }   // carrying it
+      else { if (this.rodBody) this.rodBody.setEnabled(false); if (this.rodCam) this.rodCam.setEnabled(false); }
+      return;
+    }
     if (Math.hypot(p.pos.x - f.sx, p.pos.z - f.sz) > 9 && f.st !== "charge") { this.stopFishing(); g.ui.toast("FISHING", "You reel the line in."); return; }
     // he holds a rod: the body turns to face the water, the right arm comes up, and the line runs from the rod tip
     p.body.root.rotation.y = p.yaw; p.body.useHand("rod", 0.4);
@@ -1061,7 +1080,7 @@ export class Outskirts {
     }
     // near enough to bother with the animations
     const near = (x: number, z: number, r: number) => Math.hypot(px - x, pz - z) < r;
-    if (near(POND.x, POND.z, 200)) for (const d of this.ducks) { d.a += d.w * dt; const x = POND.x + Math.cos(d.a) * (POND.rx - 6) * (0.3 + d.r * 0.6), z = POND.z + Math.sin(d.a) * (POND.rz - 5) * (0.3 + d.r * 0.6); d.m.position.set(x, WATER_Y + 0.06 + Math.sin(this.t * 2 + d.a) * 0.02, z); d.m.rotation.y = -d.a + (d.w > 0 ? 0 : Math.PI) + Math.PI / 2; }
+    if (near(POND.x, POND.z, 200)) for (const d of this.ducks) { if ((d.down ?? 0) > 0) { d.down! -= dt; if (d.down! <= 0) d.m.rotation.z = 0; continue; } d.a += d.w * dt; const x = POND.x + Math.cos(d.a) * (POND.rx - 6) * (0.3 + d.r * 0.6), z = POND.z + Math.sin(d.a) * (POND.rz - 5) * (0.3 + d.r * 0.6); d.m.position.set(x, WATER_Y + 0.06 + Math.sin(this.t * 2 + d.a) * 0.02, z); d.m.rotation.y = -d.a + (d.w > 0 ? 0 : Math.PI) + Math.PI / 2; }
     // the cattle wander, flee a bit when startled, and a truck that hits one is going to hear about it
     let best = 1e9; this.nearCow = 0;
     const riding = g.veh.riding, speed = Math.hypot(p.vel.x, p.vel.z), fp = riding ? g.veh.footprint() : null, bodies = riding ? g.veh.bodyCircles() : [];

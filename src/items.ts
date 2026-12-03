@@ -4,7 +4,7 @@ import type { Game } from "./game";
 import { SPECIES_NAME, SPECIES_LB, type Species } from "./wildlife";
 import { clockString } from "./sim";
 
-type Held = "none" | "phone" | "shotgun";
+type Held = "none" | "phone" | "shotgun" | "rod";
 const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
 const pick = <T,>(a: T[]) => a[(Math.random() * a.length) | 0];
 
@@ -22,22 +22,34 @@ export class Items {
     window.addEventListener("keydown", (e) => {
       if (e.repeat || !ok()) return;
       if (e.code === "KeyQ") this.cycle(1);
-      else if (e.code === "Digit1") this.select("phone"); else if (e.code === "Digit2") this.select("shotgun"); else if (e.code === "Digit0") this.select("none");
+      else if (e.code === "Digit1") this.select("phone"); else if (e.code === "Digit2") this.select("shotgun"); else if (e.code === "Digit3") this.select("rod"); else if (e.code === "Digit0") this.select("none");
     });
     window.addEventListener("wheel", (e) => { if (ok() && g.player.locked && Math.abs(e.deltaY) > 4) this.cycle(e.deltaY > 0 ? 1 : -1); }, { passive: true });
-    document.addEventListener("mousedown", (e) => { if (e.button !== 0 || !g.player.locked || !ok()) return; if (this.held === "shotgun") this.fire(); else if (this.held === "phone") this.phone(); });
+    document.addEventListener("mousedown", (e) => {
+      if (e.button !== 0 || !g.player.locked) return;
+      if (this.held === "rod") {   // clicking casts, sets the hook and reels, near the pond only
+        if (!g.started || g.paused || g.ui.panelOpen || g.veh.riding) return;
+        if (!g.outskirts.canFish()) { g.ui.toast("NO WATER HERE", g.flags.hankFriend ? "The rod is only good near the pond." : "That's Hank's pond. Make friends with him first."); return; }
+        const r = g.outskirts.fishClick(); if (r) { g.sfx.click(); g.ui.toast(r[0], r[1]); } return;
+      }
+      if (!ok()) return; if (this.held === "shotgun") this.fire(); else if (this.held === "phone") this.phone(); });
   }
 
-  private slots(): Held[] { return this.has("shotgun") ? ["none", "phone", "shotgun"] : ["none", "phone"]; }
+  private slots(): Held[] { const s: Held[] = ["none", "phone"]; if (this.has("shotgun")) s.push("shotgun"); if (this.has("rod")) s.push("rod"); return s; }
+  private gunOnLocation = 0;
   cycle(d: number) { const s = this.slots(), i = s.indexOf(this.held); this.setHeld(s[(i + d + s.length) % s.length]); }
-  select(h: Held) { if (h === "shotgun" && !this.has("shotgun")) { this.g.ui.toast("NO SHOTGUN", "You don't have one. Hank might lend you his."); return; } this.setHeld(this.held === h ? "none" : h); }
+  select(h: Held) { if (h === "rod" && !this.has("rod")) { this.g.ui.toast("NO ROD", "There is one on the dock at the pond."); return; } if (h === "shotgun" && !this.has("shotgun")) { this.g.ui.toast("NO SHOTGUN", "You don't have one. Hank might lend you his."); return; } this.setHeld(this.held === h ? "none" : h); }
   private setHeld(h: Held) {
     if (h === this.held) return; this.held = h; this.g.sfx.click();
     if (h === "phone") this.g.ui.toast("PHONE OUT", "Click to make a call. Q or the mouse wheel changes what you hold.");
     else if (h === "shotgun") this.g.ui.toast("SHOTGUN READY", this.huntOk() ? "Click to fire." : "You are too close to people to fire it. Take it out where the animals are.");
   }
-  has(id: "phone" | "shotgun") { return id === "phone" || !!(this.g.flags.items && this.g.flags.items[id]); }
-  give(id: "shotgun") { (this.g.flags.items ??= {})[id] = true; this.g.ui.toast("ITEM: SHOTGUN", "Hank gave you a shotgun. Press 2 to ready it. It only fires out where the animals are."); }
+  has(id: "phone" | "shotgun" | "rod") { return id === "phone" || !!(this.g.flags.items && this.g.flags.items[id]); }
+  give(id: "shotgun" | "rod") {
+    (this.g.flags.items ??= {})[id] = true;
+    if (id === "rod") this.g.ui.toast("ITEM: FISHING ROD", "It's yours. Q or the mouse wheel takes it out; it only works near the pond.");
+    else this.g.ui.toast("ITEM: SHOTGUN", "Hank gave you a shotgun. Press 2 to ready it. It only fires out where the animals are.");
+  }
 
   // ---------------------------------------------------------------------------------------------- the shotgun
   /** shooting is only allowed out in the country where the animals are: not on the lease, the farm, the taco truck or the other company's fence */
@@ -70,10 +82,12 @@ export class Items {
     const o = p.pos.add(new Vector3(0, 1.55, 0)), ray = p.cam.getForwardRay(200), d = ray.direction.clone().normalize();
     let hitAt: Vector3 | null = null;
     const sp = g.outskirts.wild.shoot(o, d);
-    const cow = !sp && g.outskirts.shootCow(o, d), foot = !sp && !cow && g.outskirts.shootBigfoot(o, d);
-    const to = o.add(d.scale(sp || cow || foot ? 30 : 60)); hitAt = sp || cow || foot ? null : to.clone();
+    const duck = !sp && g.outskirts.shootDuck(o, d);
+    const cow = !sp && !duck && g.outskirts.shootCow(o, d), foot = !sp && !duck && !cow && g.outskirts.shootBigfoot(o, d);
+    const to = o.add(d.scale(sp || duck || cow || foot ? 30 : 60)); hitAt = sp || duck || cow || foot ? null : to.clone();
     g.outskirts.shotFx(o.add(d.scale(0.8)).add(new Vector3(0, -0.15, 0)), to, hitAt);
     if (sp) this.onBagged(sp);
+    if (duck) { g.stat("bagged"); (g.flags.baggedKinds ??= {}).duck = true; if (g.active && g.active.m.id === "hunt") g.flags.huntBag = (g.flags.huntBag ?? 0) + 1; g.ui.toast("BAGGED: DUCK", "3 lb. It was minding its own business."); g.award("bag1"); if (Object.keys(g.flags.baggedKinds).length >= 5) g.award("variety"); }
     if (cow) { g.stat("bagged"); g.flags.cowsShot = (g.flags.cowsShot ?? 0) + 1; g.sim.addCost(5000); g.inc(1, "CATTLE SHOT"); g.gain(0, -2); g.award("cow"); g.ui.toast("BAGGED: COW", "1,100 lb. The neighbour bills the rig $5,000 for it, same as hitting one with a truck."); if (g.flags.cowsShot === 1) g.radio("hank" as any, "Was that one of the Hendersons'? That's a nice cow. WAS a nice cow.", 6000); }
     if (foot) { g.stat("bagged"); g.award("bigfootdown"); g.gain(0.2, 12); g.logBonus("Bigfoot", "+0.2 approval · +12 morale"); g.ui.toast("YOU SHOT BIGFOOT", "Eight feet of legend, down. Nobody is going to believe you."); g.radio("hank" as any, "You… you actually got him? Don't tell anybody. Nobody would believe it. Everyone would show up.", 8000); }
   }
@@ -170,7 +184,7 @@ export class Items {
     const g = this.g, p = g.player; this.cool -= dt;
     const show = g.started && !g.astMode && !g.flags.finish && !g.veh.riding;
     // the item bar: your hands, the phone and the shotgun down the right side. Click one to take it out (a second click on the phone calls)
-    const names: Record<Held, string> = { none: "HANDS", phone: "PHONE", shotgun: "SHOTGUN" };
+    const names: Record<Held, string> = { none: "HANDS", phone: "PHONE", shotgun: "SHOTGUN", rod: "FISHING ROD" };
     const html = show ? this.slots().map((s) => `<div data-s="${s}" style="cursor:pointer;padding:6px 10px;background:rgba(10,16,24,.88);border:2px solid ${this.held === s ? "#f4c04a" : "#3a4a62"};opacity:${this.held === s ? 1 : 0.75}">${this.held === s ? "▶ " : ""}${names[s]}${this.held === s && s === "shotgun" ? (this.huntOk() ? " · click to fire" : " · not here") : this.held === s && s === "phone" ? " · click to call" : ""}</div>`).join("") + `<div style="font-size:10px;opacity:.75;text-align:center"><kbd>Q</kbd> or wheel to switch</div>` : "";
     if (this.bar.dataset.h !== html) {
       this.bar.dataset.h = html; this.bar.innerHTML = html; this.bar.style.display = html ? "flex" : "none";
@@ -185,7 +199,10 @@ export class Items {
       this.gunBody.setEnabled(p.third); this.gunCam.setEnabled(!p.third);
       p.body.useHand("gun", 0.4);   // forearm forward, holding it against the ribs
       // walking onto the lease with a shotgun out is a safety violation
-      if (Math.hypot(p.pos.x, p.pos.z - 10) < 85 && !g.astMode) { this.held = "none"; g.sim.addCost(10000); g.sfx.bad(); g.ui.toast("FINED $10,000", "A shotgun out on location. Earl wrote it up. The shotgun goes back under your arm, and into your pocket."); g.radio("earl", "A SHOTGUN? On MY location? That's ten thousand dollars and a safety stand-down. Put it away.", 8000); }
+      const onLoc = Math.hypot(p.pos.x, p.pos.z - 10) < 85 && !g.astMode;
+      if (!onLoc) this.gunOnLocation = 0;
+      else { if (this.gunOnLocation === 0) { g.sfx.bad(); g.ui.toast("PUT IT AWAY", "A shotgun on location. You have three seconds (Q or the mouse wheel)."); } this.gunOnLocation += dt; }
+      if (onLoc && this.gunOnLocation >= 3) { this.gunOnLocation = 0; this.held = "none"; g.sim.addCost(10000); g.sfx.bad(); g.ui.toast("FINED $10,000", "A shotgun out on location. Earl wrote it up. The shotgun goes back under your arm, and into your pocket."); g.radio("earl", "A SHOTGUN? On MY location? That's ten thousand dollars and a safety stand-down. Put it away.", 8000); }
     } else {
       this.gunBody?.setEnabled(false); this.gunCam?.setEnabled(false);
       // the phone in hand: held up in front of you, on the camera in first person and in the hand in third
@@ -196,6 +213,7 @@ export class Items {
         p.body.root.rotation.y = p.yaw; p.body.useHand("tally", 0.4);
       }
     }
+    if (this.held !== "shotgun") this.gunOnLocation = 0;
     if (this.held !== "phone") { this.phoneBody?.setEnabled(false); this.phoneCam?.setEnabled(false); }
   }
 }

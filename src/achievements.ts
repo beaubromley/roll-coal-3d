@@ -2,7 +2,7 @@ import type { Game } from "./game";
 import { WELL } from "./sim";
 import type { HatKind } from "./npcs";
 
-export interface Ach { id: string; name: string; desc: string; secret?: boolean; check?: (g: Game) => boolean }
+export interface Ach { id: string; name: string; desc: string; secret?: boolean; check?: (g: Game) => boolean; prog?: (g: Game) => [number, number] }
 
 /** Achievements. Ones with a `check` are tested once a second; the rest are awarded by the thing that happens (g.award(id)). */
 export const ACHIEVEMENTS: Ach[] = [
@@ -60,6 +60,21 @@ export const HATS: Hat[] = [
   { id: "tinfoil", name: "Tinfoil Hat", icon: "🛸", ach: "nightcall" },
   { id: "antlers", name: "Prize Buck Antlers", icon: "🦌", ach: "trophy" },
 ];
+
+/** how far along the countable ones are: [have, need] */
+const PROG: Record<string, (g: Game) => [number, number]> = {
+  ft500: (g) => [g.sim.s.stats.feetDrilled, 500],
+  mile: (g) => [g.sim.s.depth, 5280],
+  deep: (g) => [g.sim.s.depth, 8000],
+  td: (g) => [g.sim.s.depth, WELL.td],
+  tacos: (g) => [(g.flags.taco as number | undefined) ?? 0, 5],
+  angler: (g) => [g.outskirts.fishSave().caught, 10],
+  variety: (g) => [Object.keys(g.flags.baggedKinds ?? {}).length, 5],
+  windmill: (g) => [["wm9", "wm0", "wm1", "wm2"].filter((k) => g.flags[k]).length, 4],
+  inspect: (g) => [((g.flags.inspTags as boolean[] | undefined) ?? []).filter(Boolean).length, 5],
+  hunt: (g) => [(g.flags.huntBag as number | undefined) ?? 0, 3],
+};
+for (const a of ACHIEVEMENTS) if (PROG[a.id]) a.prog = PROG[a.id];
 
 export function checkAchievements(g: Game) {
   for (const a of ACHIEVEMENTS) if (a.check && !g.hasAward(a.id) && a.check(g)) g.award(a.id);

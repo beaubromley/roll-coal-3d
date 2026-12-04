@@ -1,3 +1,4 @@
+import { startGasKill } from "./gaskill";
 import { MeshBuilder, StandardMaterial, Color3, Vector3, Mesh, TransformNode, Quaternion, DynamicTexture } from "@babylonjs/core";
 import { Human } from "./npcs";
 import { $ } from "./ui";
@@ -444,13 +445,20 @@ export class Finale {
   gasPocket() {
     const g = this.g;
     g.ui.toast("GAS POCKET!", "Everything shakes");
-    this.shakeAmt = 0.8; g.sfx.thud(); g.sfx.horn();
+    this.gasBlow(); g.sfx.horn(); g.sim.hit(8);
+    g.sim.s.mode = "shutin";
+    g.radio("harry", "GAS POCKET! I've got the BOP shut. A.J., get on that choke and bring her out easy!", 7000);
+    // a moment to take it in, then the choke panel is in your face (after any pause)
+    const open = () => { if (!g.astMode) return; if (g.paused) { setTimeout(open, 500); return; } startGasKill(g); };
+    setTimeout(open, 2200);
+  }
+  /** the flash and the heave when gas comes at the rig */
+  gasBlow() {
+    this.shakeAmt = 0.8; this.g.sfx.thud();
     $("fade").style.transition = "opacity .1s"; $("fade").style.background = "#ffb060"; $("fade").style.opacity = "0.85";
     setTimeout(() => { $("fade").style.transition = "opacity .6s"; $("fade").style.opacity = "0"; $("fade").style.background = "#000"; }, 260);
-    g.radio("harry", "GAS POCKET! Hold on to something, A.J.! She's kicking!", 6000);
-    setTimeout(() => g.radio("harry", "Easy now. Check your motor and your bit, then keep drilling, son. Keep drilling.", 8000), 4200);
-    g.sim.hit(25); g.sim.s.bit = Math.max(25, g.sim.s.bit - 30); g.sim.s.stallT = Math.max(g.sim.s.stallT, 6);
   }
+  gasShake() { this.shakeAmt = Math.max(this.shakeAmt, 0.55); this.g.sfx.thud(); }
 
   /** debris from the storm: a thump, a pressure spike and a bit of motor damage */
   debrisHit() {

@@ -60,10 +60,45 @@ function hatParts(sc: Scene, kind: HatKind): { mesh: Mesh; x: number; y: number;
   const cyl = (n: string, top: number, bot: number, h: number, y: number, hex: string, o: Partial<P> & { z?: number; sz?: number } = {}) => { const mm = MeshBuilder.CreateCylinder(n, { diameterTop: top, diameterBottom: bot, height: h, tessellation: 24 }, sc); if (o.sz) mm.scaling.z = o.sz; out.push({ mesh: mm, x: 0, y, z: o.z ?? 0, hex, shine: o.shine, glow: o.glow, alpha: o.alpha }); return mm; };
   const box = (w: number, h: number, d: number, x: number, y: number, z: number, hex: string, o: Partial<P> = {}) => { const mm = MeshBuilder.CreateBox("hatb", { width: w, height: h, depth: d }, sc); out.push({ mesh: mm, x, y, z, hex, shine: o.shine, glow: o.glow }); return mm; };
   const ball = (d: number, x: number, y: number, z: number, hex: string, o: Partial<P> & { sy?: number } = {}) => { const mm = MeshBuilder.CreateSphere("hatS", { diameter: d, segments: 12 }, sc); if (o.sy) mm.scaling.y = o.sy; out.push({ mesh: mm, x, y, z, hex, shine: o.shine, glow: o.glow, alpha: o.alpha }); return mm; };
+  // a turned shape from [radius, height] pairs, a ring of little things, and a straight rod between two points
+  const lathe = (prof: [number, number][], hex: string, o: Partial<P> = {}) => { const mm = MeshBuilder.CreateLathe("hatl", { shape: prof.map(([r, y]) => new Vector3(r, y, 0)), tessellation: 32, sideOrientation: 2 }, sc); out.push({ mesh: mm, x: 0, y: 0, z: 0, hex, shine: o.shine, glow: o.glow }); return mm; };
+  const ring = (n: number, r: number, y: number, d: number, hex: string, wob = 0) => { for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; ball(d, Math.cos(a) * r, y + (i % 2) * wob, Math.sin(a) * r, hex); } };
+  const rod = (a: Vector3, b: Vector3, d: number, hex: string, tip = d) => { const dir = b.subtract(a), len = dir.length(); const mm = MeshBuilder.CreateCylinder("hatr", { diameterBottom: d, diameterTop: tip, height: len, tessellation: 6 }, sc); const u = dir.scale(1 / len), axis = Vector3.Cross(Vector3.Up(), u); if (axis.length() > 1e-4) mm.rotationQuaternion = Quaternion.RotationAxis(axis.normalize(), Math.acos(Math.max(-1, Math.min(1, u.y)))); const mid = a.add(b).scale(0.5); out.push({ mesh: mm, x: mid.x, y: mid.y, z: mid.z, hex }); };
   switch (kind) {
-    case "cone": cyl("cone", 0.05, 0.3, 0.36, 0.2, "#ff7a1a"); cyl("conebase", 0.4, 0.4, 0.03, 0.01, "#ff7a1a"); cyl("conestripe1", 0.12, 0.2, 0.07, 0.24, "#ffffff"); cyl("conestripe2", 0.19, 0.24, 0.05, 0.1, "#ffffff"); break;
-    case "beanie": ball(0.32, 0, 0.07, 0, "#ff7a1a", { sy: 0.85 }); cyl("beaniecuff", 0.3, 0.3, 0.07, 0.02, "#d9540a"); ball(0.08, 0, 0.22, 0, "#ffffff"); break;
-    case "cowboy": cyl("cbrim", 0.56, 0.56, 0.014, 0.0, "#7a4a28", { sz: 1.1 }); cyl("ccrown", 0.2, 0.26, 0.14, 0.08, "#8a5a32"); cyl("cpinch", 0.1, 0.2, 0.05, 0.17, "#8a5a32"); cyl("cband", 0.27, 0.27, 0.03, 0.03, "#2b1f18"); box(0.04, 0.035, 0.012, 0, 0.03, 0.135, "#d8b640", { shine: true }); for (const s of [-1, 1]) box(0.05, 0.03, 0.34, s * 0.255, 0.02, 0, "#7a4a28"); break;
+    case "cone": {   // a real traffic cone: square rubber base, a tapering body with two reflective collars and an open tip
+      const rAt = (y: number) => 0.128 - ((y - 0.05) / 0.37) * 0.1;
+      box(0.33, 0.026, 0.33, 0, 0.04, 0, "#e85f0c"); box(0.345, 0.01, 0.345, 0, 0.026, 0, "#1c1e22");
+      lathe([[0.145, 0.052], [rAt(0.07), 0.07], [rAt(0.42), 0.42], [rAt(0.42) - 0.01, 0.42], [rAt(0.42) - 0.012, 0.4]], "#ff6a10", { shine: true });
+      for (const [y0, y1] of [[0.14, 0.215], [0.265, 0.315]]) lathe([[rAt(y0) + 0.004, y0], [rAt(y1) + 0.004, y1]], "#f4f6f8", { shine: true });
+      break;
+    }
+    case "beanie": {   // a knit watch cap: snug slouchy crown, a turned-up ribbed cuff, a shaggy bobble and a little label
+      lathe([[0.121, -0.004], [0.126, 0.035], [0.121, 0.075], [0.103, 0.11], [0.072, 0.135], [0.035, 0.149], [0, 0.152]], "#ff6a10");
+      lathe([[0.124, -0.036], [0.134, -0.03], [0.135, 0.026], [0.126, 0.034]], "#ee5c08");
+      for (let i = 0; i < 30; i++) { const a = (i / 30) * Math.PI * 2, rib = box(0.008, 0.056, 0.008, Math.cos(a) * 0.135, -0.002, Math.sin(a) * 0.135, "#c94a04"); rib.rotation.y = -a; }
+      ball(0.062, 0, 0.17, 0, "#ff8a30"); for (let i = 0; i < 14; i++) { const a = i * 2.4, k = 1 - (i / 13) * 2, r = Math.sqrt(1 - k * k) * 0.032; ball(0.028, Math.cos(a) * r, 0.17 + k * 0.03, Math.sin(a) * r, i % 2 ? "#ff7a1a" : "#ffa050"); }
+      box(0.05, 0.028, 0.008, 0.02, -0.002, 0.14, "#2a2e36"); box(0.036, 0.006, 0.004, 0.02, -0.002, 0.145, "#f4c04a");
+      break;
+    }
+    case "cowboy": {   // a real western hat: a creased and pinched crown, a wide brim rolled up at the sides, a leather band and a buckle
+      const felt = "#8a5a32", edge = "#6a4224", RX = 0.129, RZ = 0.142, H = 0.15, N = 48;
+      const ribbon = (rows: Vector3[][], hex: string) => { const mm = MeshBuilder.CreateRibbon("hatrb", { pathArray: rows, closePath: false, sideOrientation: 2 }, sc); out.push({ mesh: mm, x: 0, y: 0, z: 0, hex }); };
+      const loop = (f: (c: number, s: number) => Vector3) => Array.from({ length: N + 1 }, (_, i) => { const an = (i / N) * Math.PI * 2; return f(Math.cos(an), Math.sin(an)); });
+      // the crown: side wall, then over the top, with the dent down the middle and the two pinches at the front
+      ribbon(Array.from({ length: 17 }, (_, j) => { const p = j / 16, side = p < 0.6, q = side ? 0 : (p - 0.6) / 0.4, k = side ? 1 - 0.13 * (p / 0.6) : 0.87 * (1 - q);
+        return loop((c, s) => { const y0 = side ? (p / 0.6) * H : H + 0.02 * Math.sin(q * Math.PI / 2); let x = c * RX * k; const z = s * RZ * k, top = Math.max(0, (y0 - H * 0.55) / (H * 0.45));
+          x *= 1 - 0.26 * Math.min(1, top) * Math.pow(Math.max(0, s), 2);
+          const dent = 0.058 * Math.exp(-Math.pow(x / 0.042, 2)) * Math.pow(Math.min(1, top), 2);
+          return new Vector3(x, y0 - dent, z); }); }), felt);
+      // the brim: sides curl up, front and back dip a little
+      const brim = (u: number) => loop((c, s) => new Vector3(c * (RX + u * 0.14), 0.006 + 0.105 * u * u * Math.pow(Math.abs(c), 3) - 0.022 * u * Math.pow(Math.abs(s), 3), s * (RZ + u * 0.165)));
+      ribbon([0, 0.25, 0.5, 0.75, 1].map(brim), felt);
+      const rim = MeshBuilder.CreateTube("hattube", { path: brim(1), radius: 0.006, tessellation: 8, sideOrientation: 2 }, sc); out.push({ mesh: rim, x: 0, y: 0, z: 0, hex: edge });
+      ribbon([0.006, 0.04].map((y) => loop((c, s) => new Vector3(c * (RX + 0.003), y, s * (RZ + 0.003)))), "#2b1a10");
+      box(0.036, 0.032, 0.012, 0, 0.023, RZ + 0.006, "#e0bc48", { shine: true }); box(0.018, 0.014, 0.006, 0, 0.023, RZ + 0.012, "#2b1a10");
+      for (const s of [-1, 1]) ball(0.012, s * 0.05, 0.023, RZ * 0.93 + 0.004, "#cfd8e0", { shine: true });
+      break;
+    }
     case "cap": {   // a cap: a snug lathed dome, a curved bill, a button, a white patch on the front and a strap at the back
       const prof = ([[0.119, -0.022], [0.119, 0.0], [0.115, 0.03], [0.105, 0.062], [0.087, 0.083], [0.056, 0.095], [0.022, 0.099], [0, 0.1]] as [number, number][]).map(([r, y]) => new Vector3(r, y, 0));
       const dome = MeshBuilder.CreateLathe("capdome", { shape: prof, tessellation: 32, sideOrientation: 2 }, sc); dome.scaling.z = 1.1; out.push({ mesh: dome, x: 0, y: -0.012, z: -0.004, hex: "#c4231c" });
@@ -73,13 +108,45 @@ function hatParts(sc: Scene, kind: HatKind): { mesh: Mesh; x: number; y: number;
       box(0.06, 0.03, 0.012, 0, -0.002, -0.14, "#f2f2ee");
       break;
     }
-    case "helmet": ball(0.5, 0, -0.04, 0, "#bfe8ff", { alpha: 0.32, shine: true }); cyl("neckring", 0.4, 0.42, 0.06, -0.24, "#cfd8e0", { shine: true }); cyl("antenna", 0.012, 0.012, 0.18, 0.3, "#8a96a6"); ball(0.04, 0, 0.4, 0, "#ff3a2a", { glow: true }); break;
+    case "helmet": ball(0.5, 0, -0.04, 0, "#bfe8ff", { alpha: 0.32, shine: true }); cyl("neckring", 0.4, 0.42, 0.06, -0.24, "#cfd8e0", { shine: true }); break;
     case "tophat": cyl("tbrim", 0.38, 0.38, 0.012, 0.0, "#15171a", { shine: true }); cyl("tcrown", 0.21, 0.21, 0.28, 0.14, "#15171a", { shine: true }); cyl("tband", 0.215, 0.215, 0.045, 0.04, "#c4231c"); break;
     case "tinfoil": cyl("tin", 0.015, 0.3, 0.38, 0.19, "#cfd8e0", { shine: true }); cyl("tinbase", 0.3, 0.3, 0.02, 0.0, "#aab4be", { shine: true }); break;
     case "sombrero": cyl("sbrim", 0.74, 0.74, 0.012, 0.0, "#e8c860", { sz: 1.05 }); cyl("scrown", 0.1, 0.22, 0.2, 0.1, "#e8c860"); cyl("sband", 0.225, 0.225, 0.04, 0.03, "#c4231c"); cyl("sedge", 0.74, 0.74, 0.02, 0.0, "#2f9e5a", { sz: 1.05 }).scaling.x = 0.97; break;
-    case "fur": ball(0.38, 0, 0.06, 0, "#4a3322", { sy: 0.78 }); for (const s of [-1, 1]) ball(0.1, s * 0.17, 0.0, 0.0, "#4a3322"); ball(0.18, 0, 0.0, 0.14, "#5a4030", { sy: 0.7 }); break;
-    case "bucket": cyl("bk", 0.22, 0.28, 0.13, 0.07, "#3a7a8a"); cyl("bkbrim", 0.46, 0.46, 0.014, 0.0, "#3a7a8a"); box(0.03, 0.06, 0.012, 0.1, 0.03, 0.14, "#ff7a1a"); box(0.02, 0.07, 0.012, 0.12, 0.02, 0.14, "#e8e8d0"); break;
-    case "party": cyl("pcone", 0.012, 0.24, 0.32, 0.17, "#ff8ad8"); cyl("pstripe1", 0.07, 0.15, 0.04, 0.17, "#ffffff"); cyl("pstripe2", 0.13, 0.19, 0.04, 0.08, "#ffd24a"); ball(0.07, 0, 0.34, 0, "#ffd24a", { glow: true }); break;
+    case "fur": {   // a Sasquatch head worn as a hat: shaggy peaked pelt, long ear flaps, and his face looking out over yours
+      const fur = "#5a3a22", dk = "#3c2615", skin = "#b98a62";
+      lathe([[0.136, -0.01], [0.142, 0.04], [0.136, 0.09], [0.11, 0.135], [0.07, 0.17], [0.03, 0.198], [0, 0.206]], fur);
+      for (let i = 0; i < 34; i++) { const a = i * 2.39996, y = 0.01 + (i / 33) * 0.17, r = y < 0.09 ? 0.14 : 0.14 - (y - 0.09) * 1.15; if (Math.sin(a) > 0.6 && y < 0.15) continue; const p = new Vector3(Math.cos(a) * r, y, Math.sin(a) * r); rod(p, p.add(new Vector3(Math.cos(a) * 0.04, -0.012, Math.sin(a) * 0.04)), 0.032, i % 3 ? fur : dk, 0.002); }
+      for (const x of [-0.025, 0, 0.025]) rod(new Vector3(x, 0.19, 0), new Vector3(x * 1.8, 0.25 - Math.abs(x) * 0.6, -0.02), 0.035, dk, 0.002);
+      for (const s of [-1, 1]) {
+        for (let k = 0; k < 4; k++) ball(0.082 - k * 0.011, s * (0.132 + k * 0.004), -0.025 - k * 0.043, -0.012, k % 2 ? dk : fur);
+        rod(new Vector3(s * 0.145, -0.17, -0.012), new Vector3(s * 0.15, -0.235, -0.012), 0.045, fur, 0.002);
+        ball(0.055, s * 0.135, 0.085, 0.015, fur); ball(0.03, s * 0.148, 0.085, 0.03, skin);   // ears
+      }
+      const face = ball(0.14, 0, 0.068, 0.108, skin); face.scaling.set(1.05, 0.8, 0.5);
+      const brow = box(0.12, 0.026, 0.035, 0, 0.105, 0.132, dk); brow.rotation.x = 0.15;
+      for (const s of [-1, 1]) { ball(0.024, s * 0.028, 0.083, 0.14, "#f4f1e6"); ball(0.012, s * 0.028, 0.082, 0.152, "#14100c"); }
+      const nose = ball(0.038, 0, 0.06, 0.142, "#6a4630"); nose.scaling.set(1.3, 0.8, 0.8);
+      box(0.066, 0.016, 0.012, 0, 0.032, 0.142, "#2a1710"); for (const s of [-1, 1]) box(0.011, 0.014, 0.008, s * 0.018, 0.035, 0.149, "#f4f1e6");
+      break;
+    }
+    case "bucket": {   // a fishing bucket hat: soft round crown, a drooping stitched brim, a band, and Hank's lures hooked in it
+      const canvas = "#6f7f4a", band = "#4c5a32", stitch = "#98a872";
+      lathe([[0.126, 0.0], [0.122, 0.045], [0.113, 0.092], [0.098, 0.114], [0.06, 0.12], [0, 0.121]], canvas);
+      lathe([[0.124, 0.012], [0.196, -0.032], [0.198, -0.04], [0.122, 0.0]], canvas);
+      lathe([[0.1285, 0.012], [0.1265, 0.046]], band);
+      for (const [r, y] of [[0.15, -0.003], [0.175, -0.018]]) lathe([[r, y + 0.002], [r + 0.005, y - 0.001]], stitch);
+      for (const a of [0.9, 2.2]) { const c = Math.cos(a), s = Math.sin(a), x = c * 0.134, z = s * 0.134; ball(0.024, x, 0.036, z, "#d9342a"); ball(0.024, x, 0.018, z, "#f4f4f0"); rod(new Vector3(x, 0.01, z), new Vector3(x * 1.05, -0.006, z * 1.05), 0.005, "#cfd8e0"); }
+      rod(new Vector3(-0.085, 0.03, 0.1), new Vector3(-0.13, 0.105, 0.11), 0.022, "#f2b33a", 0.002); ball(0.018, -0.085, 0.03, 0.1, "#2ea0d8");
+      break;
+    }
+    case "party": {   // a paper party hat: a neat striped cone, a tinsel fringe, a fluffy pom and the elastic under the chin
+      const base = 0.072, top = 0.354, rAt = (y: number) => 0.092 * (1 - (y - base) / (top - base)) + 0.003, cols = ["#e8308a", "#ffd24a", "#2ec4e6", "#ffffff", "#e8308a", "#ffd24a", "#2ec4e6"];
+      cols.forEach((c, i) => { const y0 = base + (i / cols.length) * (top - base), y1 = base + ((i + 1) / cols.length) * (top - base); lathe([[rAt(y0), y0], [rAt(y1), y1]], c, { shine: true }); });
+      ring(22, 0.094, base + 0.004, 0.026, "#ffd24a", 0.006);
+      ball(0.05, 0, top + 0.016, 0, "#e8308a"); for (let i = 0; i < 12; i++) { const a = i * 2.4, k = 1 - (i / 11) * 2, r = Math.sqrt(1 - k * k) * 0.03; ball(0.024, Math.cos(a) * r, top + 0.016 + k * 0.028, Math.sin(a) * r, i % 2 ? "#ff6ab8" : "#ffd24a"); }
+      for (const s of [-1, 1]) { rod(new Vector3(s * 0.09, base, 0), new Vector3(s * 0.122, -0.04, 0.02), 0.005, "#f4f4f0"); rod(new Vector3(s * 0.122, -0.04, 0.02), new Vector3(0, -0.185, 0.095), 0.005, "#f4f4f0"); }
+      break;
+    }
     case "robot": box(0.44, 0.44, 0.42, 0, -0.04, 0, "#9aa4b0", { shine: true }); box(0.34, 0.1, 0.02, 0, 0.0, 0.215, "#10151c"); for (const s of [-1, 1]) ball(0.05, s * 0.07, 0.0, 0.225, "#2ee6ff", { glow: true }); box(0.2, 0.025, 0.02, 0, -0.14, 0.215, "#2a3446"); cyl("rant", 0.012, 0.012, 0.16, 0.26, "#cfd8e0"); ball(0.045, 0, 0.35, 0, "#ff3ad6", { glow: true }); for (const s of [-1, 1]) cyl("rear", 0.07, 0.07, 0.06, -0.04, "#6a7480").rotation.z = Math.PI / 2; break;
     case "antlers": {   // the prize buck's rack: a band, and two beams each with tines, curving up and out
       cyl("antband", 0.25, 0.25, 0.03, 0.02, "#6a4a30");

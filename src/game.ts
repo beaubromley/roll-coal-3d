@@ -321,7 +321,8 @@ export class Game {
     const a = ACHIEVEMENTS.find((x) => x.id === id); if (!a || this.hasAward(id)) return;
     (this.flags.ach ??= {})[id] = Math.round(this.realT);
     try { const set = this.globalAch(); set.add(id); localStorage.setItem("rcmh2.ach", JSON.stringify([...set])); } catch { /* ignore */ }
-    this.sfx.good(); this.ui.toast("★ ACHIEVEMENT", a.name + " — " + a.desc); this.gain(0, 2);
+    const hat = HATS.find((h) => h.ach === id);
+    this.sfx.good(); this.ui.toast(hat ? "★ ACHIEVEMENT + NEW HAT" : "★ ACHIEVEMENT", a.name + " — " + a.desc + (hat ? " Includes a hat: " + hat.name + " " + hat.icon + " (pause menu, Hard Hats tab)." : "")); this.gain(0, 2);
   }
   /** the tally book on the pause screen */
   tallyTab = "main";

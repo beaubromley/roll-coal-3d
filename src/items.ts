@@ -150,8 +150,8 @@ export class Items {
       { who: "marcus", label: "Marcus · Engineer", run: () => later(engineer) },
       { who: "tex", label: "Tex · Directional", run: () => later(dd) },
       { who: "brent", label: "Houston office", run: () => later(houston) },
-      { label: "Order diesel (4,000 gal, $14k)", run: () => { call(); g.orderSupply("fuel"); } },
-      { label: "Order water (500 bbl, $4k)", run: () => { call(); g.orderSupply("water"); } },
+      { who: "rusty", label: "Rusty · Diesel", run: () => later(rusty) },
+      { who: "wanda", label: "Wanda · Water hauler", run: () => later(wanda) },
       ...(armOn() ? [{ who: "president", label: "The President", cls: "red", run: () => later(president) }] : []),
       ...(g.flags.hankFriend ? [{ who: "hank", label: "Hank · Landowner", run: () => later(hank) }] : []),
       { who: "mom", label: "Mom", run: () => later(mom) },
@@ -221,6 +221,16 @@ export class Items {
       { label: "Never mind", cls: "alt", run: () => g.radio("president", "Good luck out there. The whole world is… very behind you. At a distance.", 5000) },
       ] as any, "The President");
     };
+    const rusty = () => { call(); say("rusty", "Rusty's Fuel. How bad is it out there?", [
+      { label: "Send 4,000 gal ($14k)", cls: "green", run: () => g.orderSupply("fuel") },
+      { label: "How are we on diesel?", run: () => later(() => say("rusty", "You're showing " + Math.round(s.fuel).toLocaleString("en-US") + " gallons. " + (s.fuel < 1800 ? "I'd have called me yesterday." : "You're alright for now."), [{ label: "Back", cls: "alt", run: () => later(rusty) }, { label: "Thanks, Rusty", cls: "green" }] as any, "Rusty — on the phone")) },
+      { label: "Never mind", cls: "alt", run: () => g.radio("rusty", "Alright. I'll be at the truck stop.", 3500) },
+    ] as any, "Rusty — Diesel"); };
+    const wanda = () => { call(); say("wanda", "Wanda's Water Hauling. We deliver wet or it's free.", [
+      { label: "Send 500 bbl ($4k)", cls: "green", run: () => g.orderSupply("water") },
+      { label: "How are we on water?", run: () => later(() => say("wanda", "Frac tanks have " + Math.round(s.fracBbl) + " barrels, pits have " + Math.round(s.pit) + ". " + (s.fracBbl < 150 || s.pit < 250 ? "Hon, that's low." : "You're fine, hon."), [{ label: "Back", cls: "alt", run: () => later(wanda) }, { label: "Thanks, Wanda", cls: "green" }] as any, "Wanda — on the phone")) },
+      { label: "Never mind", cls: "alt", run: () => g.radio("wanda", "Call before you're dry, not after.", 3500) },
+    ] as any, "Wanda — Water Hauler"); };
     const mom = () => { call(); const first = !g.flags.momCalled; g.flags.momCalled = true; if (first) g.gain(0, 4); say("mom" as any, first ? "Oh, honey! Are you wearing your hard hat? Have you eaten? You sound tired. I'm proud of you. Call your father." : pick(["Are you wearing a hard hat? Don't lie.", "I saw an oil rig on the news. Was that yours?", "Your sister's having a baby. Or a dog. I'll call you back.", "Don't work too hard. Work a normal amount."]), [{ label: "Love you, Mom", cls: "green", run: () => { if (first) g.ui.toast("+4 MORALE", "Mom is proud of you."); } }] as any, "Mom"); };
     menu();
   }

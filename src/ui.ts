@@ -26,6 +26,8 @@ export const CAST = {
   hank: { name: "Hank — The Landowner", img: "pusher" },
   super: { name: "Walt — Superintendent", img: "pusher" },
   mom: { name: "Mom", img: "me" },
+  rusty: { name: "Rusty — Diesel", img: "hand" },
+  wanda: { name: "Wanda — Water Hauler", img: "hand" },
   taco: { name: "Lupe — El Fuego Tacos", img: "hand" },
   rival: { name: "UNIT-9 — AGI Drilling", img: "nasa" },
 } as const;

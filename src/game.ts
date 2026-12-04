@@ -1436,7 +1436,7 @@ export class Game {
   /** order a delivery from the phone, the same as the supply notes (diesel 4,000 gal, water 500 bbl) */
   orderSupply(kind: "fuel" | "water") {
     const s = this.sim.s; if (this.ordering.has(kind)) { this.ui.toast("ALREADY ON THE WAY", kind === "fuel" ? "The diesel truck is already coming." : "The water hauler is already coming."); return; }
-    this.ordering.add(kind); this.sfx.click(); this.radio("brent", kind === "fuel" ? "Diesel is ordered. The truck is about twenty minutes out." : "Water is ordered. The hauler is on his way.", 6000);
+    this.ordering.add(kind); this.sfx.click(); this.radio(kind === "fuel" ? "rusty" : "wanda", kind === "fuel" ? "Diesel is loading. About twenty minutes out." : "Water's on the way, hon.", 6000);
     setTimeout(() => { if (kind === "fuel") { s.fuel += 4000; this.sim.addCost(14000); this.radio("earl", "Fuel truck's here. Four thousand gallons.", 5000); } else { s.fracBbl += 500; this.sim.addCost(4000); this.radio("earl", "Water truck's here. Five hundred barrels in the frac tanks.", 5000); } this.ordering.delete(kind); this.sfx.good(); }, (kind === "fuel" ? 18 : 14) * 1000);
   }
   private supplyNotes(dt: number) {

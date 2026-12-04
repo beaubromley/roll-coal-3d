@@ -1672,6 +1672,7 @@ export function buildRig(scene: Scene, opts: { bump?: boolean; kit?: Kit | null 
     for (const k in humans) if (!walkers.some((w) => w.h === humans[k])) humans[k].animate(dt, 0);   // walkers animate below (idle every frame would restart their clip)
     for (const w of walkers) {
       if (huddleHold.on) { w.h.animate(dt, 0); continue; }
+      if ((w.h as { searching?: boolean }).searching) continue;   // off looking for the V-door key
       const tgt = w.pts[w.i], p = w.h.root.position;
       const dx = tgt.x - p.x, dz = tgt.z - p.z, d = Math.hypot(dx, dz);
       if (d < 0.15) w.i = (w.i + 1) % w.pts.length;

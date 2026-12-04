@@ -1,3 +1,4 @@
+import { VDoorKey } from "./vkey";
 import { KeyCard } from "./keys";
 import { CementView } from "./cement";
 import { Hauler } from "./hauler";
@@ -429,7 +430,7 @@ export class Game {
   }
 
   // ---------- ambient interactables ----------
-  outskirts!: Outskirts; items!: Items; hauler!: Hauler; private cementView: CementView | null = null; private keyCard: KeyCard | null = null; private ddSat = false;
+  outskirts!: Outskirts; items!: Items; hauler!: Hauler; vkey!: VDoorKey; private cementView: CementView | null = null; private keyCard: KeyCard | null = null; private ddSat = false;
   dd!: Dd;
   buildAmbient() {
     this.dd = new Dd(this);
@@ -529,7 +530,9 @@ export class Game {
     };
     talk("pusher", "earl", ["If it's not on the JSA, we don't do it.", "Your trailer's got the good chair. Don't tell the others.", "Walk the location. Then walk it again."]);
     talk("mudeng", "marcus", ["Mud's looking good. The mud is always looking good until it isn't.", "Delaware's coming up. You'll want ten-nine in the pits before six thousand.", "That's not 'sticky.' That's 'rheology.'"]);
-    talk("hand3", "jimbo", ["Pipe's pipe, boss.", "I do not get paid enough for the forklift.", "Is it break time? It feels like break time."]);
+    // the green hat: you can send him for the V-door key
+    this.vkey = new VDoorKey(this);
+    add(() => H.hand3.root.position.add(v3(0, 1.1, 0)), "Talk to Jimbo", 2.4, () => this.vkey.talk(), () => H.hand3.root.isEnabled());
   }
 
   openBunk() {
@@ -1783,7 +1786,7 @@ export class Game {
     this.sim.laser = !!this.flags.laserUnlocked && !!this.flags.laserOn && !this.astMode;
     if (this.started && !this.paused && !this.astMode && !this.flags.finish) this.supplyNotes(realDt); else if (this.supplyEl) this.supplyEl.innerHTML = "";
     { const sat = this.veh.isSeated(1); if (sat && !this.ddSat && this.started && !this.astMode && this.sim.s.depth >= 800) this.activateSide("target"); this.ddSat = sat; }
-    this.armUpdate(realDt); this.hauler?.update(realDt); (this.keyCard ??= new KeyCard(this)).update(); (this.cementView ??= new CementView(this)).update(realDt); this.armCrew.forEach((h) => h.animate(realDt, this.finale.harryRunning && h === this.finale.harryHuman ? 8 : this.finale.speedOf(h))); this.finale.update(realDt);
+    this.armUpdate(realDt); this.hauler?.update(realDt); this.vkey?.update(realDt); (this.keyCard ??= new KeyCard(this)).update(); (this.cementView ??= new CementView(this)).update(realDt); this.armCrew.forEach((h) => h.animate(realDt, this.finale.harryRunning && h === this.finale.harryHuman ? 8 : this.finale.speedOf(h))); this.finale.update(realDt);
     if (this.asteroid) {
       this.asteroidT += realDt;                                            // (the rock itself stays put: only the tail flickers)
       this.asteroidTail.forEach((tl, i) => { const f = 1 + Math.sin(this.asteroidT * (3.1 + i * 0.9) + i) * 0.08 + (Math.random() - 0.5) * 0.05; tl.mesh.scaling.set(f, 1, f); });

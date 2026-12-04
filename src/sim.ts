@@ -373,7 +373,7 @@ export class Sim {
       case "killing": this.stepKill(dt); s.stats.npt += dt / 60; break;
       case "casing": {
         s.rop = 0;
-        const rate = 1 / ((s.casing.phase === "pooh" ? 4 : s.casing.phase === "run" ? 6 : 2) * 60);   // about 24 s to trip out, 36 s to run the casing and 12 s to cement it at the casing time scale
+        const rate = 1 / ((s.casing.phase === "pooh" ? 4 : s.casing.phase === "run" ? 6 : 10) * 60);   // about 24 s to trip out, 36 s to run the casing and 60 s for the cement job, which has a lot to show
         s.casing.progress += rate * dt; s.spp = 0; s.dp = 0; s.torque = 0;
         if (s.casing.phase === "pooh") s.standsRacked = Math.min(40, Math.round(40 * s.casing.progress));
         if (s.casing.progress >= 1) {

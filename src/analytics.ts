@@ -221,7 +221,7 @@ export function drawAnalytics(c: C2, view: AnView, d: Analytics, screen: ScreenD
   if (view === "edr") { if (screen) drawEdr(c, screen, W, H); return; }
   c.fillStyle = BG; c.fillRect(0, 0, W, H);
   logo(c, 30, 28); text(c, "HoleTruth", 52, 28, 22, TX, "left", true); c.font = "700 22px system-ui, Segoe UI, sans-serif"; text(c, "drilling analytics", 62 + c.measureText("HoleTruth").width, 30, 12, VIOLET);
-  text(c, "ARMADILLO 107 — COMPANY MAN 1H", 886, 20, 14, TX, "right", true); text(c, "DELAWARE BASIN", 886, 39, 11, DIM, "right");
+  text(c, "JAVELINA 107 — COMPANY MAN 1H", 886, 20, 14, TX, "right", true); text(c, "DELAWARE BASIN", 886, 39, 11, DIM, "right");
   if (view === "dvd") daysVsDepth(c, d); else if (view === "cost") costView(c, d); else if (view === "charts") charts(c, d); else wellsView(c, d);
   card(c, 14, 560, 872, 48); text(c, "TruthBot", 30, 584, 13, VIOLET, "left", true); text(c, bot(d), 100, 584, 13, TX);
 }

@@ -43,7 +43,7 @@ export function makeReport(d: ReportInput): Report {
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
 export function reportHtml(r: Report): string {
   return `<div class="rcard">
-    <div class="rhead"><div><small>HOUSTON'S REVIEW · END OF WELL</small><b>ARMADILLO 107 — COMPANY MAN 1H</b><span>${Math.round(r.feet).toLocaleString("en-US")} ft · ${r.days.toFixed(1)} days · ${money(r.cost)}</span></div><i class="rgrade g${r.grade}">${r.grade}</i></div>
+    <div class="rhead"><div><small>HOUSTON'S REVIEW · END OF WELL</small><b>JAVELINA 107 — COMPANY MAN 1H</b><span>${Math.round(r.feet).toLocaleString("en-US")} ft · ${r.days.toFixed(1)} days · ${money(r.cost)}</span></div><i class="rgrade g${r.grade}">${r.grade}</i></div>
     <div class="rline">${esc(r.headline)}</div>
     ${r.lines.map(([k, g, note]) => `<div class="rrow"><span>${k}</span><em>${esc(note)}</em><i class="g${g}">${g}</i></div>`).join("")}
     <div class="rnote"><small>WORST MOMENT</small>${esc(r.worst)}</div>

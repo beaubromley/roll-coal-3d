@@ -1,3 +1,4 @@
+import { CementView } from "./cement";
 import { Hauler } from "./hauler";
 import { hatIcon, hatLocked } from "./haticons";
 import { makeReport, reportHtml, type Report } from "./report";
@@ -421,7 +422,7 @@ export class Game {
   }
 
   // ---------- ambient interactables ----------
-  outskirts!: Outskirts; items!: Items; hauler!: Hauler;
+  outskirts!: Outskirts; items!: Items; hauler!: Hauler; private cementView: CementView | null = null; private ddSat = false;
   dd!: Dd;
   buildAmbient() {
     this.dd = new Dd(this);
@@ -1639,7 +1640,8 @@ export class Game {
         this.queue.splice(this.queue.indexOf(m), 1); this.beginMission(m); break;
       }
     }
-    if (!this.active && quiet) { const s = this.sideList.find((m) => m.auto && !this.doneIds.has(m.id) && !this.seenJob(m.id) && m.auto()); if (s) { this.beginMission(s, { offer: true }); return; } }   // offered once only: after that it waits in the tally book
+    // (the long "drill to TD" job does not count as busy: side jobs still turn up during it)
+    if ((!this.active || (this.active.m.id === "welldone" && this.active.i === 0)) && quiet) { const s = this.sideList.find((m) => m.auto && !this.doneIds.has(m.id) && !this.seenJob(m.id) && m.auto()); if (s) { this.beginMission(s, { offer: true }); return; } }   // offered once only: after that it waits in the tally book
     if (!this.active) {
       const head = this.queue.find((m) => !m.priority);
       const held = this.sim.s.depth > 8000 && !this.flags.chainDone;   // close to TD: the remaining jobs start straight away instead of waiting on their timers
@@ -1749,7 +1751,8 @@ export class Game {
     if (this.flags.laserOn && this.sim.s.mode !== "drilling" && this.sim.s.mode !== "connection") { this.flags.laserOn = false; this.ui.toast("LASER OFF", "The laser only fires while you are drilling. Switch it back on when you are."); }
     this.sim.laser = !!this.flags.laserUnlocked && !!this.flags.laserOn && !this.astMode;
     if (this.started && !this.paused && !this.astMode && !this.flags.finish) this.supplyNotes(realDt); else if (this.supplyEl) this.supplyEl.innerHTML = "";
-    this.armUpdate(realDt); this.hauler?.update(realDt); this.armCrew.forEach((h) => h.animate(realDt, this.finale.harryRunning && h === this.finale.harryHuman ? 8 : this.finale.speedOf(h))); this.finale.update(realDt);
+    { const sat = this.veh.isSeated(1); if (sat && !this.ddSat && this.started && !this.astMode && this.sim.s.depth >= 800) this.activateSide("target"); this.ddSat = sat; }
+    this.armUpdate(realDt); this.hauler?.update(realDt); (this.cementView ??= new CementView(this)).update(realDt); this.armCrew.forEach((h) => h.animate(realDt, this.finale.harryRunning && h === this.finale.harryHuman ? 8 : this.finale.speedOf(h))); this.finale.update(realDt);
     if (this.asteroid) {
       this.asteroidT += realDt;                                            // (the rock itself stays put: only the tail flickers)
       this.asteroidTail.forEach((tl, i) => { const f = 1 + Math.sin(this.asteroidT * (3.1 + i * 0.9) + i) * 0.08 + (Math.random() - 0.5) * 0.05; tl.mesh.scaling.set(f, 1, f); });

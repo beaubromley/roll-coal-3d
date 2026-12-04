@@ -303,7 +303,7 @@ export function drawEdr(c: CanvasRenderingContext2D, d: ScreenData, w: number, h
   c.textBaseline = "middle"; c.lineWidth = 1;
   // header
   c.fillStyle = "#14181e"; c.fillRect(0, 0, w, 30); c.fillStyle = "#2a313a"; c.fillRect(0, 30, w, 1);
-  c.font = "bold 13px monospace"; c.textAlign = "left"; c.fillStyle = "#e6ebf0"; c.fillText("ARMADILLO 107", 10, 15);
+  c.font = "bold 13px monospace"; c.textAlign = "left"; c.fillStyle = "#e6ebf0"; c.fillText("JAVELINA 107", 10, 15);
   c.font = "11px monospace"; c.fillStyle = "#8d98a5"; c.fillText("COMPANY MAN 1H", 118, 15);
   c.fillStyle = "#8d98a5"; c.fillText("HOLE", 250, 15); c.fillStyle = "#e6ebf0"; c.font = "bold 13px monospace"; c.fillText(Math.round(d.depth).toLocaleString("en-US") + " ft", 288, 15);
   c.fillStyle = "#8d98a5"; c.font = "11px monospace"; c.fillText("BIT", 374, 15); c.fillStyle = "#3ddc84"; c.font = "bold 13px monospace"; c.fillText(Math.round(d.bitDepth ?? d.depth).toLocaleString("en-US") + " ft", 400, 15);

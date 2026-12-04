@@ -108,7 +108,7 @@ export function defineMissions(g: Game) {
     ] });
 
   // ================================================================ side: steal AGI Drilling's laser secrets (a run-around, not a sneak)
-  SD({ id: "secrets", title: "Steal the Laser", sub: "AGI Drilling's laser drills 14,000 feet in nine minutes. Their rig floor has the schematics. Run in, climb up, grab them, run out. The androids will try to throw you out. Try as many times as it takes.", trigger: () => false, auto: () => g.sinceDone() >= 8 && s.depth > 3500 && !g.flags.finish, a: 0.4, m: 10,
+  SD({ id: "secrets", title: "Steal the Laser", sub: "AGI Drilling's laser drills 14,000 feet in nine minutes. Their rig floor has the schematics. Run in, climb up, grab them, run out. The androids will try to throw you out. Try as many times as it takes.", trigger: () => false, auto: () => g.sinceDone() >= 8 && s.depth >= 3500 && !g.flags.finish, a: 0.4, m: 10,
     start: () => { g.flags.raidOn = true; g.flags.secretsGot = false; g.radio("earl", "Don't sneak, they see everything. RUN. Gate, stairs, grab the files, and out again.", 8000); },
     steps: [
       { text: "Run through AGI Drilling's gate", at: () => g.outskirts.gatePos(), watch: () => g.outskirts.inLease() },
@@ -118,7 +118,7 @@ export function defineMissions(g: Game) {
     ], end: () => { g.flags.raidOn = false; g.flags.laserUnlocked = true; g.flags.laserOn = false; g.logBonus("Laser drilling unlocked", "500 ft/hr, no bit wear"); g.radio("dale", "You got the LASER?! Boss, there's a laser switch on the driller's console now. Five hundred feet an hour and the bit never wears. I need to sit down.", 12000); g.ui.toast("LASER DRILLING UNLOCKED", "Driller's console: Switch to LASER drilling."); } });
 
   // ================================================================ side: derrick inspection with the drone
-  SD({ id: "inspect", title: "Derrick Inspection", sub: "Safety wants the mast inspected, and nobody wants to climb it. Fly the drone up the derrick and photograph the five defects.", trigger: () => false, auto: () => g.sinceDone() >= 5 && s.depth > 1200 && !g.flags.finish, a: 0.45, m: 3,
+  SD({ id: "inspect", title: "Derrick Inspection", sub: "Safety wants the mast inspected, and nobody wants to climb it. Fly the drone up the derrick and photograph the five defects.", trigger: () => false, auto: () => g.sinceDone() >= 5 && s.depth >= 1200 && !g.flags.finish, a: 0.45, m: 3,
     start: () => { g.flags.inspOn = true; g.flags.inspTags = [false, false, false, false, false]; g.flags.inspDone = false; g.radio("earl", "Safety wants a derrick inspection. Nobody's climbing that mast on my watch. The drone's at the pad by the gate. Fly it up and photograph every defect. They'll be marked in red.", 12000); },
     steps: [
       { text: "Take the drone from its dock by the gate", at: () => { const d = g.veh.list.find((q) => q.kind === "drone"); return d ? v3(d.x, 1.4, d.z) : v3(-20, 1.4, 36); }, watch: () => !!g.veh.active && g.veh.active.kind === "drone" },
@@ -127,7 +127,7 @@ export function defineMissions(g: Game) {
     ], end: () => { g.flags.inspOn = false; g.rig.inspect.marks.forEach((m) => m.setEnabled(false)); g.radio("earl", "Five defects, all documented. Maintenance will fix three of them. We'll see about the bird.", 8000); } });
 
   // ================================================================ side: hunting with Hank (you spot, he shoots)
-  SD({ id: "hunt", title: "Hunt with Hank", sub: "Hank wants company in the south forest. He hands you a shotgun and wants three animals bagged. Anything counts. The prize buck is out there somewhere.", trigger: () => false, auto: () => g.daytime() && !!g.flags.hankFriend && g.sinceDone() >= 8 && s.depth > 3000 && !g.flags.finish, a: 0.3, m: 8,
+  SD({ id: "hunt", title: "Hunt with Hank", sub: "Hank wants company in the south forest. He hands you a shotgun and wants three animals bagged. Anything counts. The prize buck is out there somewhere.", trigger: () => false, auto: () => g.daytime() && !!g.flags.hankFriend && g.sinceDone() >= 8 && s.depth >= 3000 && !g.flags.finish, a: 0.3, m: 8,
     start: () => { g.flags.huntBag = 0; g.radio("hank" as any, "Company Man. Hunters' camp, south forest. I'll hand you a shotgun. Don't tell anybody what happens next.", 8000); },
     steps: [
       { text: "Meet Hank at the hunters' camp in the south forest", at: () => v3(FOREST_CAMP.x, 1, FOREST_CAMP.z), label: "Hunters' camp", r: 7, act: (done) => { g.items.give("shotgun"); g.radio("hank" as any, "There she is. Pump action. Don't point it at me, the cows or the taco truck.", 7000); done(); } },
@@ -138,7 +138,7 @@ export function defineMissions(g: Game) {
   // ================================================================ side: windmill shutdown (four turbines, each a lockout / tagout)
   {
     const turb = (i: number, label: string): any => ({ text: "Flip the switch on " + label + " (" + (i + 2) + " of 4)", at: () => g.outskirts.turbinePos(i), label: "Flip the switch: turbine off", r: 4, act: (done: () => void) => g.doLockout(i, done), watch: () => !!g.flags["wm" + i] });
-    SD({ id: "windmill", title: "Windmill Shutdown", sub: "The EPA says the company's wind turbines are killing birds. They aren't the company's. Nobody can prove that. Flip the switch on each of the four.", trigger: () => false, auto: () => g.sinceDone() >= 4 && s.depth > 1200 && !g.flags.finish, a: 0.5, m: 6,
+    SD({ id: "windmill", title: "Windmill Shutdown", sub: "The EPA says the company's wind turbines are killing birds. They aren't the company's. Nobody can prove that. Flip the switch on each of the four.", trigger: () => false, auto: () => g.sinceDone() >= 4 && s.depth >= 1200 && !g.flags.finish, a: 0.5, m: 6,
       start: () => { g.radio("earl", "Environmental's on the phone. Four wind turbines across the lease country, all shredding birds, and the paperwork has our name on it. Take a truck and flip the shutoff switch on each one.", 13000); },
       steps: [
         { text: "Flip the switch on the turbine west of the lease (1 of 4)", at: sy(S.windmill), label: "Flip the switch: turbine off", r: 6, act: (done: () => void) => g.doLockout(9, done), watch: () => !!g.flags.wm9 },
@@ -153,7 +153,7 @@ export function defineMissions(g: Game) {
     end: () => { g.sim.addCost(-0); } });
 
   // ================================================================ side: Wanda's water truck is stuck
-  SD({ id: "hauler", title: "Stuck Water Hauler", sub: "Wanda's water truck is bogged to the axles up the lease road. No Wanda, no water. Take a truck and drag her out.", trigger: () => false, auto: () => g.daytime() && g.sinceDone() >= 6 && s.depth > 2200 && !g.flags.finish, a: 0.3, m: 8,
+  SD({ id: "hauler", title: "Stuck Water Hauler", sub: "Wanda's water truck is bogged to the axles up the lease road. No Wanda, no water. Take a truck and drag her out.", trigger: () => false, auto: () => g.daytime() && g.sinceDone() >= 6 && s.depth >= 2200 && !g.flags.finish, a: 0.3, m: 8,
     start: () => { g.hauler.show(true); g.radio("wanda", "Hon, it's Wanda. I'm buried to the axles up your lease road, past the taco truck. Bring something with a hitch.", 11000); },
     steps: [
       { text: "Drive a truck up the lease road to Wanda, north of the taco truck", at: () => g.hauler.spot, enter: () => { if (!g.hauler.on) g.hauler.show(true); }, watch: () => g.hauler.truckNear(true) },
@@ -169,16 +169,19 @@ export function defineMissions(g: Game) {
     const miss = () => Math.min(...PLAN_PTS.map((p) => Math.hypot(vsOf(p) - T[0], p.tvd - T[1])));
     const seated = () => g.veh.isSeated(1) || g.veh.isSeated(2);
     let lastD = 0;
-    SD({ id: "target", title: "Moving Target", sub: "Geology has moved the landing zone. Redraw the well plan to hit the new target, check your survey, then steer the hole yourself.", trigger: () => false, auto: () => g.sinceDone() >= 6 && s.depth > 1500 && s.depth < 5500 && !g.flags.finish, a: 0.5, m: 6,
+    SD({ id: "target", title: "Moving Target", sub: "Geology has moved the landing zone. Redraw the well plan to hit the new target, check your survey, then steer the hole yourself.", trigger: () => false, auto: () => g.sinceDone() >= 6 && s.depth >= 1500 && !g.flags.finish, a: 0.5, m: 6,
       start: () => { g.dd.target = T; g.flags.ddFt = 0; g.radio("tex", "Geology moved the target on us, boss. Come sit with me. We need a new plan.", 9000); },
       steps: [
         { text: "Sit in the directional driller's seat (rig floor cabin)", at: sy(S.cabin), enter: () => { g.dd.target = T; }, watch: seated },
         { text: "Directional console: Draw plan, bend it through the orange target (no more than 5° per 100 ft), then Apply plan", at: sy(S.cabin), watch: () => miss() <= 70 && planStats().maxDls <= 5 },
-        { text: "Take a check shot that passes quality control", at: sy(S.cabin), enter: () => { g.flags.ddShot = g.dd.surveys.length; g.radio("tex", "That plan'll work. Now shoot me a survey so we know where we are.", 7000); }, watch: () => { const sv = g.dd.lastSurvey; return !sv.auto && sv.ok && seated(); } },
+        { text: "Take a check shot that passes quality control", at: sy(S.cabin), enter: () => { g.flags.ddShot = g.dd.surveys.length; g.radio("tex", "That plan'll work. Now shoot me a survey so we know where we are.", 7000); }, watch: () => { const sv = g.dd.lastSurvey; return (!sv.auto && sv.ok && seated()) || s.mode === "casing" || s.mode === "done"; } },   // (no surveys once the pipe is going in)
         { text: "Steer it yourself: drill 250 ft from the DD seat, staying within 40 ft of the plan", at: sy(S.cabin), enter: () => { g.flags.ddFt = 0; lastD = s.depth; g.radio("tex", "Your hole now. Slide when it wanders. 1, 2, 3 for the modes, A and D for toolface.", 9000); },
-          watch: () => { const d = s.depth - lastD; lastD = s.depth; if (d > 0 && d < 60 && seated() && g.dd.toPlan.dist <= 40) g.flags.ddFt = (g.flags.ddFt ?? 0) + d; return (g.flags.ddFt ?? 0) >= 250; } },
+          watch: () => { const d = s.depth - lastD; lastD = s.depth; if (d > 0 && d < 60 && seated() && g.dd.toPlan.dist <= 40) g.flags.ddFt = (g.flags.ddFt ?? 0) + d; // started late? past the new kickoff the hole cannot get back to the plan, so just drilling it from the seat counts
+            if (d > 0 && d < 60 && seated() && s.depth > 5400 && g.dd.toPlan.dist > 40) g.flags.ddFt = (g.flags.ddFt ?? 0) + d;
+            return (g.flags.ddFt ?? 0) >= 250 || s.depth >= WELL.td - 1 || s.mode === "casing" || s.mode === "done"; } },
       ], end: () => { g.dd.target = null; g.radio("tex", "Right down the middle. I may be out of a job.", 7000); g.logBonus("Moving Target", "+0.5 approval · +6 morale"); } });
   }
 
+  { const i = g.sideList.findIndex((m) => m.id === "target"); if (i > 0) g.sideList.unshift(...g.sideList.splice(i, 1)); }
   g.missionTotal = g.queue.length;
 }

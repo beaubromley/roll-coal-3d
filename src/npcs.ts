@@ -110,7 +110,17 @@ function hatParts(sc: Scene, kind: HatKind): { mesh: Mesh; x: number; y: number;
     }
     case "helmet": ball(0.5, 0, -0.04, 0, "#bfe8ff", { alpha: 0.32, shine: true }); cyl("neckring", 0.4, 0.42, 0.06, -0.24, "#cfd8e0", { shine: true }); break;
     case "tophat": cyl("tbrim", 0.38, 0.38, 0.012, 0.0, "#15171a", { shine: true }); cyl("tcrown", 0.21, 0.21, 0.28, 0.14, "#15171a", { shine: true }); cyl("tband", 0.215, 0.215, 0.045, 0.04, "#c4231c"); break;
-    case "tinfoil": cyl("tin", 0.015, 0.3, 0.38, 0.19, "#cfd8e0", { shine: true }); cyl("tinbase", 0.3, 0.3, 0.02, 0.0, "#aab4be", { shine: true }); break;
+    case "tinfoil": {   // folded from the kitchen roll: a crinkled, lopsided peak with a rolled-up edge
+      const N = 20, noise = (i: number, j: number) => { const v = Math.sin((i % N) * 91.7 + j * 47.3) * 43758.5453; return v - Math.floor(v) - 0.5; };
+      // [radius, height] from the turned-out edge up to the twisted tip
+      const prof: [number, number][] = [[0.178, 0.004], [0.158, -0.016], [0.134, 0.012], [0.131, 0.05], [0.118, 0.095], [0.094, 0.14], [0.068, 0.185], [0.044, 0.23], [0.024, 0.272], [0.012, 0.305], [0.002, 0.33]];
+      const rows = prof.map(([r, y], j) => Array.from({ length: N + 1 }, (_, i) => { const an = (i / N) * Math.PI * 2, k = 1 + noise(i, j) * (j < 3 ? 0.14 : 0.24), lean = Math.pow(j / (prof.length - 1), 3) * 0.055;
+        return new Vector3(Math.cos(an) * r * k + lean, y + noise(i + 7, j) * (j < 3 ? 0.012 : 0.022), Math.sin(an) * r * 1.07 * k); }));
+      const foil = MeshBuilder.CreateRibbon("hatfoil", { pathArray: rows, closePath: false, sideOrientation: 2, updatable: true }, sc); foil.convertToFlatShadedMesh(); out.push({ mesh: foil, x: 0, y: 0, z: 0, hex: "#c9d2dc", shine: true });
+      const lip = MeshBuilder.CreateTube("hatfoillip", { path: rows[0], radius: 0.008, tessellation: 5, sideOrientation: 2 }, sc); lip.convertToFlatShadedMesh(); out.push({ mesh: lip, x: 0, y: 0, z: 0, hex: "#e6ecf2", shine: true });
+      ball(0.022, 0.058, 0.333, 0, "#e6ecf2", { shine: true });
+      break;
+    }
     case "sombrero": cyl("sbrim", 0.74, 0.74, 0.012, 0.0, "#e8c860", { sz: 1.05 }); cyl("scrown", 0.1, 0.22, 0.2, 0.1, "#e8c860"); cyl("sband", 0.225, 0.225, 0.04, 0.03, "#c4231c"); cyl("sedge", 0.74, 0.74, 0.02, 0.0, "#2f9e5a", { sz: 1.05 }).scaling.x = 0.97; break;
     case "fur": {   // a Sasquatch head worn as a hat: shaggy peaked pelt, long ear flaps, and his face looking out over yours
       const fur = "#5a3a22", dk = "#3c2615", skin = "#b98a62";
@@ -346,8 +356,17 @@ export class Human {
     this.armL = AL.sh; this.armR = AR.sh; this.elbowL = AL.el; this.elbowR = AR.el;
     // ---- head: skull, jaw, ears, nose, brows, eyes, mouth, hair
     const HY = 1.665, HAIR_TILT = 0.55;
-    ball(0.225, skin, this.root, 0, HY, 0, 0.9, 1.1, 1.0, 22);                              // skull
-    ball(0.19, skin, this.root, 0, HY - 0.06, -0.004, 0.95, 0.88, 0.96, 20);   // (its front sits just inside the skull at the cheeks, so the two shapes do not cross in a visible seam)                 // lower face: a soft rounded jaw that blends into the skull, no pointy chin
+    // one smooth head: skull above the middle, a longer, softly tapering jaw below it. It used to be two balls, which left a line across the face
+    {
+      const head = ball(1, skin, this.root, 0, HY, 0, 1, 1, 1, 40), pos = head.getVerticesData("position")!.slice(), nor = pos.slice();
+      for (let i = 0; i < pos.length; i += 3) {
+        const x = pos[i] * 2, y = pos[i + 1] * 2, z = pos[i + 2] * 2, rx = 0.1013, ry = y >= 0 ? 0.1238 : 0.144, rz = 0.1125;   // x, y, z: a point on the unit ball
+        pos[i] = x * rx; pos[i + 1] = y * ry; pos[i + 2] = z * rz;
+        const nx = x / rx, ny = y / ry, nz = z / rz, l = Math.hypot(nx, ny, nz) || 1;   // the true normal of the shape, so the shading has no seam either
+        nor[i] = nx / l; nor[i + 1] = ny / l; nor[i + 2] = nz / l;
+      }
+      head.setVerticesData("position", pos); head.setVerticesData("normal", nor); head.refreshBoundingInfo();
+    }
     for (const s of [-1, 1]) {
       ball(0.05, skin, this.root, s * 0.102, HY - 0.005, -0.004, 0.45, 1, 0.8, 10);       // ears
       ball(0.026, "#f4f4f2", this.root, s * 0.04, HY + 0.012, 0.099, 1, 0.8, 0.5, 10);     // eye whites

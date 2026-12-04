@@ -147,31 +147,61 @@ export class Outskirts {
     b.box("cooler", C.x - 2.2, 0.3, C.z - 2.2, 0.9, 0.6, 0.55, true);
     b.label("BIGFOOT NATIONAL\nMESQUITE FOREST", C.x + 4.5, 2.4, C.z - 3, 3.4, 1.0, 0, "#233a52", "#ffd24a", 44);
     b.slab("dwood", C.x + 4.4, 0, C.z - 3.05, C.x + 4.6, 2.2, C.z - 2.95);
-    // Bigfoot: a big, broad, hairy shape built from smooth tapered limbs and a lumpy torso, wrapped in two soft shells of translucent fur and a dark smudge of haze, so he is never quite in focus
+    // Bigfoot, in the same style as the Sasquatch hat: shaggy peaked pelt, long locks down the sides, a tan face with a heavy brow, a nose and two teeth
     const bf = new TransformNode("bigfoot", this.scene);
-    const fur = (hex: string, a: number) => { const m = new StandardMaterial("bigfootm" + hex + a, this.scene); m.diffuseColor = Color3.FromHexString(hex); m.specularColor = Color3.Black(); if (a < 1) { m.alpha = a; m.backFaceCulling = false; } return m; };
-    const solid = fur("#2b1f18", 1), shell1 = fur("#3a2a20", 0.28), shell2 = fur("#4a362a", 0.14);
-    const put = (m: Mesh, mat: StandardMaterial, x: number, y: number, z: number) => { m.parent = bf; m.position.set(x, y, z); m.material = mat; m.isPickable = false; return m; };
-    const ball = (d: number, x: number, y: number, z: number, sx = 1, sy = 1, sz = 1) => { for (const [mat, k] of [[solid, 1], [shell1, 1.1], [shell2, 1.22]] as [StandardMaterial, number][]) { const m = put(MeshBuilder.CreateSphere("bfs", { diameter: d * k, segments: 16 }, this.scene), mat, x, y, z); m.scaling.set(sx, sy, sz); } };
-    const limb = (top: number, bot: number, h: number, x: number, y: number, z: number, rz = 0, rx = 0) => { for (const [mat, k] of [[solid, 1], [shell1, 1.2], [shell2, 1.45]] as [StandardMaterial, number][]) { const m = put(MeshBuilder.CreateCylinder("bfl", { diameterTop: top * k, diameterBottom: bot * k, height: h, tessellation: 14 }, this.scene), mat, x, y, z); m.rotation.z = rz; m.rotation.x = rx; } };
-    ball(1.15, 0, 1.95, 0, 1.15, 1.35, 0.85);                                   // the chest and back
-    ball(0.8, 0, 1.35, 0.02, 1.0, 0.9, 0.8);                                   // the belly
-    ball(0.5, 0, 2.85, 0.1, 1.0, 0.95, 1.0); ball(0.62, 0, 2.55, -0.02, 1.7, 0.55, 0.9);   // the head, and the heavy shoulders
+    const mat = (hex: string) => { const m = new StandardMaterial("bigfootm" + hex, this.scene); m.diffuseColor = Color3.FromHexString(hex); m.specularColor = Color3.Black(); m.emissiveColor = Color3.FromHexString(hex).scale(0.08); return m; };
+    const FUR = "#5a3a22", DK = "#3c2615", SKIN = "#b98a62", WHITE = "#f4f1e6", BLACK = "#14100c";
+    const parts = new Map<string, Mesh[]>();   // by colour, so each colour merges into one mesh
+    const add = (m: Mesh, hex: string, x: number, y: number, z: number) => { m.position.set(x, y, z); (parts.get(hex) ?? parts.set(hex, []).get(hex)!).push(m); return m; };
+    const ball = (hex: string, d: number, x: number, y: number, z: number, sx = 1, sy = 1, sz = 1) => { const m = add(MeshBuilder.CreateSphere("bfs", { diameter: d, segments: 14 }, this.scene), hex, x, y, z); m.scaling.set(sx, sy, sz); return m; };
+    const box = (hex: string, w: number, h: number, d: number, x: number, y: number, z: number) => add(MeshBuilder.CreateBox("bfb", { width: w, height: h, depth: d }, this.scene), hex, x, y, z);
+    /** a tapering rod from one point to another: limbs, and every tuft of hair */
+    const rod = (hex: string, a: Vector3, b2: Vector3, d0: number, d1: number, tess = 6) => {
+      const dir = b2.subtract(a), len = dir.length(), u = dir.scale(1 / len), axis = Vector3.Cross(Vector3.Up(), u);
+      const m = MeshBuilder.CreateCylinder("bfr", { diameterBottom: d0, diameterTop: d1, height: len, tessellation: tess }, this.scene);
+      if (axis.length() > 1e-4) m.rotation = Quaternion.RotationAxis(axis.normalize(), Math.acos(Math.max(-1, Math.min(1, u.y)))).toEulerAngles();
+      const mid = a.add(b2).scale(0.5); return add(m, hex, mid.x, mid.y, mid.z);
+    };
+    /** shag: tufts all over an egg shape, hanging a bit downward. skipFront leaves the face and chest patch clear */
+    const shag = (n: number, c: Vector3, rx: number, ry: number, rz: number, len: number, thick: number, skipFront = false) => {
+      for (let i = 0; i < n; i++) {
+        const k = 1 - ((i + 0.5) / n) * 2, r = Math.sqrt(1 - k * k), a = i * 2.39996, nx = Math.cos(a) * r, nz = Math.sin(a) * r;
+        if (skipFront && nz > 0.5 && Math.abs(nx) < 0.65) continue;
+        const p = new Vector3(c.x + nx * rx, c.y + k * ry, c.z + nz * rz);
+        rod(i % 3 ? FUR : DK, p, p.add(new Vector3(nx * len * 0.6, -len * 0.8, nz * len * 0.6)), thick, 0.005, 5);
+      }
+    };
+    const V = (x: number, y: number, z: number) => new Vector3(x, y, z);
+    // body
+    ball(FUR, 1.15, 0, 1.9, 0, 1.15, 1.3, 0.85); shag(90, V(0, 1.9, 0), 0.65, 0.73, 0.48, 0.2, 0.13, true);
+    ball(FUR, 0.85, 0, 1.35, 0.02, 1.0, 0.95, 0.85); shag(40, V(0, 1.35, 0.02), 0.42, 0.4, 0.36, 0.18, 0.12);
+    ball(SKIN, 0.66, 0, 1.98, 0.37, 1.1, 1.15, 0.52);                       // the bare chest
+    ball(FUR, 0.66, 0, 2.45, -0.03, 1.8, 0.6, 0.95); shag(34, V(0, 2.45, -0.03), 0.6, 0.2, 0.32, 0.18, 0.12, true);   // shoulders
     for (const s of [-1, 1]) {
-      limb(0.36, 0.28, 1.35, s * 0.3, 0.7, 0); ball(0.44, s * 0.3, 0.08, 0.12, 1, 0.45, 1.8);   // the legs and big flat feet
-      limb(0.26, 0.22, 1.2, s * 0.82, 1.9, 0.05, s * 0.12); ball(0.32, s * 0.9, 1.25, 0.1);       // the long arms and their hands
+      rod(FUR, V(s * 0.28, 1.2, 0), V(s * 0.34, 0.14, 0), 0.44, 0.3, 12); shag(24, V(s * 0.31, 0.65, 0), 0.19, 0.48, 0.19, 0.16, 0.1);
+      ball(SKIN, 0.44, s * 0.35, 0.09, 0.14, 1, 0.45, 1.7); for (let t = -1; t <= 1; t++) ball(SKIN, 0.13, s * 0.35 + t * 0.12, 0.08, 0.5);   // big flat feet with toes
+      rod(FUR, V(s * 0.72, 2.45, 0), V(s * 0.93, 1.3, 0.08), 0.36, 0.24, 12); shag(28, V(s * 0.82, 1.9, 0.04), 0.17, 0.55, 0.17, 0.17, 0.1);
+      ball(SKIN, 0.3, s * 0.94, 1.17, 0.1, 0.85, 1.1, 0.8); for (let t = 0; t < 3; t++) rod(SKIN, V(s * 0.94 + (t - 1) * 0.075, 1.07, 0.13), V(s * 0.94 + (t - 1) * 0.09, 0.92, 0.17), 0.075, 0.05);
     }
-    const eyeMat = this.bfEye();
-    for (const s of [-1, 1]) put(MeshBuilder.CreateSphere("bfe", { diameter: 0.075, segments: 6 }, this.scene), eyeMat, s * 0.11, 2.9, 0.34);
-    put(MeshBuilder.CreateBox("bfbrow", { width: 0.34, height: 0.06, depth: 0.1 }, this.scene), solid, 0, 2.97, 0.3);
-    // a soft dark halo that always faces you: the blur
-    { const tex = new DynamicTexture("bfhalo", { width: 128, height: 192 }, this.scene, true), cx = tex.getContext() as CanvasRenderingContext2D, gr = cx.createRadialGradient(64, 100, 6, 64, 100, 78); gr.addColorStop(0, "rgba(20,12,8,0.55)"); gr.addColorStop(0.55, "rgba(30,20,14,0.28)"); gr.addColorStop(1, "rgba(30,20,14,0)"); cx.fillStyle = gr; cx.fillRect(0, 0, 128, 192); tex.update(); tex.hasAlpha = true;
-      const hm = new StandardMaterial("bfhalom", this.scene); hm.diffuseTexture = tex; hm.useAlphaFromDiffuseTexture = true; hm.emissiveColor = new Color3(0.05, 0.03, 0.02); hm.disableLighting = true; hm.backFaceCulling = false;
-      const halo = MeshBuilder.CreatePlane("bfhalo", { width: 4.2, height: 6.2 }, this.scene); halo.material = hm; halo.parent = bf; halo.position.set(0, 1.7, 0); halo.billboardMode = Mesh.BILLBOARDMODE_ALL; halo.isPickable = false; }
+    // head: peaked crown, crest and long side locks
+    ball(FUR, 0.78, 0, 2.86, 0.03, 1.02, 0.96, 0.95); rod(FUR, V(0, 3.05, 0), V(0, 3.38, -0.04), 0.52, 0.08, 14);
+    shag(44, V(0, 2.93, 0), 0.39, 0.38, 0.36, 0.15, 0.1, true);
+    for (const x of [-0.07, 0, 0.07]) rod(DK, V(x, 3.3, -0.02), V(x * 2, 3.52 - Math.abs(x), -0.08), 0.1, 0.005);
+    for (const s of [-1, 1]) {
+      for (let k = 0; k < 4; k++) ball(k % 2 ? DK : FUR, 0.27 - k * 0.035, s * (0.39 + k * 0.012), 2.77 - k * 0.14, -0.02);
+      rod(FUR, V(s * 0.43, 2.3, -0.02), V(s * 0.45, 2.08, -0.02), 0.15, 0.005);
+      ball(FUR, 0.18, s * 0.4, 3.05, 0.05); ball(SKIN, 0.1, s * 0.44, 3.05, 0.1);                    // ears
+    }
+    // the face
+    ball(SKIN, 0.58, 0, 2.82, 0.24, 1.02, 0.92, 0.62);
+    const brow = box(DK, 0.48, 0.09, 0.14, 0, 2.99, 0.37); brow.rotation.x = 0.15;
+    for (const s of [-1, 1]) { ball(WHITE, 0.095, s * 0.105, 2.9, 0.4); ball(BLACK, 0.05, s * 0.105, 2.897, 0.445); }
+    ball(DK, 0.14, 0, 2.8, 0.42, 1.3, 0.8, 0.8);
+    box(BLACK, 0.26, 0.065, 0.05, 0, 2.69, 0.395); for (const s of [-1, 1]) box(WHITE, 0.045, 0.055, 0.03, s * 0.07, 2.702, 0.418);
+    for (const [hex, list] of parts) { const m = Mesh.MergeMeshes(list, true, true)!; m.material = mat(hex); m.parent = bf; m.isPickable = false; }
     bf.position.set(-120, 0, -430); this.bf = bf; this.bfPost = 0;
   }
-  private bf: TransformNode | null = null; private bfPost = 0; private bfSeen = false; private bfRun = 0; private bfEyeMat: StandardMaterial | null = null;
-  private bfEye() { if (!this.bfEyeMat) { const m = new StandardMaterial("bfeye", this.scene); m.emissiveColor = new Color3(1, 0.85, 0.3); m.diffuseColor = Color3.Black(); m.disableLighting = true; this.bfEyeMat = m; } return this.bfEyeMat; }
+  private bf: TransformNode | null = null; private bfPost = 0; private bfSeen = false; private bfRun = 0;
   /** Bigfoot keeps his distance: he stands about, and walks off when you get close, to turn up somewhere else a while later */
   private bigfootStep(dt: number) {
     const bf = this.bf; if (!bf || this.g.flags.bigfootDead) return; const g = this.g, p = g.player.pos, POSTS: [number, number][] = [[-120, -430], [70, -480], [-260, -190], [160, -420], [-20, -250], [-190, -440]];

@@ -393,7 +393,7 @@
   body.touch #map { width: 100%; height: 100%; }
   /* a phone screen is for the game: no minimap, no table of live numbers along the bottom (they are on the phone EDR) */
   body.touch #strip { display: none !important; }
-  /* pause goes top centre, so the figures can sit right in the corner: clock beside depth/days/cost, bars underneath */
+  /* pause goes top center, so the figures can sit right in the corner: clock beside depth/days/cost, bars underneath */
   body.touch #tb-pause { right: auto; left: 50%; transform: translateX(-50%); width: 52px; height: 44px; }
   body.touch #status { right: max(8px, env(safe-area-inset-right)); top: 4px; width: 300px; display: grid; grid-template-columns: auto 1fr; column-gap: 10px; align-items: start; justify-items: end; }
   body.touch #status > .gta { grid-column: 1; grid-row: 1; } body.touch #status > #wellstats { grid-column: 2; grid-row: 1; white-space: nowrap; } body.touch #status > .bar { grid-column: 1 / 3; margin-top: 2px; } body.touch #status > #stars { display: none; }
@@ -419,11 +419,11 @@
     #cementview { width: 94vw !important; right: 3vw !important; max-height: 60vh !important; }
     body.touch .phone:not(.ph-edr) { height: min(470px, 58vh); } body.touch .phone:not(.ph-edr) .ph-row img { width: 32px; height: 32px; }
   }
-  body.touch #district { bottom: 70px; font-size: 26px; }   /* where the centre action prompt used to be */
+  body.touch #district { bottom: 70px; font-size: 26px; }   /* where the center action prompt used to be */
   body.touch #radio { left: max(12px, env(safe-area-inset-left)); top: 112px; bottom: auto; width: 40vw; max-width: 330px; }
   body.touch #radio .rmsg:nth-last-child(n+3) { display: none; }
   body.touch .rmsg img { width: 30px; height: 30px; } body.touch .rmsg .txt { font-size: 11px; } body.touch .rmsg .who { font-size: 9px; }
-  /* the held-item bar: on a phone it sits in a compact row along the top centre, clear of the RUN / CAM / JUMP / USE buttons on the right */
+  /* the held-item bar: on a phone it sits in a compact row along the top center, clear of the RUN / CAM / JUMP / USE buttons on the right */
   body.touch #itembar button { min-width: 112px; min-height: 42px; padding: 6px 14px; border-radius: 14px; border: 3px solid rgba(255,255,255,.8); background: rgba(10,16,24,.82); color: #fff; font: 800 16px system-ui, sans-serif; white-space: nowrap; touch-action: manipulation; }
   body.touch #itembar button small { display: block; font-size: 9px; opacity: .7; letter-spacing: 1px; }
   body.touch #itembar button[data-use] { background: var(--gold); border-color: var(--gold); color: #111; font-size: 20px; }

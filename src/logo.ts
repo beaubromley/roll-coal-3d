@@ -3,7 +3,7 @@
 
 const GOLD = "#e8b923", GOLD_D = "#b98a14", OUT = "#3a2a08", NAVY = "#14253a";
 
-/** the driller: x = centre, top = y of the top of the hard hat, s = height in px */
+/** the driller: x = center, top = y of the top of the hard hat, s = height in px */
 export function drawDriller(c: CanvasRenderingContext2D, x: number, top: number, s: number) {
   c.save(); c.lineJoin = "round"; c.lineCap = "round";
   const lw = Math.max(1.5, s * 0.018), P = (u: number) => u * s;

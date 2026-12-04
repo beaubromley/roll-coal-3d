@@ -37,9 +37,9 @@ export const ACHIEVEMENTS: Ach[] = [
   { id: "bag1", name: "Dinner Is Served", desc: "Bag an animal." },
   { id: "variety", name: "Full Game Bag", desc: "Bag five different kinds of animal." },
   { id: "trophy", name: "Trophy Buck", desc: "Bag the prize buck.", secret: true },
-  { id: "cow", name: "Beef: It's What's For Dinner", desc: "Shoot a cow. The neighbour will send a bill.", secret: true },
+  { id: "cow", name: "Beef: It's What's For Dinner", desc: "Shoot a cow. The neighbor will send a bill.", secret: true },
   { id: "bigfootdown", name: "Cryptid Control", desc: "Shoot Bigfoot.", secret: true },
-  { id: "alien", name: "Close Encounter", desc: "Meet the neighbours on the asteroid.", secret: true },
+  { id: "alien", name: "Close Encounter", desc: "Meet the neighbors on the asteroid.", secret: true },
   { id: "ramps", name: "Ramp Hat Trick", desc: "Drive off all three ramps in the pasture." },
   { id: "td", name: "Total Depth", desc: `Reach ${WELL.td.toLocaleString("en-US")} feet.`, check: (g) => g.sim.s.depth >= WELL.td - 1 },
 ];

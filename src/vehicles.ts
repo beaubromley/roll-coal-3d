@@ -33,7 +33,7 @@ function mat(scene: Scene, hex: string, o: { emissive?: number; alpha?: number; 
   return m;
 }
 
-/** the pasture launch ramps: [centre x, z of the high end, height] (see outskirts kickers) */
+/** the pasture launch ramps: [center x, z of the high end, height] (see outskirts kickers) */
 const RAMP_ENDS: [number, number, number][] = [[64, 158, 6.5], [58, 240, 7.5], [52, 318, 7]];
 
 type Kind = "car" | "forklift" | "lift" | "drone";

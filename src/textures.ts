@@ -23,14 +23,14 @@ function wrap(size: number, x: number, y: number, r: number, fn: (x: number, y: 
 
 /**
  * Brushed galvanized plate: long horizontal brushing, plate seams with raised weld beads, hex bolt heads, edge grime and light rust at the bolts.
- * Neutral light-gray diffuse so the material's own colour tints it; the bump carries brushing, welds and bolts.
+ * Neutral light-gray diffuse so the material's own color tints it; the bump carries brushing, welds and bolts.
  */
 export function metalPanels(scene: Scene): DetailTex {
   const S = 512;
   const d = mk(scene, S, "metalD"), b = mk(scene, S, "metalB");
   d.c.fillStyle = "#dcdfe2"; d.c.fillRect(0, 0, S, S);
   b.c.fillStyle = "#808080"; b.c.fillRect(0, 0, S, S);
-  // slow tonal drift so large surfaces don't read as one flat colour
+  // slow tonal drift so large surfaces don't read as one flat color
   for (let i = 0; i < 14; i++) {
     const x = rnd() * S, y = rnd() * S, r = 70 + rnd() * 120, a = 0.03 + rnd() * 0.05, dark = rnd() < 0.6;
     wrap(S, x, y, r, (px, py) => {
@@ -65,7 +65,7 @@ export function metalPanels(scene: Scene): DetailTex {
       b.c.fillStyle = "rgba(0,0,0,0.8)"; b.c.fillRect(x, v - 6, 2, 2); b.c.fillRect(x, v + 5, 2, 2);
     }
   }
-  // plate edge at the tile border: dark seam so neighbouring tiles read as separate plates
+  // plate edge at the tile border: dark seam so neighboring tiles read as separate plates
   d.c.fillStyle = "rgba(25,28,32,0.5)"; d.c.fillRect(0, 0, S, 3); d.c.fillRect(0, 0, 3, S);
   b.c.fillStyle = "rgba(0,0,0,0.85)"; b.c.fillRect(0, 0, S, 3); b.c.fillRect(0, 0, 3, S);
   // hex bolt heads along the seams and edges (with a rust ring around some)

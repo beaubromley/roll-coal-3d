@@ -194,7 +194,7 @@ engine.runRenderLoop(() => {
   game.veh.postCamera(dt);
   touch?.update();
   sfx.engine(Math.min(1, s.rop / 200));
-  // keep the shadow frustum centred on the player
+  // keep the shadow frustum centerd on the player
   sun.position = player.pos.subtract(sun.direction.scale(110));
   if (!game.paused || !game.started) scene.render();   // nothing moves while paused: keep the last frame on screen instead of redrawing it
 });

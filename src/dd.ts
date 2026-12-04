@@ -67,7 +67,7 @@ export function presetWps(kind: "early" | "straight"): [number, number][] {
 function offsetWell(name: string, short: string, shiftN: (md: number) => number): Offset {
   return { name, short, pts: PLAN_PTS.map((p) => ({ ...p, n: p.n + shiftN(p.md) })) };
 }
-/** two pad neighbours: 502H drifts in toward our hole through the middle section, 504H sits well clear on the other side */
+/** two pad neighbors: 502H drifts in toward our hole through the middle section, 504H sits well clear on the other side */
 export const OFFSETS: Offset[] = [
   offsetWell("Cactus 502H", "502H", (md) => 60 - 24 * smooth((md - 1500) / 3500) + Math.max(0, md - 5000) * 0.0075),
   offsetWell("Cactus 504H", "504H", () => -80),
@@ -83,7 +83,7 @@ export class Dd {
   inc = PLAN.inc; azi = PLAN.azi;     // the true hole
   path: Station[] = [{ md: WELL.startDepth, inc: PLAN.inc, azi: PLAN.azi, n: 0, e: 0, tvd: WELL.startDepth }];
   surveys: Survey[] = [];
-  /** anti-collision history: for each offset, centre-to-centre distance and separation factor, every 10 ft drilled */
+  /** anti-collision history: for each offset, center-to-center distance and separation factor, every 10 ft drilled */
   ac: AcRow[][] = [[], []];
   acNow: AcRow[] = [{ ctc: 99, sf: 9, md: 0 }, { ctc: 99, sf: 9, md: 0 }];
   planCtc: number[][] = [[], []];
@@ -231,7 +231,7 @@ export class Dd {
     this.acNow.forEach((a, i) => {
       if (this.acWarn[i] > 0 || a.md === 0) return;
       const name = OFFSETS[i].name;
-      if (a.sf < 0.6) { this.acWarn[i] = 45; g.radio("tex", `STOP DRILLING. Separation factor ${a.sf.toFixed(2)} to the ${name}, ${Math.round(a.ctc)} feet centre to centre. Take a check shot and steer away.`, 9000); }
+      if (a.sf < 0.6) { this.acWarn[i] = 45; g.radio("tex", `STOP DRILLING. Separation factor ${a.sf.toFixed(2)} to the ${name}, ${Math.round(a.ctc)} feet center to center. Take a check shot and steer away.`, 9000); }
       else if (a.sf < 1.0) { this.acWarn[i] = 60; g.radio("tex", `Separation factor's under one on the ${name}: ${a.sf.toFixed(2)}. Steer away from it.`, 8000); }
       else if (a.sf < 1.5) { this.acWarn[i] = 120; g.radio("tex", `Heads up: the ${name} is close. Separation factor ${a.sf.toFixed(2)}.`, 6500); }
     });

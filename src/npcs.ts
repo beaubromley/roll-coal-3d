@@ -15,14 +15,14 @@ function m(scene: Scene, hex: string) {
   return x;
 }
 
-/** a hex colour pushed toward white by t (0..1) */
+/** a hex color pushed toward white by t (0..1) */
 function lighten(hex: string, t: number): string { return Color3.Lerp(Color3.FromHexString(hex), Color3.White(), t).toHexString(); }
 
 export interface HumanOpts {
   shirt: string; pants: string; hat: string | null; skin?: string; vest?: boolean; scale?: number;
   /** extra face / clothing detail (the player's own body) */
   detail?: boolean;
-  /** hair colour, headband colour (false = none), height multiplier: all random per person unless given */
+  /** hair color, headband color (false = none), height multiplier: all random per person unless given */
   hair?: string; band?: string | false; height?: number;
   /** hat / vest / glasses start hidden until setPPE(true) */
   ppeOff?: boolean;
@@ -30,7 +30,7 @@ export interface HumanOpts {
 
 
 /** Full-brim hard hat (MSA V-Gard style): one smooth lathed shell with a tall dome, a wide brim that droops a little toward the edge, and a raised ridge
- *  running front to back over the crown. Parts are positioned relative to the brim line (y = 0) at the centre of the head. */
+ *  running front to back over the crown. Parts are positioned relative to the brim line (y = 0) at the center of the head. */
 function hardHatParts(sc: Scene): { mesh: Mesh; x: number; y: number; z: number }[] {
   const prof: [number, number][] = [[0.205, -0.016], [0.205, -0.007], [0.17, 0.0], [0.145, 0.006], [0.139, 0.016], [0.137, 0.04], [0.133, 0.066], [0.124, 0.09], [0.108, 0.109], [0.085, 0.123], [0.055, 0.132], [0.025, 0.136], [0.0, 0.1365]];
   const shell = MeshBuilder.CreateLathe("hardhat", { shape: prof.map(([r, y]) => new Vector3(r, y, 0)), tessellation: 32, sideOrientation: 2 }, sc);
@@ -394,7 +394,7 @@ export class Human {
       const gm = new StandardMaterial("lensglass", sc); gm.diffuseColor = new Color3(0.1, 0.17, 0.24); gm.emissiveColor = new Color3(0.03, 0.07, 0.11); gm.alpha = 0.5; gm.specularColor = new Color3(1, 1, 1); gm.specularPower = 80; gm.backFaceCulling = false;
       const arcMesh = (h: number, dy: number, sx: number, sz: number, arc: number) => {
         const c = MeshBuilder.CreateCylinder("lensarc", { diameter: 1, height: h, tessellation: 48, arc, enclose: false, sideOrientation: Mesh.DOUBLESIDE }, sc);
-        c.scaling.set(sx, 1, sz); c.position.set(0, HY + dy, 0); c.rotation.y = Math.PI + (Math.PI / 2 - arc * Math.PI); return c;   // centre the arc on the face
+        c.scaling.set(sx, 1, sz); c.position.set(0, HY + dy, 0); c.rotation.y = Math.PI + (Math.PI / 2 - arc * Math.PI); return c;   // center the arc on the face
       };
       const lens = arcMesh(0.036, 0.008, 0.222, 0.246, 0.3); lens.material = gm; lens.parent = this.root; ppeAdd(lens);
       for (const s of [-1, 1]) {
@@ -429,7 +429,7 @@ export class Human {
       LeftUpLeg: ["UpperLeg.L", "LeftUpLeg"], RightUpLeg: ["UpperLeg.R", "RightUpLeg"], LeftLeg: ["LowerLeg.L", "LeftLeg"], RightLeg: ["LowerLeg.R", "RightLeg"],
     };
     for (const [k, names] of Object.entries(alias)) this.bones[k] = names.map((n) => c.bone(n)).find(Boolean) ?? null;
-    // flat-colour models (Quaternius): tint clothes per person, and drop any bundled hat so the hard hat reads
+    // flat-color models (Quaternius): tint clothes per person, and drop any bundled hat so the hard hat reads
     const tint = (re: RegExp, hex: string | undefined) => { if (hex) for (const mt of c.materials) if (re.test(mt.name)) mt.set(hex); };
     // the model's materials: Brown = shirt (and gloves), LightBlue = overalls, Beige = cuffs, Skin, Eyebrows = hair, Red = headband, Brown2 = boots
     const seed = ++Human.count, rnd = (n: number) => { const x = Math.sin(seed * 12.9898 + n * 78.233) * 43758.5453; return x - Math.floor(x); };
@@ -627,7 +627,7 @@ export class Human {
     this.root.scaling.setAll(o.scale ?? 1);
   }
   /** Show or hide the hard hat, vest and safety glasses (the player gets them at the gate). */
-  /** re-skin the hard hat (the unlockable hats): shell, ridge and band colours, with an optional glow or a chrome shine */
+  /** re-skin the hard hat (the unlockable hats): shell, ridge and band colors, with an optional glow or a chrome shine */
   private hatMats = new Map<string, StandardMaterial>();
   setHatStyle(s: { shell: string; ridge: string; band: string; glow?: boolean; shine?: boolean }) {
     const mat = (hex: string, glow: boolean, shine: boolean) => {

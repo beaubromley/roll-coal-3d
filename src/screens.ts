@@ -314,7 +314,7 @@ export function drawEdr(c: CanvasRenderingContext2D, d: ScreenData, w: number, h
   c.fillStyle = "#8d98a5"; c.font = "9px monospace"; c.textAlign = "left";
   const mins0 = 11 * 60 + 5 + d.t / 60;
   for (let k = 0; k < 5; k++) { const y = top + 8 + (k / 4) * (ph - 16), m = mins0 - (4 - k) * 12, hh = Math.floor(m / 60) % 24, mm = Math.floor(m % 60); c.fillText(String(hh).padStart(2, "0") + ":" + String(mm).padStart(2, "0"), 3, y); }
-  // drilling-mode strip down the left: green rotating, amber sliding, cyan oscillating, grey when not drilling
+  // drilling-mode strip down the left: green rotating, amber sliding, cyan oscillating, gray when not drilling
   { const sx = tl - 10, ph2 = ph; edrMode.forEach((m, i) => { c.fillStyle = m === 0 ? "#22c06a" : m === 1 ? "#ffb02a" : m === 2 ? "#4fd6ff" : "#2a313a"; c.fillRect(sx, top + (i / EDR_N) * ph2, 7, ph2 / EDR_N + 1); }); c.fillStyle = "#8d98a5"; c.font = "7px monospace"; c.textAlign = "left"; c.fillText("MODE", sx - 6, top - 5); }
   EDR.forEach((pair, ti) => {
     const x = tl + gap + ti * (tw + gap);
@@ -326,7 +326,7 @@ export function drawEdr(c: CanvasRenderingContext2D, d: ScreenData, w: number, h
       c.strokeStyle = ch.col; c.lineWidth = 1.3; c.beginPath();
       a.forEach((v, i) => { const px = x + 3 + Math.max(0, Math.min(1, v / ch.max)) * (tw - 6), py = top + (i / (EDR_N - 1)) * ph; i ? c.lineTo(px, py) : c.moveTo(px, py); }); c.stroke();
     });
-    // readouts under the track: label small, value big, coloured like the trace
+    // readouts under the track: label small, value big, colored like the trace
     pair.forEach((ch, ci) => {
       const y = top + ph + 3 + ci * 24, a = edrHist[ti * 2 + ci], v = a ? a[a.length - 1] : 0;
       c.fillStyle = "#12171d"; c.fillRect(x, y, tw, 22); c.fillStyle = ch.col; c.fillRect(x, y, 2, 22);

@@ -175,7 +175,7 @@ export class TitleScene {
     this.rain.dispose();
   }
 
-  /** chunky pixels: render at about 270 lines and let the browser scale up with nearest-neighbour */
+  /** chunky pixels: render at about 270 lines and let the browser scale up with nearest-neighbor */
   private applyPixelScale = () => {
     const lines = this.isTouch ? 220 : 270;
     this.engine.setHardwareScalingLevel(Math.max(2, (window.innerHeight * (window.devicePixelRatio || 1)) / lines));

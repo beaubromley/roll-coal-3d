@@ -137,7 +137,7 @@ export class Player {
           const d = Math.sqrt(d2), push = R - d;
           this.pos.x += (dx / d) * push; this.pos.z += (dz / d) * push;
         } else {
-          // centre inside the box: push out along the shallowest axis
+          // center inside the box: push out along the shallowest axis
           const px = Math.min(this.pos.x - c.x0, c.x1 - this.pos.x), pz = Math.min(this.pos.z - c.z0, c.z1 - this.pos.z);
           if (px < pz) this.pos.x += (this.pos.x - c.x0 < c.x1 - this.pos.x ? -(px + R) : px + R);
           else this.pos.z += (this.pos.z - c.z0 < c.z1 - this.pos.z ? -(pz + R) : pz + R);

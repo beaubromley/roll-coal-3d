@@ -87,7 +87,7 @@ export class TouchControls {
     });
     press($("tb-cam"), () => { this.player.third = !this.player.third; });
     press($("tb-pause"), () => this.game.togglePause(true));
-    // steering strip: slide the finger left and right, any position along the strip is the steering angle (centre = straight)
+    // steering strip: slide the finger left and right, any position along the strip is the steering angle (center = straight)
     const steer = $("td-steer"), sknob = $("td-knob"); let steerId = -1;
     const setSteer = (e: PointerEvent) => {
       const r = steer.getBoundingClientRect(), half = r.width / 2 - 34;

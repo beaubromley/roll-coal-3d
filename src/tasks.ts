@@ -122,7 +122,7 @@ export function defineMissions(g: Game) {
     start: () => { g.flags.inspOn = true; g.flags.inspTags = [false, false, false, false, false]; g.flags.inspDone = false; g.radio("earl", "Safety wants a derrick inspection. Nobody's climbing that mast on my watch. The drone's at the pad by the gate. Fly it up and photograph every defect. They'll be marked in red.", 12000); },
     steps: [
       { text: "Take the drone from its dock by the gate", at: () => { const d = g.veh.list.find((q) => q.kind === "drone"); return d ? v3(d.x, 1.4, d.z) : v3(-20, 1.4, 36); }, watch: () => !!g.veh.active && g.veh.active.kind === "drone" },
-      { text: "Fly up the mast and photograph all five defects (get within a few metres of each red marker)", at: () => { const R = g.rig.inspect, tg: boolean[] = g.flags.inspTags ?? []; const i = R.pts.findIndex((_, k) => !tg[k]); return i >= 0 ? R.pts[i] : R.pts[0]; }, watch: () => !!g.flags.inspDone },
+      { text: "Fly up the mast and photograph all five defects (get within a few meters of each red marker)", at: () => { const R = g.rig.inspect, tg: boolean[] = g.flags.inspTags ?? []; const i = R.pts.findIndex((_, k) => !tg[k]); return i >= 0 ? R.pts[i] : R.pts[0]; }, watch: () => !!g.flags.inspDone },
       { text: "Bring the drone home (press E)", watch: () => !g.veh.active || g.veh.active.kind !== "drone" },
     ], end: () => { g.flags.inspOn = false; g.rig.inspect.marks.forEach((m) => m.setEnabled(false)); g.radio("earl", "Five defects, all documented. Maintenance will fix three of them. We'll see about the bird.", 8000); } });
 
@@ -132,7 +132,7 @@ export function defineMissions(g: Game) {
     steps: [
       { text: "Meet Hank at the hunters' camp in the south forest", at: () => v3(FOREST_CAMP.x, 1, FOREST_CAMP.z), label: "Hunters' camp", r: 7, act: (done) => { g.items.give("shotgun"); g.radio("hank" as any, "There she is. Pump action. Don't point it at me, the cows or the taco truck.", 7000); done(); } },
       { text: "Bag three animals in the forest: press 2 to ready the shotgun, click to fire (anything counts)", at: () => v3(FOREST_CAMP.x, 1, FOREST_CAMP.z - 60), watch: () => (g.flags.huntBag ?? 0) >= 3 },
-      { text: "Bring Hank his share (the camp)", at: () => v3(FOREST_CAMP.x, 1, FOREST_CAMP.z), label: "Report to Hank", r: 7, act: (done) => { g.radio("hank" as any, "Three. Not bad. And that stray over by the fence? That was the Henderson's cow. Whoops. Put it on the rig's tab. You keep the shotgun.", 10000); g.sim.addCost(1800); g.ui.toast("COW DAMAGE", "$1,800 to a neighbour. Hank sends his regards."); done(); } },
+      { text: "Bring Hank his share (the camp)", at: () => v3(FOREST_CAMP.x, 1, FOREST_CAMP.z), label: "Report to Hank", r: 7, act: (done) => { g.radio("hank" as any, "Three. Not bad. And that stray over by the fence? That was the Henderson's cow. Whoops. Put it on the rig's tab. You keep the shotgun.", 10000); g.sim.addCost(1800); g.ui.toast("COW DAMAGE", "$1,800 to a neighbor. Hank sends his regards."); done(); } },
     ] });
 
   // ================================================================ side: windmill shutdown (four turbines, each a lockout / tagout)

@@ -50,7 +50,7 @@ export class Graphics {
       p.sharpenEnabled = true; p.sharpen.edgeAmount = 0.22; p.sharpen.colorAmount = 1;
       p.imageProcessingEnabled = true;
       const ip = p.imageProcessing;
-      // No filmic tone map: it desaturates the palette. Contrast + a saturation lift keeps the paint colours punchy.
+      // No filmic tone map: it desaturates the palette. Contrast + a saturation lift keeps the paint colors punchy.
       ip.toneMappingEnabled = false; ip.exposure = 1.0; ip.contrast = 1.18;
       ip.colorCurvesEnabled = true; const cc = new ColorCurves(); cc.globalSaturation = 22; cc.globalExposure = 4; ip.colorCurves = cc;
       ip.vignetteEnabled = true; ip.vignetteWeight = 1.3; ip.vignetteStretch = 0.2; ip.vignetteColor = new Color4(0, 0, 0, 0); ip.vignetteBlendMode = ImageProcessingConfiguration.VIGNETTEMODE_MULTIPLY;

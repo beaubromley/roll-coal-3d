@@ -39,7 +39,7 @@ export function drawRecorder(c: CanvasRenderingContext2D, w: number, h: number) 
     const y = top + i * (rh + gap), a = H[r.key] as number[];
     c.fillStyle = "#0b1118"; c.fillRect(x0, y, x1 - x0, rh); c.strokeStyle = "#1c2a38"; c.strokeRect(x0 + 0.5, y + 0.5, x1 - x0 - 1, rh - 1);
     for (let k = 1; k < 6; k++) { const gx = x0 + ((x1 - x0) * k) / 6; c.beginPath(); c.moveTo(gx, y); c.lineTo(gx, y + rh); c.stroke(); }
-    // rock strength: coloured formation bands behind the line
+    // rock strength: colored formation bands behind the line
     if (r.key === "hard") { const bw = (x1 - x0) / N; H.col.forEach((col, k) => { c.fillStyle = col + "33"; c.fillRect(x0 + k * bw, y, bw + 1, rh); }); }
     for (const [lv, lc] of r.lines ?? []) { const ly = y + rh - Math.min(1, lv / r.max) * rh; c.strokeStyle = lc; c.setLineDash([4, 3]); c.beginPath(); c.moveTo(x0, ly); c.lineTo(x1, ly); c.stroke(); c.setLineDash([]); }
     c.strokeStyle = r.col; c.lineWidth = sm ? 1.2 : 1.6; c.beginPath();

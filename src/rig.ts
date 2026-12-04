@@ -141,7 +141,7 @@ export function buildRig(scene: Scene, opts: { bump?: boolean; kit?: Kit | null 
       }
     }
   };
-  // metal stays smooth: plain painted colour, no panel/brush texture or bump, just a soft sheen
+  // metal stays smooth: plain painted color, no panel/brush texture or bump, just a soft sheen
   for (const k of ["steel", "dsteel", "orange", "white", "blue", "navy", "red", "yellow", "bopred", "bopblue", "accgreen", "poly", "cabinwall", "flaregray", "tan", "trailer2", "black", "rust", "pipe", "pipeband"]) {
     const m = b.getMat(k); m.diffuseTexture = null; m.bumpTexture = null; m.specularColor = new Color3(0.2, 0.2, 0.2); m.specularPower = 48;
   }
@@ -387,9 +387,9 @@ export function buildRig(scene: Scene, opts: { bump?: boolean; kit?: Kit | null 
   b.slab("dsteel", -2.9, F, 2.6, -0.7, F + 0.1, 5.8); b.slab("dsteel", 0.7, F, 2.6, 2.9, F + 0.1, 5.8);
   // (racked stands are solid one by one, only where a stand is actually standing: see setStands below)
   const FB = F + 25;
-  // ---- monkey board, centred on the well (x = 0, the top drive's line): a central walkway with fingers either side, a stabbing board
+  // ---- monkey board, centerd on the well (x = 0, the top drive's line): a central walkway with fingers either side, a stabbing board
   //      on the mast face right at the top drive, rails all round, and a ladder through the stabbing board ----
-  b.slab("steel", -0.5, FB, 1.8, 0.5, FB + 0.12, 6.0);                                                       // centre walkway
+  b.slab("steel", -0.5, FB, 1.8, 0.5, FB + 0.12, 6.0);                                                       // center walkway
   b.blocker(-0.5, FB - 0.15, 1.8, 0.5, FB + 0.12, 6.0);
   for (const [fx0, fx1] of [[-3.0, -0.5], [0.5, 3.0]] as [number, number][]) {
     b.slab("steel", fx0, FB, 1.8, fx1, FB + 0.08, 5.8);                                                      // finger deck
@@ -532,7 +532,7 @@ export function buildRig(scene: Scene, opts: { bump?: boolean; kit?: Kit | null 
   b.beam("dsteel", v(1.0, F + 0.6, -2.4), v(0.82, MH + 1.6, -0.7), 0.05);                  // dead line
 
   // ---- dynamic: top drive, block, cables, string, hose ----
-  const td = node("topdrive", scene, 0, F + 20, 0); td.parent = rigRoot;   // centred on the well: the quill sits right over the string
+  const td = node("topdrive", scene, 0, F + 20, 0); td.parent = rigRoot;   // centerd on the well: the quill sits right over the string
   const tdSpin = node("tdspin", scene, 0, -0.75, 0); tdSpin.parent = td;       // everything below the gearbox that turns with the string
   {
     const put = (m: Mesh, mat: string, x: number, y: number, z: number, parent: TransformNode = td) => { m.material = b.getMat(mat); m.parent = parent; m.position.set(x, y, z); return m; };
@@ -550,9 +550,9 @@ export function buildRig(scene: Scene, opts: { bump?: boolean; kit?: Kit | null 
     // gooseneck and washpipe
     cy(0.3, 0.7, "steel", 0, 1.35, 0.1, 10);
     cy(0.22, 0.5, "steel", 0, 1.55, -0.18, 8).rotation.x = 0.9;
-    // bails (links) up to the travelling block
+    // bails (links) up to the traveling block
     for (const sx of [-1, 1]) bx(0.09, 1.9, 0.12, "steel", sx * 0.55, 2.2, 0.15);
-    // travelling block: sheave housing, sheaves, hook
+    // traveling block: sheave housing, sheaves, hook
     for (const sx of [-1, 1]) bx(0.1, 0.9, 0.95, "yellow", sx * 0.76, 3.4, 0);                // side plates
     bx(1.5, 0.08, 0.5, "yellow", 0, 3.84, 0); bx(1.5, 0.08, 0.5, "yellow", 0, 2.98, 0);       // top and bottom bars
     for (const sx of [-0.6, -0.2, 0.2, 0.6]) cy(0.8, 0.18, "dsteel", sx, 3.4, 0, 18).rotation.z = Math.PI / 2;   // sheaves
@@ -748,7 +748,7 @@ export function buildRig(scene: Scene, opts: { bump?: boolean; kit?: Kit | null 
   const catwalk = { phase: "idle" as "idle" | "kicking" | "loaded" | "pushing", lowered: true, tilt: 1, kick: 0, side: 1, roll: 0, jz: 29.5, push: 0, delivered: 0, event: "" };
   const RAMP_ANG = Math.atan2(F, 12);
   const catUpdate = (dt: number) => {
-    // trough tilt: 0 level, 1 lowered onto the ramp (the far end drops about half a metre)
+    // trough tilt: 0 level, 1 lowered onto the ramp (the far end drops about half a meter)
     const tgt = catwalk.lowered ? 1 : 0; catwalk.tilt += Math.sign(tgt - catwalk.tilt) * Math.min(Math.abs(tgt - catwalk.tilt), dt * 0.45);
     front.rotation.x = -catwalk.tilt * 0.082;
     const dropY = Math.sin(catwalk.tilt * 0.082) * 3;
@@ -997,7 +997,7 @@ export function buildRig(scene: Scene, opts: { bump?: boolean; kit?: Kit | null 
 
   // ================= POWER: 4 gensets + VFD house + fuel (east of the rig, in the gap between the pumps and the accumulator) =================
   for (let i = 0; i < 4; i++) {
-    const tx = 15 + i * 7;                                       // genset centre x on the pad
+    const tx = 15 + i * 7;                                       // genset center x on the pad
     b.at(tx + 29.75, -2.5, () => {
       const z = 0;
       if (kit) { kit.place("genset", -29.75 + tx + 29.75, 0, z - 2.5); b.blocker(-33, 0, z - 3.0, -26.5, 3.1, z + 3.0); }
@@ -1139,7 +1139,7 @@ export function buildRig(scene: Scene, opts: { bump?: boolean; kit?: Kit | null 
   b.label("COMPANY MAN", 29.85, 3.9, 14, 3.4, 0.6, -Math.PI / 2, "#233a52", "#ffd24a", 56);
   // a pallet of PDC bits beside the porch, and three more showing off on the deck
   b.slab("wood", 24.0, 0, 16.6, 26.2, 0.14, 19.4, true);
-  // six bits, six personalities: 0 the bull vendor's, 1 the duck hunting one, 2 shaped cutters, 3 a hybrid (cones and PDC), 4 the favourite, 5 balled up
+  // six bits, six personalities: 0 the bull vendor's, 1 the duck hunting one, 2 shaped cutters, 3 a hybrid (cones and PDC), 4 the favorite, 5 balled up
   for (const [k, hex] of [["bit_red", "#c4231c"], ["bit_camo", "#5d6b34"], ["bit_tan", "#a8915a"], ["bit_blue", "#1d5fd0"], ["bit_purple", "#5b2f8a"], ["bit_gold", "#e0b020"], ["bit_clay", "#7a4e34"], ["bit_cut", "#14161a"], ["bit_chrome", "#dfe6ee"], ["bit_green", "#1f7a46"], ["bit_orange", "#ff8a1a"]]) b.defMat(k, hex);
   /** a tapered rod between two points of the camp, for the parts that lean (horns, cones, a duck's neck) */
   const lean = (mat: string, from: [number, number, number], to: [number, number, number], d0: number, d1: number) => {
@@ -1278,7 +1278,7 @@ export function buildRig(scene: Scene, opts: { bump?: boolean; kit?: Kit | null 
     b.cyl("dsteel", 46, 1.7, 42, 0.12, 3.4, { tess: 6 });
     b.label("MUSTER\nPOINT A", 46, 3.5, 42, 2.4, 1.2, 0, "#1d7a3a", "#ffffff", 70);
     b.defMat("musterg", "#1fb34a");
-    b.slab("musterg", 43, 0, 40, 49, 0.1, 44, true);                                   // a real raised pad you step up onto, in a colour that does not blend with the dirt
+    b.slab("musterg", 43, 0, 40, 49, 0.1, 44, true);                                   // a real raised pad you step up onto, in a color that does not blend with the dirt
     for (const [x0, z0, x1, z1] of [[43, 40, 49, 40.2], [43, 43.8, 49, 44], [43, 40, 43.2, 44], [48.8, 40, 49, 44]] as number[][]) b.slab("yellow", x0, 0.1, z0, x1, 0.115, z1);   // painted border
   });
   spots.muster = v(30, 1.2, 40.6);
@@ -1522,17 +1522,17 @@ export function buildRig(scene: Scene, opts: { bump?: boolean; kit?: Kit | null 
 
   // ================= WINDMILL (off location, west of the pad) =================
   const WX = -300, WZ = 80, WH = 34;
-  b.defMat("wmwhite", "#eef0f2", { spec: 0.25 }); b.defMat("wmgrey", "#b8bdc3");
+  b.defMat("wmwhite", "#eef0f2", { spec: 0.25 }); b.defMat("wmgray", "#b8bdc3");
   {
     for (let i = 0; i < 14; i++) {                                           // tapered tower, built from stacked cones' worth of tubes
       const r0 = 1.5 - i * 0.07, r1 = 1.5 - (i + 1) * 0.07, y0 = i * (WH / 14), y1 = (i + 1) * (WH / 14);
       b.cyl("wmwhite", WX, (y0 + y1) / 2, WZ, r0 * 2, y1 - y0 + 0.02, { tess: 12, dia2: r1 * 2 });
     }
-    b.cyl("wmgrey", WX, 0.4, WZ, 3.6, 0.8, { tess: 14 });                       // foundation
-    b.slab("wmgrey", WX - 0.7, 0.8, WZ - 0.05, WX + 0.7, 2.6, WZ + 0.05);        // door
+    b.cyl("wmgray", WX, 0.4, WZ, 3.6, 0.8, { tess: 14 });                       // foundation
+    b.slab("wmgray", WX - 0.7, 0.8, WZ - 0.05, WX + 0.7, 2.6, WZ + 0.05);        // door
     b.blocker(WX - 1.7, 0, WZ - 1.7, WX + 1.7, 3, WZ + 1.7);
     b.slab("wmwhite", WX - 1.0, WH - 0.2, WZ - 2.4, WX + 1.0, WH + 1.5, WZ + 1.6);   // nacelle
-    b.slab("wmgrey", WX - 0.4, WH + 1.5, WZ - 1.8, WX + 0.4, WH + 1.9, WZ + 0.2);    // anemometer mount
+    b.slab("wmgray", WX - 0.4, WH + 1.5, WZ - 1.8, WX + 0.4, WH + 1.9, WZ + 0.2);    // anemometer mount
     b.cyl("black", WX, WH + 2.3, WZ - 1.5, 0.08, 0.9, { tess: 6 });
     b.box("red", WX, WH + 2.9, WZ - 1.5, 0.35, 0.08, 0.08);
   }
@@ -1593,7 +1593,7 @@ export function buildRig(scene: Scene, opts: { bump?: boolean; kit?: Kit | null 
   ];
 
   let tdY = F + 24;
-  // the top drive and the travelling block are solid: boxes (world axes: the rig is turned, local x -> world z, local z -> world -x) that ride up and down with them
+  // the top drive and the traveling block are solid: boxes (world axes: the rig is turned, local x -> world z, local z -> world -x) that ride up and down with them
   const tdBox: AABB = { x0: -0.7, x1: 0.75, z0: -0.75, z1: 0.75, y0: 0, y1: 0 };
   const blockBox: AABB = { x0: -0.18, x1: 0.78, z0: -0.8, z1: 0.8, y0: 0, y1: 0 };
   b.colliders.push(tdBox, blockBox);

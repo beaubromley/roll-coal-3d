@@ -19,7 +19,7 @@ export class Builder {
   private groups = new Map<string, Mesh[]>();
   private tiles = new Map<string, number>();
   /** world-space texture tile size (m) for a material: merged geometry gets box-projected UVs so texel density is uniform */
-  setTile(key: string, metres: number) { this.tiles.set(key, metres); }
+  setTile(key: string, meters: number) { this.tiles.set(key, meters); }
   private mats = new Map<string, StandardMaterial>();
 
   /** world offset applied to everything built inside at() */
@@ -208,7 +208,7 @@ export class Builder {
     x0: number; z0: number; x1: number; z1: number; y0: number; h: number;
     wall: string; roof: string; floor: string; glass?: string;
     door: { side: "+x" | "-x" | "+z" | "-z"; c: number; w: number };
-    /** glazed openings in a wall: centre c along the wall, width w, from height y0 to y1 above the floor */
+    /** glazed openings in a wall: center c along the wall, width w, from height y0 to y1 above the floor */
     windows?: { side: "+x" | "-x" | "+z" | "-z"; c: number; w: number; y0: number; y1: number }[];
   }) {
     const { x0, z0, x1, z1, y0, h, wall, roof, floor, door } = opts;

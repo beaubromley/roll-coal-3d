@@ -1,4 +1,4 @@
-/** Pixel-art mission cards: a 192x108 scene drawn for each job, shown (scaled up, nearest-neighbour) when a job is handed out. */
+/** Pixel-art mission cards: a 192x108 scene drawn for each job, shown (scaled up, nearest-neighbor) when a job is handed out. */
 const W = 192, H = 108;
 type C = CanvasRenderingContext2D;
 const R = (c: C, col: string, x: number, y: number, w: number, h: number) => { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };

@@ -197,7 +197,7 @@ export class UI {
   }
 
   drawMap(px: number, pz: number, yaw: number, targets: MapTarget[], ast: { road: [number, number][]; half: number; ramp: number; gap0: number; gap1: number; ox: number; site: [number, number] } | null = null) {
-    const c = this.mctx, S = 300, scale = 1.57; // px per metre
+    const c = this.mctx, S = 300, scale = 1.57; // px per meter
     c.save(); c.clearRect(0, 0, S, S);
     c.fillStyle = ast ? "#4a4540" : "#cdb98f"; c.fillRect(0, 0, S, S);
     c.translate(S / 2, S / 2); c.rotate(-yaw); // heading-up

@@ -1,4 +1,4 @@
-/** Little drawings of each hat for the Hard Hats tab, in the same colours as the hats you actually wear. */
+/** Little drawings of each hat for the Hard Hats tab, in the same colors as the hats you actually wear. */
 import type { HatKind } from "./npcs";
 
 const S = 'stroke="#0b0e12" stroke-width="1.6" stroke-linejoin="round"';

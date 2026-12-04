@@ -13,7 +13,7 @@ interface It { pos: () => Vector3; label: () => string; r: number; act: () => vo
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const pick = <T,>(l: T[]) => l[Math.floor(Math.random() * l.length)];
 
-// ---- layout (world metres; the lease is x -60..60, z -66..62, the lease road runs +z from the gate) ----
+// ---- layout (world meters; the lease is x -60..60, z -66..62, the lease road runs +z from the gate) ----
 const HILLS: [number, number, number, number][] = [
   [150, -30, 10, 20], [198, -72, 14, 22], [160, -118, 9, 17], [235, -18, 11, 18], [118, -70, 8, 15],                                                   // the Breaks, steeper than before
   [150, 45, 11, 19], [215, 70, 15, 21], [120, 108, 10, 17], [182, 142, 13, 19], [236, 172, 12, 18], [135, 205, 14, 20], [206, 238, 16, 21], [150, 278, 12, 18], [232, 292, 13, 19], [112, 322, 10, 17],   // and on north through the pasture
@@ -95,7 +95,7 @@ export class Outskirts {
     for (const [x, z] of [[-290, 330], [-130, -210], [310, -340]] as [number, number][]) {
       b.cyl("wtwhite", x, 17, z, 2.2, 34, { tess: 14, dia2: 1.1 }); b.box("wtwhite", x, 35.2, z, 4.2, 2.2, 2.4); b.cyl("rust", x, 34.2, z + 1.4, 1.3, 0.6, { axis: "z", tess: 10 });
       b.blocker(x - 1.2, 0, z - 1.2, x + 1.2, 8, z + 1.2);
-      // the turbine's control box: a grey cabinet on a pad with a hazard sign, a lit panel, a disconnect handle and a beacon on top
+      // the turbine's control box: a gray cabinet on a pad with a hazard sign, a lit panel, a disconnect handle and a beacon on top
       b.defMat("ctrlbox", "#6f767e", { spec: 0.2 }); b.defMat("ctrlyel", "#ffc400", { emissive: "#ffc400" }); b.defMat("ctrlred", "#ff2a1a", { emissive: "#ff2a1a" });
       b.slab("dsteel", x - 1.1, 0, z + 1.5, x + 1.1, 0.12, z + 3.1);
       b.slab("ctrlbox", x - 0.8, 0.12, z + 1.75, x + 0.8, 1.95, z + 2.55, true); b.slab("dsteel", x - 0.86, 1.95, z + 1.7, x + 0.86, 2.05, z + 2.6);
@@ -151,7 +151,7 @@ export class Outskirts {
     const bf = new TransformNode("bigfoot", this.scene);
     const mat = (hex: string) => { const m = new StandardMaterial("bigfootm" + hex, this.scene); m.diffuseColor = Color3.FromHexString(hex); m.specularColor = Color3.Black(); m.emissiveColor = Color3.FromHexString(hex).scale(0.08); return m; };
     const FUR = "#5a3a22", DK = "#3c2615", SKIN = "#b98a62", WHITE = "#f4f1e6", BLACK = "#14100c";
-    const parts = new Map<string, Mesh[]>();   // by colour, so each colour merges into one mesh
+    const parts = new Map<string, Mesh[]>();   // by color, so each color merges into one mesh
     const add = (m: Mesh, hex: string, x: number, y: number, z: number) => { m.position.set(x, y, z); (parts.get(hex) ?? parts.set(hex, []).get(hex)!).push(m); return m; };
     const ball = (hex: string, d: number, x: number, y: number, z: number, sx = 1, sy = 1, sz = 1) => { const m = add(MeshBuilder.CreateSphere("bfs", { diameter: d, segments: 14 }, this.scene), hex, x, y, z); m.scaling.set(sx, sy, sz); return m; };
     const box = (hex: string, w: number, h: number, d: number, x: number, y: number, z: number) => add(MeshBuilder.CreateBox("bfb", { width: w, height: h, depth: d }, this.scene), hex, x, y, z);
@@ -265,7 +265,7 @@ export class Outskirts {
     this.cellar();
     // the open ground is one diggable height field now (the old flat plane sinks out of the way underneath; the pad keeps its own mesh)
     { const og = sc.getMeshByName("ground"); if (og) og.setEnabled(false);
-      // a safety floor half a metre under the open ground: whatever the height field misses (its far edge, a gap in a tile) shows sand, never the void. It has holes where the ground really is lower: the pond basin and the cellar.
+      // a safety floor half a meter under the open ground: whatever the height field misses (its far edge, a gap in a tile) shows sand, never the void. It has holes where the ground really is lower: the pond basin and the cellar.
       { const mat = sc.getMaterialByName("ground"), xs = [-3000, -245, -105, -4, 4, 3000], zs = [-3000, -4, 4, 110, 220, 3000];
         for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < zs.length - 1; j++) {
           const x0 = xs[i], x1 = xs[i + 1], z0 = zs[j], z1 = zs[j + 1];
@@ -404,7 +404,7 @@ export class Outskirts {
   canFish(): boolean { return !!this.g.flags.hankFriend && (this.nearShore() || this.boat.aboard); }
   catchShowing(): boolean { return this.catchT > 0; }
   isFishing(): boolean { return this.fish.st !== "idle"; }
-  /** a shot at the cattle: true if one went down (the neighbour will want paying) */
+  /** a shot at the cattle: true if one went down (the neighbor will want paying) */
   shootCow(o: Vector3, d: Vector3): boolean {
     let best = -1, bt = 90;
     this.cows.forEach((c, i) => { if (c.down > 0) return; const ctr = new Vector3(c.x, this.terrain(c.x, c.z) + 1.0, c.z), v = ctr.subtract(o), t = Vector3.Dot(v, d); if (t < 1 || t > bt) return; if (Math.sqrt(Math.max(0, v.lengthSquared() - t * t)) < 1.15 + 0.03 * t) { best = i; bt = t; } });
@@ -446,7 +446,7 @@ export class Outskirts {
       if (dd < 80 && S.shotT <= 0) {
         S.shotT = rnd(1.5, 2.3);
         const muz = h.root.position.add(new Vector3(0, 1.35, 0)).add(new Vector3(Math.sin(h.root.rotation.y) * 0.9, 0, Math.cos(h.root.rotation.y) * 0.9));
-        // his aim is bad: it goes wide of you by several metres, every time
+        // his aim is bad: it goes wide of you by several meters, every time
         const a = rnd(0, 6.283), off = rnd(3.2, 8.5), ix = px + Math.cos(a) * off, iz = pz + Math.sin(a) * off, iy = this.terrain(ix, iz);
         this.shotFx(muz, new Vector3(ix, iy + rnd(0, 1.0), iz), new Vector3(ix, iy + 0.3, iz)); g.sfx.gun();
         if (off < 4.8 && S.flinchT <= 0) { S.flinchT = 4; g.gain(0, -1); g.ui.toast("BANG!", "That one was close. Hank's aim is terrible. Hank is still trying to kill you."); }
@@ -496,7 +496,7 @@ export class Outskirts {
   // ---------------------------------------------------------------------------------------------- the pond
 
   // ---------------------------------------------------------------------------------------------- roll coal
-  /** the four generators' exhaust stacks idle with a thin grey wisp, and every so often one of them rolls coal: a thick black plume rolls out and drifts off downwind */
+  /** the four generators' exhaust stacks idle with a thin gray wisp, and every so often one of them rolls coal: a thick black plume rolls out and drifts off downwind */
   private generatorSmoke() {
     const sc = this.scene;
     const tex = new DynamicTexture("smokeT", { width: 64, height: 64 }, sc, false);
@@ -739,7 +739,7 @@ export class Outskirts {
   // ---------------------------------------------------------------------------------------------- the competitor
   private rival(b: Builder) {
     const { x, z } = RIVAL, sc = this.scene;
-    for (const [k, c, o] of [["futwhite", "#eef3f8"], ["futdark", "#161c28"], ["futgrey", "#8a96a6"], ["futglow", "#2ee6ff", { emissive: "#2ee6ff" }], ["futmag", "#ff3ad6", { emissive: "#ff3ad6" }], ["futglass", "#7fe9ff", { alpha: 0.3, emissive: "#1b8aa0" }]] as [string, string, { emissive?: string; alpha?: number }][]) b.defMat(k, c, o);
+    for (const [k, c, o] of [["futwhite", "#eef3f8"], ["futdark", "#161c28"], ["futgray", "#8a96a6"], ["futglow", "#2ee6ff", { emissive: "#2ee6ff" }], ["futmag", "#ff3ad6", { emissive: "#ff3ad6" }], ["futglass", "#7fe9ff", { alpha: 0.3, emissive: "#1b8aa0" }]] as [string, string, { emissive?: string; alpha?: number }][]) b.defMat(k, c, o);
     // a big dark pad with a glowing grid
     b.slab("futdark", x - 40, 0, z - 40, x + 40, 0.12, z + 40);
     for (let i = -40; i <= 40; i += 8) { b.slab("futglow", x + i - 0.04, 0.12, z - 40, x + i + 0.04, 0.15, z + 40); b.slab("futglow", x - 40, 0.12, z + i - 0.04, x + 40, 0.15, z + i + 0.04); }
@@ -772,7 +772,7 @@ export class Outskirts {
     // the tower: a tapering white hex shaft ringed with light, four slim pylons, an AI core on the crown
     b.cyl("futwhite", x, 28.5, z, 7.0, 40, { tess: 8, dia2: 2.6 });
     for (let y = 12; y < 48; y += 5) { const d = 7.0 - ((y - 8.5) / 40) * 4.4; b.cyl("futglow", x, y, z, d + 0.18, 0.22, { tess: 8 }); }
-    for (const [px, pz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) b.beam("futgrey", new Vector3(x + px * 8.2, 8.3, z + pz * 8.2), new Vector3(x + px * 1.3, 47, z + pz * 1.3), 0.4, 6);
+    for (const [px, pz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) b.beam("futgray", new Vector3(x + px * 8.2, 8.3, z + pz * 8.2), new Vector3(x + px * 1.3, 47, z + pz * 1.3), 0.4, 6);
     b.cyl("futdark", x, 48.6, z, 3.4, 1.6, { tess: 12 }); b.sphere("futglow", x, 51.5, z, 4.2, 18); b.beam("futglow", new Vector3(x, 53.3, z), new Vector3(x, 62, z), 0.12);
     b.label("AGI DRILLING\nA.G.I. · LASER-GUIDED · PRIVATE", x + 9.52, 12.5, z, 9.0, 2.4, Math.PI / 2, "#0b1220", "#2ee6ff", 44);
     // the AI core: a white dome with a glowing eye, off to the side

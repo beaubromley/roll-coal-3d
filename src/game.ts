@@ -456,15 +456,15 @@ export class Game {
     const bha = (key: string, label: string, title: string, lines: string[]) => { let n = 0; add(() => S[key], label, 2.8, () => { this.sfx.click(); this.ui.toast(title, lines[n++ % lines.length]); }, () => !!S[key]); };
     const motorLines = ["A 6¾-inch positive-displacement mud motor. The bent housing is set at 1.5 degrees, and the guy who set it said 'close enough.'", "The motor steers the well, and it also teaches you what 'stall' means."];
     bha("bhaMotor", "Mud motor · bent housing", "MUD MOTOR", motorLines); bha("bhaMotor2", "Mud motor · bent housing", "MUD MOTOR", motorLines);
-    const agLines = ["A drilling agitator: it shakes the string so you can slide farther. Everybody is sure it helps. Nobody can prove it.", "It rattles. That's the whole product."];
+    const agLines = ["Agitator. That was my nickname growing up.", "A drilling agitator: it shakes the string so you can slide farther. Everybody is sure it helps. Nobody can prove it.", "It rattles. That's the whole product."];
     bha("bhaAgit1", "Agitator", "AGITATOR", agLines); bha("bhaAgit2", "Agitator", "AGITATOR", agLines);
     // the pallet of PDC bits by the company man trailer: each one has a story
     const BITS: [string, string[]][] = [
-      ["PDC BIT · THE BULL", ["The vendor calls it 'running with the bull.' So far the bull has mostly been in the sales pitch.", "There's a bull on the sticker, the hat, the koozie and the vendor's truck. There is no bull on the footage report.", "The vendor says once you run with the bull you never go back. Mostly because you've tripped twice and can't afford to."]],
+      ["PDC BIT · THE BULL", ["The vendor calls it 'running with the bull.' So far the bull has mostly been in the sales pitch.", "There's a bull on the sticker, the hat, the koozie and the vendor's truck. There is no bull on the footage report.", "Once you run with the bull, you don't go back. Maybe you got run off."]],
       ["PDC BIT · DUCK SEASON", ["A vendor took our drilling engineer duck hunting. So now we have to run this.", "Three days in a blind, two mallards and one 'trial program.' Guess which one is ours.", "The engineer says the selection was purely technical. The engineer is still wearing waders."]],
       ["PDC BIT · SHAPED CUTTERS", ["Shaped cutters: ridged, pointed and cone-topped, so they plow and crack the rock instead of just scraping it. The brochure says 'aggressive' eleven times.", "Every cutter has its own shape and its own trademark. One of them is basically a very expensive axe.", "It's a flat cutter that went to design school. You pay by the point."]],
-      ["HYBRID BIT · CONES AND PDC", ["Blades to shear it and roller cones to crush it. For when you can't decide, and neither can the budget.", "Half PDC, half tricone, all invoice.", "It has diamonds AND moving parts, so now there are two ways for it to come out of the hole wrong."]],
-      ["PDC BIT · THE FAVOURITE", ["This is the bit that drilled the last section in one run. Cornbread has not stopped talking about it.", "Do not touch the favourite. Cornbread is watching."]],
+      ["HYBRID BIT · CONES AND PDC", ["Blades to shear it and roller cones to crush it. For when you can't decide, and neither can the budget.", "50% PDC, 50% roller cone, 150% invoice.", "A hybrid, so you can lose cones AND break blades.", "It has diamonds AND moving parts, so now there are two ways for it to come out of the hole wrong."]],
+      ["PDC BIT · THE FAVORITE", ["This is the bit that drilled the last section in one run. Cornbread has not stopped talking about it.", "Do not touch the favorite. Cornbread is watching."]],
       ["PDC BIT · BALLED UP", ["Still packed with gumbo from the last well. Nobody wants to be the one to pressure wash it.", "It stopped drilling because it turned into a ball of clay. It remains proud of itself."]],
     ];
     BITS.forEach(([title, lines], i) => bha("pdc" + i, title.replace("PDC BIT", "Look at the PDC bit").replace("HYBRID BIT", "Look at the hybrid bit"), title, lines));
@@ -483,8 +483,8 @@ export class Game {
     quip(yard(17.9, 1.2, -31), "Listen to the centrifuge", "CENTRIFUGE", ["It spins at 3,000 RPM and separates solids from your budget.", "It sounds like it's eating a bag of wrenches. The solids control hand says that's the good noise.", "Rented by the day. Runs by the hour. Some hours."]);
     quip(yard(-9.6, 1.2, -28.9), "Look in the cuttings pit", "CUTTINGS PIT", ["Eight thousand feet of Texas, brought to the surface and given nowhere to go.", "The mud logger calls this 'data.' The disposal company calls it 'invoice.'", "Somebody's hard hat is in there. Nobody is going in after it."]);
     quip(() => S.gasbuster, "Look at the poor boy", "MUD-GAS SEPARATOR", ["They call it the poor boy degasser. After the day rate, everybody on location qualifies.", "It sits there doing nothing until the one day it is the only thing you care about."]);
-    quip(yard(-20.8, 1.2, -58), "Look up at the flare", "FLARE STACK", ["Burning off gas, and any chance of a quiet word with the neighbours.", "Hank says you can see it from his bedroom. Hank has mentioned this several times."]);
-    quip(yard(20.5, 1.4, -58.4), "Count the mud products", "MUD PRODUCTS", ["Forty pallets of sacks. The mud engineer says it's the minimum. The mud engineer is paid by the sack.", "One pallet is labelled LCM. One is labelled MISC. MISC is the expensive one.", "Left out in the rain since the last well. Now it's one very large sack."], 3.5);
+    quip(yard(-20.8, 1.2, -58), "Look up at the flare", "FLARE STACK", ["Burning off gas, and any chance of a quiet word with the neighbors.", "Hank says you can see it from his bedroom. Hank has mentioned this several times."]);
+    quip(yard(20.5, 1.4, -58.4), "Count the mud products", "MUD PRODUCTS", ["Forty pallets of sacks. The mud engineer says it's the minimum. The mud engineer is paid by the sack.", "One pallet is labeled LCM. One is labeled MISC. MISC is the expensive one.", "Left out in the rain since the last well. Now it's one very large sack."], 3.5);
     quip(yard(52, 1.6, -4), "Read the VFD house door", "VFD / SCR HOUSE", ["DANGER: HIGH VOLTAGE. Under it, in marker: ALSO THE ELECTRICIAN'S NAP SPOT.", "The only room on location with good air conditioning. Strictly for the equipment. Officially."]);
     quip(() => S.drawworks, "Look at the drawworks", "DRAWWORKS", ["The drawworks lifts half a million pounds. Cornbread lifts his coffee. Both are very serious about it.", "The brake bands were 'just changed.' Nobody will say in which year."], 2.2);
     quip(() => S.doghouse, "Look around the doghouse", "DOGHOUSE", ["The driller's office: one bench, four hard hats and a smell with seniority.", "The tour sheet says everything is fine. The tour sheet was filled out before the tour.", "A sign says CLEAN UP AFTER YOURSELF. It is the dirtiest thing in here."], 2.2);
@@ -1156,7 +1156,7 @@ export class Game {
     starT.uScale = 2; starT.vScale = 1; starT.wrapU = 1; starT.wrapV = 1;   // repeat (dynamic textures clamp by default, which left the second half of the sky empty)
     this.sky = { sun, sunMat, moon, glow, stars, starMat };
   }
-  /** clouds: flat lumpy white puffs that drift across the sky on the wind, going grey and dark at dusk and night */
+  /** clouds: flat lumpy white puffs that drift across the sky on the wind, going gray and dark at dusk and night */
   private clouds: { root: TransformNode; speed: number }[] = []; private cloudMat: StandardMaterial | null = null; private cloudT = 0;
   private cloudStep(dt: number, night: number, dk: number) {
     if (!this.clouds.length) {
@@ -1359,7 +1359,7 @@ export class Game {
       const leg = MeshBuilder.CreateCylinder("al", { diameter: 0.35, height: 26, tessellation: 6 }, sc); leg.material = orange; leg.position.set(ox + x * 0.8, 13.2, oz + z * 0.8);
     }
     const pipe = MeshBuilder.CreateCylinder("apipe", { diameter: 0.3, height: 1, tessellation: 8 }, sc); pipe.material = steel; this.arm.pipe = pipe; pipe.position.set(ox, 10, oz); pipe.scaling.y = 20;
-    // a proper top drive on the mast: travelling block with sheaves, bails, a swivel and gooseneck with its hose, the drive motor and gearbox, and a spinning quill with a saver sub
+    // a proper top drive on the mast: traveling block with sheaves, bails, a swivel and gooseneck with its hose, the drive motor and gearbox, and a spinning quill with a saver sub
     {
       const dark = new StandardMaterial("astd", sc); dark.diffuseColor = Color3.FromHexString("#2a2f36");
       const yellow = new StandardMaterial("astdy", sc); yellow.diffuseColor = Color3.FromHexString("#e8b923");
@@ -1426,7 +1426,7 @@ export class Game {
     this.openCabin("all");
   }
   stormT = 30;
-  /** the derrick inspection: the red markers show while the job is on; fly the drone within a few metres of each to photograph it */
+  /** the derrick inspection: the red markers show while the job is on; fly the drone within a few meters of each to photograph it */
   private inspectStep() {
     const R = this.rig.inspect, on = !!this.flags.inspOn, tags: boolean[] = (this.flags.inspTags ??= [false, false, false, false, false]);
     R.marks.forEach((m, i) => { const show = on && !tags[i]; if (m.isEnabled() !== show) m.setEnabled(show); });
@@ -1927,7 +1927,7 @@ export class Game {
     // district banner
     const d = this.district();
     if (d !== this.lastDistrict) { this.lastDistrict = d; this.ui.setDistrict(d); }
-    {   // third-person-aim style reticle: a dot at screen centre that eases onto whatever you can use, and opens into a gold ring while it is locked on
+    {   // third-person-aim style reticle: a dot at screen center that eases onto whatever you can use, and opens into a gold ring while it is locked on
       const ch = $("crosshair"), live = this.started && !this.ui.panelOpen && !this.paused && (!this.veh.riding || this.veh.inChair());
       ch.style.display = live ? "block" : "none";
       if (live) {

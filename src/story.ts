@@ -1,4 +1,4 @@
-/** Illustrated story intro: procedurally drawn pixel-art slides (192x108, scaled up with nearest-neighbour). */
+/** Illustrated story intro: procedurally drawn pixel-art slides (192x108, scaled up with nearest-neighbor). */
 const W = 192, H = 108;
 
 type Ctx = CanvasRenderingContext2D;

@@ -13,7 +13,7 @@ const v3 = (x: number, y: number, z: number) => new Vector3(x, y, z);
 export class Finale {
   private g: any;
   private O = { x: 4000, z: 4000 };
-  // course, in metres along +z from the crash site
+  // course, in meters along +z from the crash site
   private readonly RAMP0 = 452; private readonly GAP0 = 480; private readonly GAP1 = 680; private readonly SITE_Z = 880;
   /** the road from the wreck: a snaking course through four hairpins (about four times the old straight run), then a long straight to the ramp */
   private readonly PATH: [number, number][] = [[0, 18], [0, 36], [50, 50], [90, 50], [115, 60], [125, 85], [115, 110], [90, 120], [0, 120], [-90, 120], [-115, 130], [-125, 155], [-115, 180], [-90, 190], [0, 190], [90, 190], [115, 200], [125, 225], [115, 250], [90, 260], [45, 262], [0, 278], [0, 305], [0, 452]];
@@ -198,7 +198,7 @@ export class Finale {
     }
   }
 
-  /** the Armadillo: a six-wheeled armoured drill truck with a derrick on the back and thruster rockets under the tail (forward is +z) */
+  /** the Armadillo: a six-wheeled armored drill truck with a derrick on the back and thruster rockets under the tail (forward is +z) */
   private buildArmadillo(mat: (hex: string, em?: string) => StandardMaterial) {
     const g = this.g, sc = g.scene, { x: ox, z: oz } = this.O;
     const root = new TransformNode("armadillo", sc); this.arm = root; this.derrick = [];
@@ -233,7 +233,7 @@ export class Finale {
       const fm = new StandardMaterial("armfm", sc); fm.disableLighting = true; fm.emissiveColor = new Color3(1, 0.65, 0.2); fm.alpha = 0.9; fm.backFaceCulling = false; fm.fogEnabled = false;
       f.material = fm; f.parent = root; f.rotation.x = Math.PI / 2; f.position.set(s * 1.0, 1.4, -4.8); f.scaling.set(1, 0.0001, 1); f.isPickable = false; this.thrustFlames.push(f);
     }
-    // grey dust puffs thrown up by the wheels
+    // gray dust puffs thrown up by the wheels
     this.dust = [];
     for (let i = 0; i < 28; i++) {
       const m = new StandardMaterial("dustm", sc); m.diffuseColor = new Color3(0.55, 0.52, 0.5); m.emissiveColor = new Color3(0.2, 0.19, 0.18); m.alpha = 0; m.disableLighting = false; m.specularColor = Color3.Black();
@@ -364,7 +364,7 @@ export class Finale {
     if (farSide) p.teleport(this.O.x + 2, 0.6, this.O.z + this.SITE_Z - 8, Math.PI); else p.teleport(this.O.x, 0.6, this.O.z + 24, 0);
     this.g.ui.toast("HAULED BACK", "Somebody grabbed you by the suit.");
   }
-  /** what the mini map needs out here: where you are (the Armadillo while driving) and the lie of the course, in world metres */
+  /** what the mini map needs out here: where you are (the Armadillo while driving) and the lie of the course, in world meters */
   mapData(): { x: number; z: number; yaw: number; road: [number, number][]; half: number; ramp: number; gap0: number; gap1: number; ox: number; site: [number, number] } | null {
     if (this.mode !== "walk" && this.mode !== "drive" && this.mode !== "site" && this.mode !== "run") return null;
     const O = this.O, p = this.g.player, drive = this.mode === "drive";
@@ -384,7 +384,7 @@ export class Finale {
     }
     const was = this.boostEl.style.display !== "none"; if (was !== on) this.boostEl.style.display = on ? "block" : "none";
   }
-  /** secret neighbours round Harry's rig: little green people peeking out from behind rocks, and a parked saucer. Walk up to one and see */
+  /** secret neighbors round Harry's rig: little green people peeking out from behind rocks, and a parked saucer. Walk up to one and see */
   private aliens: { root: TransformNode; x: number; z: number; ph: number; gone: number }[] = [];
   private saucer: { root: TransformNode; vy: number; gone: boolean } | null = null;
   private buildAliens() {

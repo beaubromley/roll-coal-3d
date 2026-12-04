@@ -398,7 +398,7 @@ export class Mini {
     };
     this.key((e) => { if (e.code === "Space") { e.preventDefault(); set(); } });
     p.querySelector<HTMLButtonElement>("#mgSet")!.addEventListener("pointerdown", (e) => { e.preventDefault(); set(); });
-    const px = 95;                              // pixels per metre
+    const px = 95;                              // pixels per meter
     this.g.miniTick = (dt: number) => {
       if (!this.alive || finished) return;
       t += dt; ph += dt;
@@ -443,7 +443,7 @@ export class Mini {
     while (lit() < 4 || par < N + 2) { press(grid, (Math.random() * N) | 0, (Math.random() * N) | 0); par++; if (par > 40) break; }
     const start = grid.map((r) => [...r]);
     let moves = 0;
-    const body = `<div class="lo-grid" id="lo" style="grid-template-columns:repeat(${N},1fr)"></div><div class="row"><span>Flushes</span><b id="lom">0</b></div><div id="mgResult" class="hint">Each flush clears a cell and its four neighbours — but also re-clogs any clear ones. Clear the whole screen.</div>`;
+    const body = `<div class="lo-grid" id="lo" style="grid-template-columns:repeat(${N},1fr)"></div><div class="row"><span>Flushes</span><b id="lom">0</b></div><div id="mgResult" class="hint">Each flush clears a cell and its four neighbors — but also re-clogs any clear ones. Clear the whole screen.</div>`;
     const p = this.open(this.shell(o.eyebrow, o.title, o.intro, body, `<button class="b alt" id="loReset">RESET</button>`));
     this.skip(done, p);
     const box = p.querySelector<HTMLElement>("#lo")!;

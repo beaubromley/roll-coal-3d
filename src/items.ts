@@ -93,7 +93,7 @@ export class Items {
     g.outskirts.shotFx(o.add(d.scale(0.8)).add(new Vector3(0, -0.15, 0)), to, hitAt);
     if (sp) this.onBagged(sp);
     if (duck) { g.stat("bagged"); (g.flags.baggedKinds ??= {}).duck = true; if (g.active && g.active.m.id === "hunt") g.flags.huntBag = (g.flags.huntBag ?? 0) + 1; g.ui.toast("BAGGED: DUCK", "3 lb. It was minding its own business."); g.award("bag1"); if (Object.keys(g.flags.baggedKinds).length >= 5) g.award("variety"); }
-    if (cow) { g.stat("bagged"); g.flags.cowsShot = (g.flags.cowsShot ?? 0) + 1; g.sim.addCost(5000); g.inc(1, "CATTLE SHOT"); g.gain(0, -2); g.award("cow"); g.ui.toast("BAGGED: COW", "1,100 lb. The neighbour bills the rig $5,000 for it, same as hitting one with a truck."); if (g.flags.cowsShot === 1) g.radio("hank" as any, "Was that one of the Hendersons'? That's a nice cow. WAS a nice cow.", 6000); }
+    if (cow) { g.stat("bagged"); g.flags.cowsShot = (g.flags.cowsShot ?? 0) + 1; g.sim.addCost(5000); g.inc(1, "CATTLE SHOT"); g.gain(0, -2); g.award("cow"); g.ui.toast("BAGGED: COW", "1,100 lb. The neighbor bills the rig $5,000 for it, same as hitting one with a truck."); if (g.flags.cowsShot === 1) g.radio("hank" as any, "Was that one of the Hendersons'? That's a nice cow. WAS a nice cow.", 6000); }
     if (foot) { g.stat("bagged"); g.award("bigfootdown"); g.gain(0.2, 12); g.logBonus("Bigfoot", "+0.2 approval · +12 morale"); g.ui.toast("YOU SHOT BIGFOOT", "Eight feet of legend, down. Nobody is going to believe you."); g.radio("hank" as any, "You… you actually got him? Don't tell anybody. Nobody would believe it. Everyone would show up.", 8000); }
   }
   /** an animal went down */

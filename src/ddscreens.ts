@@ -32,7 +32,7 @@ export function drawDd(kind: string, c: CanvasRenderingContext2D, dd: Dd, t: num
         const y = 32 + i * 22;
         c.textAlign = "left"; c.font = "9px monospace"; c.fillStyle = DIM; c.fillText(n, 8, y - 6);
         c.font = "bold 15px monospace"; c.fillStyle = ok ? TX : RED; c.fillText(v, 8, y + 6); c.font = "9px monospace"; c.fillStyle = DIM; c.fillText(u, 8 + v.length * 9 + 4, y + 7);
-        // tolerance bar: centre = reference, the ends are the limits
+        // tolerance bar: center = reference, the ends are the limits
         const x0 = 124, w = 126; c.fillStyle = PANEL; c.fillRect(x0, y - 2, w, 8); c.strokeStyle = EDGE; c.strokeRect(x0 + 0.5, y - 1.5, w - 1, 7);
         c.fillStyle = "#1c5a34"; c.fillRect(x0 + w * 0.25, y - 2, w * 0.5, 8);
         const px = x0 + w / 2 + Math.max(-1, Math.min(1, ((n === "Gtotal" ? s.g - REF.g : n === "Btotal" ? s.b - REF.b : s.dip - REF.dip) / (n === "Gtotal" ? TOL.g : n === "Btotal" ? TOL.b : TOL.dip)))) * w * 0.25;
@@ -126,7 +126,7 @@ export function drawDd(kind: string, c: CanvasRenderingContext2D, dd: Dd, t: num
         c.strokeStyle = "#3d7fff"; c.setLineDash([4, 2]); c.lineWidth = 1; for (const off of [-40, 40]) { c.beginPath(); pts.forEach((q, i) => { const yy = q.y + off * (S.h / (tv1 - tv0)); i ? c.lineTo(q.x, yy) : c.moveTo(q.x, yy); }); c.stroke(); } c.setLineDash([]);
         c.strokeStyle = "#8a9098"; c.setLineDash([2, 2]); c.beginPath(); pts.forEach((q, i) => (i ? c.lineTo(q.x, q.y) : c.moveTo(q.x, q.y))); c.stroke(); c.setLineDash([]);
       }
-      // formation tops, dipping gently with vertical section, each labelled at the right in its own colour
+      // formation tops, dipping gently with vertical section, each labeled at the right in its own color
       let prev = 0; const labels: [number, string, string][] = [];
       FORMATIONS.forEach((f, i) => { const next = FORMATIONS[i + 1]; if (!next) return; prev = f.limit; const yA = sy(prev + (vs0 - vsB) * 0.04), yB = sy(prev + (vs1 - vsB) * 0.04); if (Math.max(yA, yB) < S.y - 4 || Math.min(yA, yB) > S.y + S.h + 4) return; c.strokeStyle = next.color; c.lineWidth = 1.2; c.beginPath(); c.moveTo(S.x, yA); c.lineTo(S.x + S.w, yB); c.stroke(); labels.push([yB, next.name.toUpperCase(), next.color]); });
       // the wellpaths: the actual hole in black-and-white, the bit, and the plan ahead
@@ -150,7 +150,7 @@ export function drawDd(kind: string, c: CanvasRenderingContext2D, dd: Dd, t: num
       return true;
     }
     case "ac": {
-      head(c, "ANTI-COLLISION", "ladder: centre to centre, ft");
+      head(c, "ANTI-COLLISION", "ladder: center to center, ft");
       const X = { x: 8, y: 24, w: 168, h: 112 }, b = dd.bit, mdMax = 8700;
       c.fillStyle = PANEL; c.fillRect(X.x, X.y, X.w, X.h); c.strokeStyle = EDGE; c.strokeRect(X.x + 0.5, X.y + 0.5, X.w - 1, X.h - 1);
       const mx = (md: number) => X.x + ((md - WELL.startDepth) / (mdMax - WELL.startDepth)) * X.w, cy = (ctc: number) => X.y + X.h - Math.min(1, ctc / 140) * X.h;

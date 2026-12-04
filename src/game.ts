@@ -496,7 +496,9 @@ export class Game {
     quip(() => S.shakers, "Watch the shakers", "SHALE SHAKERS", ["One screen has a hole you could drive a company truck through. It's been 'on the list.'", "The shaker hand says the cuttings look 'rocky.' Four years of experience.", "They shake all day and never get anywhere. Like a morning meeting."], 3.4);
     quip(() => S.pits, "Stare into the pits", "MUD PITS", ["Nine hundred barrels of the world's most expensive milkshake.", "If it goes up, that's bad. If it goes down, that's bad. If it stays the same, somebody's sensor is broken.", "The pit watcher is watching. The pit watcher is also watching a video."], 3.2);
     quip(() => S.gens, "Listen to the generators", "GENERATORS", ["Four engines. Three are working and the fourth is working on it.", "Too loud to talk, which makes it the best place on location to take a call you don't want.", "The mechanic says it's 'just a little coolant.' The puddle has a name now."], 3.4);
-    quip(() => S.fuel, "Tap the diesel tank", "DIESEL TANK", ["You knock on the side. It sounds expensive.", "The gauge says half. The gauge has said half since spring.", "Rusty delivers whenever you call. Rusty charges whenever you blink."], 3.4);
+    // the tank still takes orders: a remark, and the button
+    let tankN = 0; const tankLines = ["You knock on the side. It sounds expensive.", "The gauge says half. The gauge has said half since spring.", "Rusty delivers whenever you call. Rusty charges whenever you blink."];
+    add(() => S.fuel, "Diesel tank: order fuel", 3.4, () => this.inspect("Diesel Tank", [], `<p class="hint">${tankLines[tankN++ % tankLines.length]}</p>`, [{ label: "Order 4,000 gal ($14k)", cls: "green", run: () => { this.sim.s.fuel += 4000; this.sim.addCost(14000); this.sfx.good(); this.ui.closePanel(); this.radio("earl", "Fuel truck's here already. Don't ask how."); } }]));
     let knocks = 0;
     add(() => S.mudlog, "Knock on the mud logger's door", 1.6, () => {
       this.sfx.click(); this.ui.toast("KNOCK KNOCK", "The door is locked.");
@@ -1655,7 +1657,7 @@ export class Game {
     // random scripted hazards
     if (this.sim.s.depth >= 6600 && !this.flags.accumFault) { this.flags.accumFault = true; this.sim.accumDead = true; this.sim.s.accum = 900; }
     if (this.sim.s.depth >= 6900 && !this.flags.accumHint) { this.flags.accumHint = true; this.radio("dale", "Hey boss, somebody ought to walk the accumulator before we get into that gas zone.", 10000); }
-    if (this.sim.s.fuel < 1200 && !this.flags.fuelWarn) { this.flags.fuelWarn = true; this.radio("earl", "Diesel's getting low. Call Rusty and order some.", 9000); }
+    if (this.sim.s.fuel < 1200 && !this.flags.fuelWarn) { this.flags.fuelWarn = true; this.radio("earl", "Diesel's getting low. Order some at the tank, or call Rusty.", 9000); }
   }
 
   // ---------- per-frame ----------
@@ -1687,7 +1689,7 @@ export class Game {
         case "tripDone": this.radio("dale", "New bit's on bottom. Let's make hole.", 7000); break;
         case "fractured": this.flags.fracturedShoe = true; this.radio("dale", "Casing pressure's too high — we just broke down the shoe!", 9000); this.inc(1, "SHOE BROKE DOWN"); break;
         case "killDone": if (e.good) { this.award("textbook"); this.flags.cleanKill = true; } this.radio("marcus", e.good ? "Kill's complete. Textbook." : "Kill's done, but that was ugly. Houston's going to ask.", 9000); if (!e.good) this.inc(1); this.sfx.good(); break;
-        case "blackout": if (!this.flags.blackout) { this.flags.blackout = true; this.radio("earl", "We're out of diesel! Power's down, boss. Get Rusty on the phone!", 10000); } break;
+        case "blackout": if (!this.flags.blackout) { this.flags.blackout = true; this.radio("earl", "We're out of diesel! Power's down, boss. Order fuel at the tank, or call Rusty!", 10000); } break;
         case "td": this.radio("dale", "TD, boss. Eighty-five hundred feet. We'll circulate a bit, then trip out and run pipe.", 9000); break;
         case "casingPhase": this.radio("dale", e.phase === "pooh" ? "Tripping out of the hole. We've got it from here: trip, casing, cement." : e.phase === "run" ? "Out of the hole. Running nine and five-eighths." : "Casing's on bottom. Pumping cement.", 7000); break;
         case "casingDone": this.ui.toast("CASING & CEMENT IN PLACE"); break;

@@ -481,7 +481,6 @@ export class Game {
     quip(() => S.muster, "Check the muster point", "MUSTER POINT", ["In an emergency, gather here. In a lunch emergency, gather at the donuts.", "Last drill, everyone showed up. Eventually. One by truck."]);
     quip(() => S.porta, "Consider the porta-john", "PORTA-JOHN", ["Serviced weekly. It is not that day. It is never that day.", "Hold your breath, keep your gloves on, and trust nothing.", "It's 108 degrees outside. In there it's a different number."]);
     quip(() => S.casing, "Inspect the casing racks", "CASING", ["The tally says 225 joints. The rack says 224. The tally man says count again.", "Every joint drifted and inspected. Says the man who was asleep in his truck.", "Do not walk on the pipe. The boot prints are from people who read this."], 2.4);
-    quip(yard(-6.8 + 21.5 - 6, 1.4, -8.6), "Listen to the pumps", "MUD PUMPS", ["Three pumps. Two running, one 'being worked on' since the last hitch.", "That knock is a valve and seat. The derrickman heard it yesterday and chose peace."], 2.4);
     add(() => S.hopper, "Mud hopper", 3.4, () => this.openHopper());
     add(() => S.frac, "Frac tanks: transfer to the pits", 4.2, () => this.openFrac());
     add(() => S.desk, "Computer — AFE & orders", 2.8, () => this.openDesk());
@@ -493,21 +492,21 @@ export class Game {
     add(() => S.bunk, "Rack out", 2.8, () => this.openBunk());
     add(() => S.choke, "Choke panel", 3.2, () => this.openChoke());
     add(() => S.accumulator, "BOP accumulator", 3.2, () => this.openAccum());
-    add(() => S.shakers, "Shale shakers", 3.4, () => this.openShakers());
-    add(() => S.pits, "Pit levels", 3.2, () => this.openPits());
-    add(() => S.pumps, "Mud pumps", 3.4, () => this.openPumps());
-    add(() => S.gens, "Generators", 3.4, () => this.openGens());
-    add(() => S.fuel, "Diesel tank", 3.4, () => this.openFuel());
+    quip(() => S.pumps, "Listen to the mud pumps", "MUD PUMPS", ["Knock knock. Who's there? Pump #3. It's got a knock and it's primed for some Code 8.", "Three pumps. Two running, one 'being worked on' since the last hitch.", "That knock is a valve and seat. The derrickman heard it yesterday and chose peace.", "The liners are fine. Fine is a strong word. The liners are present."], 3.4);
+    quip(() => S.shakers, "Watch the shakers", "SHALE SHAKERS", ["One screen has a hole you could drive a company truck through. It's been 'on the list.'", "The shaker hand says the cuttings look 'rocky.' Four years of experience.", "They shake all day and never get anywhere. Like a morning meeting."], 3.4);
+    quip(() => S.pits, "Stare into the pits", "MUD PITS", ["Nine hundred barrels of the world's most expensive milkshake.", "If it goes up, that's bad. If it goes down, that's bad. If it stays the same, somebody's sensor is broken.", "The pit watcher is watching. The pit watcher is also watching a video."], 3.2);
+    quip(() => S.gens, "Listen to the generators", "GENERATORS", ["Four engines. Three are working and the fourth is working on it.", "Too loud to talk, which makes it the best place on location to take a call you don't want.", "The mechanic says it's 'just a little coolant.' The puddle has a name now."], 3.4);
+    quip(() => S.fuel, "Tap the diesel tank", "DIESEL TANK", ["You knock on the side. It sounds expensive.", "The gauge says half. The gauge has said half since spring.", "Rusty delivers whenever you call. Rusty charges whenever you blink."], 3.4);
     let knocks = 0;
     add(() => S.mudlog, "Knock on the mud logger's door", 1.6, () => {
       this.sfx.click(); this.ui.toast("KNOCK KNOCK", "The door is locked.");
       const n = knocks++;
       setTimeout(() => {
         this.radio("marcus", ["(muffled) Busy! I'm logging!", "(muffled) Go away, I'm in the middle of a sample.", "(muffled) …Fine. Report's coming under the door."][Math.min(n, 2)], 5000);
-        if (n >= 2) setTimeout(() => this.openMudlog(), 1400);
+        if (n >= 2) setTimeout(() => this.ui.toast("MUD LOG", "The report slides out: 'Rock. More rock. Possible gas past 7,000. Do not knock again.'"), 1400);
       }, 1000);
     });
-    add(() => S.bop, "BOP stack", 3.6, () => this.openBop());
+    quip(() => S.bop, "Admire the BOP", "BOP STACK", ["Forty tons of insurance. Please never make it prove itself.", "It was tested last week. The chart looks suspiciously like it was drawn with a ruler.", "The most important thing on location, and somebody left a coffee cup on it."], 3.6);
     add(() => S.coffee, "Coffee", 2.2, () => { if (this.flags.coffeeEmpty) this.radio("earl", "Pot's empty. Somebody's going to have to make coffee."); else { this.gain(0, 3); this.ui.toast("+3 MORALE", "Tastes like diesel."); } });
     const talk = (key: "driller" | "pusher" | "mudeng" | "hand3" | "dd1", who: Who, lines: string[]) => {
       let i = 0;
@@ -941,25 +940,6 @@ export class Game {
     this.closeBtn(p);
     p.querySelectorAll<HTMLButtonElement>("[data-x]").forEach((b) => b.onclick = () => { this.ui.closePanel(); btns[Number(b.dataset.x)].run(); });
   }
-  openShakers() {
-    const s = this.sim.s, f = formationAt(s.depth);
-    const torn = this.flags.screenTorn !== false;
-    this.flags.shakersLooked = true;
-    this.inspect("Shale Shakers", [
-      ["Cuttings", `<span style="color:${f.color}">■</span> ${f.name}`], ["Screen condition", torn ? "TORN — solids bypassing" : "Good", torn ? "bad" : "ok"],
-      ["Gas units", s.kick.active ? "ELEVATED" : "Background", s.kick.active ? "bad" : ""],
-    ], `<p class="hint">Cuttings tell you what the bit is eating. Torn screens tell you someone skipped rounds.</p>`,
-      torn ? [{ label: "Replace screens ($1,200)", run: () => { this.flags.screenTorn = false; this.sim.addCost(1200); this.radio("marcus", "New screens in. Mud's cleaner. You're basically a mud engineer now."); this.flags.screensFixed = true; } }] : []);
-  }
-  openPits() { const s = this.sim.s; this.inspect("Active Pits", [["Volume", fmt(s.pit) + " bbl"], ["Gain / loss", (s.pit - s.pitBase >= 0 ? "+" : "") + fmt(s.pit - s.pitBase) + " bbl", Math.abs(s.pit - s.pitBase) > 8 ? "bad" : "ok"], ["Losses to date", fmt(s.loss.total) + " bbl"]], `<p class="hint">Pit gain is the first sign of a kick. Pit loss means you're over fracture pressure.</p>`); }
-  openPumps() { const s = this.sim.s; this.inspect("Mud Pumps (3× triplex)", [["Standpipe pressure", fmt(s.spp) + " psi"], ["Pump rate", fmt(s.flow) + " gpm"], ["Liners", "OK", "ok"], ["Pulsation dampener", "Charged", "ok"]]); }
-  openGens() { const s = this.sim.s; this.inspect("Generators (4× engine/gen)", [["Load", s.mode === "idle" ? "Low" : "Normal"], ["Coolant temp", "190 °F", "ok"], ["Fuel", fmt(s.fuel) + " gal", s.fuel < 1200 ? "bad" : "ok"]]); }
-  openFuel() {
-    const s = this.sim.s;
-    this.inspect("Diesel Tank", [["Level", fmt(s.fuel) + " gal", s.fuel < 1200 ? "bad" : "ok"], ["Burn rate", "~160 gal/hr"]], "", [{ label: "Order 4,000 gal ($14k)", run: () => { s.fuel += 4000; this.sim.addCost(14000); this.radio("earl", "Fuel truck's here already. Don't ask how."); } }]);
-  }
-  openMudlog() { const s = this.sim.s; this.inspect("Mud Logging Unit", [["Formation", formationAt(s.depth).name], ["Pore pressure (est.)", poreAt(s.depth).toFixed(1) + " ppg"], ["Gas", s.kick.active ? "SPIKING" : "Background", s.kick.active ? "bad" : ""]], `<p class="hint">Dr. Pruitt: "Watch past 7,000 ft. I've seen gassy stringers in this part of the Delaware."</p>`); }
-  openBop() { const s = this.sim.s; this.inspect("BOP Stack", [["Annular", s.kick.shut ? "CLOSED" : "Open", s.kick.shut ? "warn" : "ok"], ["Rams", "Open · tested", "ok"], ["Closing unit", fmt(s.accum) + " psi", s.accum < 1200 ? "bad" : "ok"]]); }
   openAccum() {
     const s = this.sim.s;
     this.inspect("BOP Accumulator (closing unit)", [["System pressure", fmt(s.accum) + " psi", s.accum < 1200 ? "bad" : "ok"], ["Precharge pump", this.sim.accumDead ? "TRIPPED" : "Ready", this.sim.accumDead ? "bad" : "ok"], ["Minimum to close BOP", "1,200 psi"]],
@@ -1675,7 +1655,7 @@ export class Game {
     // random scripted hazards
     if (this.sim.s.depth >= 6600 && !this.flags.accumFault) { this.flags.accumFault = true; this.sim.accumDead = true; this.sim.s.accum = 900; }
     if (this.sim.s.depth >= 6900 && !this.flags.accumHint) { this.flags.accumHint = true; this.radio("dale", "Hey boss, somebody ought to walk the accumulator before we get into that gas zone.", 10000); }
-    if (this.sim.s.fuel < 1200 && !this.flags.fuelWarn) { this.flags.fuelWarn = true; this.radio("earl", "Diesel's getting low. You'll want to order fuel from the tank.", 9000); }
+    if (this.sim.s.fuel < 1200 && !this.flags.fuelWarn) { this.flags.fuelWarn = true; this.radio("earl", "Diesel's getting low. Call Rusty and order some.", 9000); }
   }
 
   // ---------- per-frame ----------
@@ -1707,7 +1687,7 @@ export class Game {
         case "tripDone": this.radio("dale", "New bit's on bottom. Let's make hole.", 7000); break;
         case "fractured": this.flags.fracturedShoe = true; this.radio("dale", "Casing pressure's too high — we just broke down the shoe!", 9000); this.inc(1, "SHOE BROKE DOWN"); break;
         case "killDone": if (e.good) { this.award("textbook"); this.flags.cleanKill = true; } this.radio("marcus", e.good ? "Kill's complete. Textbook." : "Kill's done, but that was ugly. Houston's going to ask.", 9000); if (!e.good) this.inc(1); this.sfx.good(); break;
-        case "blackout": if (!this.flags.blackout) { this.flags.blackout = true; this.radio("earl", "We're out of diesel! Power's down, boss. Order fuel at the tank!", 10000); } break;
+        case "blackout": if (!this.flags.blackout) { this.flags.blackout = true; this.radio("earl", "We're out of diesel! Power's down, boss. Get Rusty on the phone!", 10000); } break;
         case "td": this.radio("dale", "TD, boss. Eighty-five hundred feet. We'll circulate a bit, then trip out and run pipe.", 9000); break;
         case "casingPhase": this.radio("dale", e.phase === "pooh" ? "Tripping out of the hole. We've got it from here: trip, casing, cement." : e.phase === "run" ? "Out of the hole. Running nine and five-eighths." : "Casing's on bottom. Pumping cement.", 7000); break;
         case "casingDone": this.ui.toast("CASING & CEMENT IN PLACE"); break;

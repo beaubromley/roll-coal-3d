@@ -1650,7 +1650,9 @@ export class Game {
       }
     }
     // (the long "drill to TD" job does not count as busy: side jobs still turn up during it)
-    if ((!this.active || (this.active.m.id === "welldone" && this.active.i === 0)) && quiet) { const s = this.sideList.find((m) => m.auto && !this.doneIds.has(m.id) && !this.seenJob(m.id) && m.auto()); if (s) { this.beginMission(s, { offer: true }); return; } }   // offered once only: after that it waits in the tally book
+    // side job pop-ups are spaced out: three minutes of play since the last one, and a minute since any job was finished
+    const breather = this.realT - (this.flags.lastOfferAt ?? 0) >= 180 && this.sinceDone() >= 60;
+    if ((!this.active || (this.active.m.id === "welldone" && this.active.i === 0)) && quiet && breather) { const s = this.sideList.find((m) => m.auto && !this.doneIds.has(m.id) && !this.seenJob(m.id) && m.auto()); if (s) { this.flags.lastOfferAt = this.realT; this.beginMission(s, { offer: true }); return; } }   // offered once only: after that it waits in the tally book
     if (!this.active) {
       const head = this.queue.find((m) => !m.priority);
       const held = this.sim.s.depth > 8000 && !this.flags.chainDone;   // close to TD: the remaining jobs start straight away instead of waiting on their timers

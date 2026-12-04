@@ -3,8 +3,8 @@
 import { WELL, poreAt, fracAt, ecdAt } from "./sim";
 import { drawEdr, type ScreenData } from "./screens";
 
-/** one sample of the well: [minutes, hole depth, bit depth, cost, what was going on] */
-export type Trend = [number, number, number, number, number];
+/** one sample of the well: [minutes, hole depth, bit depth, cost, what was going on, mud weight ppg (not in older saves)] */
+export type Trend = [number, number, number, number, number, number?];
 export const DRILLING = 0, TRIPPING = 1, TROUBLE = 2, CASING = 3, WAITING = 4;
 
 export interface Analytics {
@@ -181,10 +181,13 @@ function charts(c: C2, d: Analytics) {
   for (let ft = 0; ft <= 8000; ft += 4000) text(c, n0(ft), gx - 6, Y(ft), 11, DIM, "right");
   const curve = (f: (ft: number) => number, col: string) => { c.strokeStyle = col; c.lineWidth = 2.5; c.beginPath(); for (let ft = WELL.startDepth; ft <= WELL.td; ft += 20) c[ft > WELL.startDepth ? "lineTo" : "moveTo"](X(f(ft)), Y(ft)); c.stroke(); };
   curve(poreAt, AMBER); curve(fracAt, PINK);
+  // the mud weight actually in the hole at each depth, from the record
+  const was = d.trend.filter((s) => s[5] !== undefined).map((s) => [s[5] as number, s[1]] as [number, number]); was.push([d.mw, d.depth]);
+  c.strokeStyle = "#ffffff"; c.lineWidth = 2.5; c.lineJoin = "round"; c.beginPath(); was.forEach(([ppg, ft], k) => c[k ? "lineTo" : "moveTo"](X(Math.min(16, ppg)), Y(ft))); c.stroke();
   const emw = d.mw + ecdAt(d.flow, d.depth);
   c.strokeStyle = TEAL; c.lineWidth = 2; c.setLineDash([5, 4]); c.beginPath(); c.moveTo(X(emw), gy); c.lineTo(X(emw), Y(d.depth)); c.stroke(); c.setLineDash([]);
   c.fillStyle = TEAL; c.beginPath(); c.arc(X(emw), Y(d.depth), 5, 0, 6.3); c.fill();
-  legend(c, 472, 540, [["Pore", AMBER], ["Fracture", PINK], [`You: ${emw.toFixed(2)}`, TEAL, [5, 4]]]);
+  legend(c, 466, 540, [["Pore", AMBER], ["Frac", PINK], [`MW ${d.mw.toFixed(2)}`, "#ffffff"], [`Pumping ${emw.toFixed(2)}`, TEAL, [5, 4]]]);
 }
 
 function table(c: C2, x: number, y: number, cols: number[], rows: string[][], hi = -1) {

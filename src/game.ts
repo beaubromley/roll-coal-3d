@@ -159,7 +159,7 @@ export class Game {
     const s = this.sim.s, last = this.trend[this.trend.length - 1];
     if (this.astMode) return;
     const kind = s.mode === "tripping" ? TRIPPING : s.mode === "shutin" || s.mode === "killing" ? TROUBLE : s.mode === "casing" || s.mode === "done" ? CASING : s.mode === "idle" ? WAITING : DRILLING;
-    if (!last || s.t - last[0] >= 15 || kind !== last[4]) this.trend.push([s.t, s.depth, this.sim.bitDepth, s.cost, kind]);
+    if (!last || s.t - last[0] >= 15 || kind !== last[4] || Math.abs(s.mw - (last[5] ?? s.mw)) >= 0.1) this.trend.push([s.t, s.depth, this.sim.bitDepth, s.cost, kind, Math.round(s.mw * 100) / 100]);
     if (this.trend.length > 1500) this.trend = this.trend.filter((_, i) => i % 2 === 0 || i > 1400);
   }
   analytics(): Analytics {

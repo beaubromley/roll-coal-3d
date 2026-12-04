@@ -221,6 +221,7 @@
   #endstats .endh { margin: 18px 0 4px; font-size: 12px; letter-spacing: 3px; color: var(--gold); border-bottom: 2px solid var(--gold); padding-bottom: 3px; }
   #endstats { display: inline-block; text-align: left; margin: 20px 0; font-size: 16px; min-width: 320px; }
   #endboard { display: none; margin: 14px auto 6px; width: min(660px, 94vw); text-align: left; }
+  #againwarn { display: none; margin-top: 8px; padding: 10px 14px; border: 2px solid var(--gold); background: #0e1822; } #againwarn p { margin: 0 0 10px; color: #fff; font-weight: 700; }
   #endsubmit { display: flex; gap: 8px; margin-bottom: 10px; } #endname { flex: 1; font: inherit; font-size: 16px; padding: 8px 10px; background: #0e1822; color: #fff; border: 2px solid var(--gold); }
   .sig { height: 26px; vertical-align: middle; background: #f4efe1; border-radius: 3px; padding: 1px 4px; margin-left: 6px; } .sig.mine { height: 34px; margin: 0 8px 0 0; }
   .sbh { letter-spacing: 3px; font-size: 12px; font-weight: 800; color: var(--gold); margin-bottom: 4px; }
@@ -616,7 +617,8 @@
     <div id="endgrade"></div>
     <div id="endstats"></div>
     <div id="endboard"><div id="endsubmit"><input id="endname" maxlength="14" placeholder="Your name" autocomplete="off" /><button class="b" id="endsend">Post my score</button></div><div id="endtop"></div></div>
-    <div><button class="b" onclick="location.reload()">Another Hitch</button></div>
+    <div id="againwrap"><button class="b" id="again">Another Hitch</button></div>
+    <div id="againwarn"><p>Your score will be lost if you do not post it.</p><button class="b" id="againback">Post my score</button> <button class="b alt" id="againgo">Leave anyway</button></div>
   </div>
 </div>
 <script type="module" src="/src/main.ts"></script>

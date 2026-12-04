@@ -31,6 +31,13 @@ export function renderScores(el: HTMLElement, rows: ScoreRow[], mine?: number) {
 export async function setupBoard(run: ScorePost) {
   const box = document.getElementById("endboard"), top = document.getElementById("endtop"), form = document.getElementById("endsubmit"), name = document.getElementById("endname") as HTMLInputElement | null, send = document.getElementById("endsend") as HTMLButtonElement | null;
   if (!box || !top || !form || !name || !send) return;
+  // another hitch reloads the page, so an unposted score is gone: say so first
+  let posted = false;
+  const el = (id: string) => document.getElementById(id) as HTMLElement, wrap = el("againwrap"), warn = el("againwarn");
+  const ask = (on: boolean) => { warn.style.display = on ? "block" : "none"; wrap.style.display = on ? "none" : ""; if (on) warn.scrollIntoView({ block: "nearest" }); };
+  el("again").onclick = () => { if (posted) location.reload(); else ask(true); };
+  el("againgo").onclick = () => location.reload();
+  el("againback").onclick = () => { ask(false); form.scrollIntoView({ block: "center" }); if (name.value.trim()) send.click(); else name.focus(); };   // no name yet: put them in the box
   const rows = await fetchScores(); if (!rows) return;   // not set up: no board
   box.style.display = "block"; renderScores(top, rows);
   if (run.signature) form.insertAdjacentHTML("afterbegin", `<img class="sig mine" src="${run.signature}" alt="your signature" title="your signature, from the sign-in sheet"/>`);
@@ -41,7 +48,7 @@ export async function setupBoard(run: ScorePost) {
     try { localStorage.setItem("rcmh2.name", n); } catch { /* ignore */ }
     const rank = await postScore(n, run);
     if (rank === null) { send.disabled = false; send.textContent = "Try again"; return; }
-    form.style.display = "none"; const fresh = await fetchScores(); renderScores(top, fresh ?? rows, rank <= 10 ? rank : undefined);
+    posted = true; ask(false); form.style.display = "none"; const fresh = await fetchScores(); renderScores(top, fresh ?? rows, rank <= 10 ? rank : undefined);
     if (rank > 10) top.insertAdjacentHTML("beforeend", `<div class="sbr"><b>You placed #${rank}</b></div>`);
   };
 }

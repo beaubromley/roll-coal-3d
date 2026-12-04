@@ -1213,8 +1213,16 @@ export function buildRig(scene: Scene, opts: { bump?: boolean; kit?: Kit | null 
   if (kit) { kit.place("trailer", -(30 + CDZ), 0, 31.8 + CDX, RYAW); b.blocker(29.9, 0, 24, 33.7, 3.6, 36); }
   else { b.slab("trailer", 30, 0.7, 24, 33.6, 3.6, 36, true); b.slab("steel", 29.9, 0, 24, 33.7, 0.7, 36, true); }
   b.label("DIRECTIONAL", 29.85, 3.9, 30, 3.4, 0.6, -Math.PI / 2, "#233a52", "#ffd24a", 52);
-  b.label("NO ENTRY\nDIRECTIONAL DRILLERS AT WORK", 29.85, 2.5, 30, 3.0, 1.0, -Math.PI / 2, "#7a1a14", "#ffffff", 30);
-  b.slab("red", 28.4, 0, 28.6, 28.5, 1.0, 28.7); b.slab("red", 28.4, 0, 31.3, 28.5, 1.0, 31.4); b.slab("yellow", 28.38, 0.8, 28.6, 28.52, 0.9, 31.4);   // a barrier rail across the front
+  // no barrier: the door is simply locked, with a note on it
+  b.slab("dsteel", 29.82, 0.7, 29.45, 29.9, 2.8, 30.55); b.slab("steel", 29.76, 1.65, 30.25, 29.84, 1.75, 30.45);   // the shut door and its handle
+  b.label("ON THE FLOOR\nBACK LATER. -TEX", 29.78, 2.25, 29.95, 0.9, 0.55, -Math.PI / 2, "#f6f2e6", "#1d2230", 30);
+  spots.ddDoor = rv(29.0 + CDX, 1.4, 30 + CDZ);
+  // an MWD tool laid out on stands out front: the pin, battery, sensor, gamma and pulser sections, with their centralizers
+  for (const z of [26.6, 30.0, 33.4]) { b.slab("yellow", 26.7, 0, z - 0.09, 26.82, 0.62, z + 0.09); b.slab("yellow", 27.18, 0, z - 0.09, 27.3, 0.62, z + 0.09); b.slab("dsteel", 26.7, 0.44, z - 0.12, 27.3, 0.54, z + 0.12); b.blocker(26.7, 0, z - 0.12, 27.3, 0.8, z + 0.12); }
+  for (const [z0, z1, mat, dia] of [[26.1, 26.5, "steel", 0.2], [26.5, 28.3, "dsteel", 0.34], [28.3, 28.55, "green", 0.36], [28.55, 30.5, "steel", 0.26], [30.5, 30.75, "blue", 0.36], [30.75, 32.2, "dsteel", 0.34], [32.2, 32.45, "yellow", 0.36], [32.45, 33.6, "steel", 0.28], [33.6, 33.9, "red", 0.3], [33.9, 34.2, "steel", 0.16]] as [number, number, string, number][]) b.cyl(mat, 27, 0.72, (z0 + z1) / 2, dia, z1 - z0, { axis: "z", tess: 14 });
+  for (const z of [29.1, 29.9]) for (let k = 0; k < 3; k++) { const an = k * Math.PI * 2 / 3 + Math.PI / 2; b.box("black", 27 + Math.cos(an) * 0.18, 0.72 + Math.sin(an) * 0.18, z, 0.06, 0.06, 0.34); }
+  b.label("MWD TOOL\nHANDLE LIKE EGGS", 27, 1.35, 34.5, 1.2, 0.5, -Math.PI / 2, "#233a52", "#ffd24a", 34);
+  spots.mwd = rv(27 + CDX, 0.9, 28.4 + CDZ); spots.mwd2 = rv(27 + CDX, 0.9, 32.0 + CDZ);
   // the toolpusher's trailer, moved out east to where the skytrak used to park
   b.at(0, TP_DZ, () => {
     if (kit) { kit.place("trailer", 12, 0, 43.8, RYAW); b.blocker(29.9, 0, 24, 33.7, 3.6, 36); }

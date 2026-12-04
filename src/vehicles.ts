@@ -473,8 +473,8 @@ export class Vehicles {
   // ---------------------------------------------------------------------------------------------- interaction
   interacts() {
     const out: { pos: () => Vector3; label: () => string; r: number; act: () => void; ok?: () => boolean }[] = [];
-    for (const v of this.list) if (v.lockedBy) out.push({ pos: () => new Vector3(v.x, 1.4, v.z), label: () => "Hank's old pickup (ask Hank first)", r: 4.2, ok: () => !this.riding && !this.game.flags[v.lockedBy!], act: () => { this.game.sfx.click(); this.game.ui.toast("HANK'S TRUCK", "It's Hank's. Make friends with Hank and he'll hand you the keys."); } });
-    for (const v of this.list) out.push({ pos: () => new Vector3(v.x, 1.4, v.z), label: () => v.kind === "drone" ? "Pilot the drone" : `Drive the ${v.name}`, r: v.kind === "car" ? 4.2 : v.kind === "drone" ? 3.2 : 3.4, act: () => this.enter(v), ok: () => !this.riding && !v.returning && (!v.lockedBy || !!this.game.flags[v.lockedBy]) });
+    for (const v of this.list) if (v.lockedBy) out.push({ pos: () => new Vector3(v.x, this.groundOf(v) + 1.4, v.z), label: () => "Hank's old pickup (ask Hank first)", r: 4.2, ok: () => !this.riding && !this.game.flags[v.lockedBy!], act: () => { this.game.sfx.click(); this.game.ui.toast("HANK'S TRUCK", "It's Hank's. Make friends with Hank and he'll hand you the keys."); } });
+    for (const v of this.list) out.push({ pos: () => new Vector3(v.x, this.groundOf(v) + 1.4, v.z), label: () => v.kind === "drone" ? "Pilot the drone" : `Drive the ${v.name}`, r: v.kind === "car" ? 4.2 : v.kind === "drone" ? 3.2 : 3.4, act: () => this.enter(v), ok: () => !this.riding && !v.returning && (!v.lockedBy || !!this.game.flags[v.lockedBy]) });
     out.push({ pos: () => rv(0, FB + 1.0, 5.2), label: () => "Ride the Geronimo line (emergency escape)", r: 2.0, act: () => this.startZip(), ok: () => !this.riding && this.player.pos.y > FB - 1 });
     this.seats.forEach((st, i) => out.push({ pos: () => new Vector3(st.pos.x, F + 1.0, st.pos.z), label: () => i === 0 ? "Sit in the driller's chair" : "Sit in the directional driller's seat", r: i === 0 ? 2.6 : 1.5, act: () => this.sit(i), ok: () => !this.riding }));
     out.push({ pos: () => rv(-3.62, F + 1.2, 2.4), label: () => "Climb the ladder to the monkey board", r: 1.9, act: () => this.startClimb(F), ok: () => !this.riding && this.player.pos.y < F + 3 && this.player.pos.y > F - 0.5 });
@@ -488,12 +488,14 @@ export class Vehicles {
     v.x = x; v.z = z; v.yaw = yaw; v.speed = 0; this.place(v);
     this.player.teleport(x, 0.5, z, yaw); this.enter(v); return true;
   }
+  /** how high the ground is under a vehicle: what it last rode at, or the terrain where it is parked */
+  private groundOf(v: Veh) { return v.gy ?? this.terrain?.(v.x, v.z) ?? 0; }
   private place(v: Veh) {
     v.root.position.set(v.x, v.kind === "drone" ? v.alt : v.gy ?? 0, v.z); v.root.rotation.y = v.yaw;
     const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw);
     v.pts.forEach((o, i) => {
       const b = v.boxes[i], cx = v.x + fx * o, cz = v.z + fz * o, h = v.radius * 0.85;
-      b.x0 = cx - h; b.x1 = cx + h; b.z0 = cz - h; b.z1 = cz + h; b.y1 = v.solid ? v.boxH : 0;
+      b.x0 = cx - h; b.x1 = cx + h; b.z0 = cz - h; b.z1 = cz + h; const gy = this.groundOf(v); b.y0 = gy; b.y1 = gy + (v.solid ? v.boxH : 0);   // the solid part stands where the vehicle does, hills included
     });
   }
   /** apply the backhoe's arm angles and stabilizer position to its pivots */

@@ -3,7 +3,7 @@ import { Scene, MeshBuilder, StandardMaterial, Color3, Vector3, Mesh } from "@ba
 import type { Game } from "./game";
 import { SPECIES_NAME, SPECIES_LB, type Species } from "./wildlife";
 import { clockString } from "./sim";
-import { drawEdr } from "./screens";
+import { drawAnalytics, nextView, tabsHtml, type AnView } from "./analytics";
 import { portraitUrl } from "./portraits";
 
 type Held = "none" | "phone" | "shotgun" | "rod";
@@ -105,9 +105,9 @@ export class Items {
   }
 
   private drawPhoneEdr() {
-    const cv = document.querySelector<HTMLCanvasElement>("#panel .ph-edr canvas"), d = this.g.scrData; if (!cv || !d) return;
+    const cv = document.querySelector<HTMLCanvasElement>("#panel .ph-edr canvas"); if (!cv) return;
     const now = performance.now(); if (now - this.edrAt < 200) return; this.edrAt = now;
-    drawEdr(cv.getContext("2d")!, d, cv.width, cv.height);
+    drawAnalytics(cv.getContext("2d")!, this.g.anView, this.g.analytics(), this.g.scrData);
   }
   private edrAt = 0;
   // ---------------------------------------------------------------------------------------------- the cell phone
@@ -120,8 +120,12 @@ export class Items {
       seq++;
       let p = g.ui.panelOpen && document.querySelector<HTMLElement>("#panel .phonerow") ? document.getElementById("panel")! : null;
       if (!p) {
-        p = g.open(`<div class="phonerow"><div class="phone"><div class="ph-top"><span class="ph-time"></span><i></i><span>▂▄▆ 87%</span></div><div class="ph-screen"></div><div class="ph-home"></div></div><div class="phone ph-edr"><div class="ph-top"><span>EDR · LIVE</span><i></i><span>Rig 107</span></div><canvas width="900" height="620"></canvas><div class="ph-home"></div></div></div>`, { live: true, tick: () => this.drawPhoneEdr() });
+        p = g.open(`<div class="phonerow"><div class="phone"><div class="ph-top"><span class="ph-time"></span><i></i><span>▂▄▆ 87%</span></div><div class="ph-screen"></div><div class="ph-home"></div></div><div class="phone ph-edr"><div class="ph-top"><span>LIVE</span><i></i><span>Rig 107</span></div><div class="antabs">${tabsHtml(g.anView)}</div><canvas width="900" height="620"></canvas><div class="ph-home"></div></div></div>`, { live: true, tick: () => this.drawPhoneEdr() });
         p.classList.add("phonepanel");
+        const panel = p, show = (v: AnView) => { g.anView = v; panel.querySelector(".ph-edr .antabs")!.innerHTML = tabsHtml(v); bind(); this.edrAt = 0; this.drawPhoneEdr(); };
+        const bind = () => panel.querySelectorAll<HTMLButtonElement>(".ph-edr .antab").forEach((b) => b.onclick = () => { g.sfx.click(); show(b.dataset.v as AnView); });
+        panel.querySelector<HTMLCanvasElement>(".ph-edr canvas")!.onclick = () => { g.sfx.click(); show(nextView(g.anView)); };
+        bind();
       }
       p.querySelector(".ph-time")!.textContent = clockString(g.sim.s.t).hhmm;
       const screen = p.querySelector<HTMLElement>(".ph-screen")!, menuView = who === "me";

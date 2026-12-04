@@ -1,3 +1,4 @@
+import { drawAnalytics, nextView, tabsHtml, CASING, DRILLING, TRIPPING, TROUBLE, type Analytics, type AnView, type Trend } from "./analytics";
 import { Scene, TransformNode, Vector3, Matrix, MeshBuilder, StandardMaterial, Color3, Mesh, DirectionalLight, HemisphericLight, Viewport, DynamicTexture, VertexBuffer, VertexData, Quaternion, ParticleSystem, Color4 } from "@babylonjs/core";
 import { Rig, F } from "./rig";
 import { Finale } from "./finale";
@@ -147,7 +148,37 @@ export class Game {
   // ---------- days vs depth curve (shown while paused) ----------
   depthLog: [number, number][] = [];            // [sim minutes, depth ft]
   private logT = -1;
+  // the same, richer, for the analytics platform: bit depth, cost and what was going on
+  trend: Trend[] = [];
+  private sampleTrend() {
+    const s = this.sim.s, last = this.trend[this.trend.length - 1];
+    if (this.astMode) return;
+    const kind = s.mode === "tripping" ? TRIPPING : s.mode === "shutin" || s.mode === "killing" ? TROUBLE : s.mode === "casing" || s.mode === "done" ? CASING : DRILLING;
+    if (!last || s.t - last[0] >= 15 || kind !== last[4]) this.trend.push([s.t, s.depth, this.sim.bitDepth, s.cost, kind]);
+    if (this.trend.length > 1500) this.trend = this.trend.filter((_, i) => i % 2 === 0 || i > 1400);
+  }
+  analytics(): Analytics {
+    const s = this.sim.s;
+    return { trend: this.trend, t: s.t, depth: s.depth, bit: this.sim.bitDepth, cost: s.cost, mode: s.mode, casing: s.casing.phase, mw: s.mw, rop: s.rop, kicks: s.kick.count, trips: s.stats.trips, connections: s.stats.connections, incidents: this.incidents };
+  }
+  anView: AnView = "dvd";
+  /** the company man's computer: the analytics platform, full size, with the EDR as one of its tabs */
+  openAnalytics() {
+    let drawn = 0;
+    const draw = () => {
+      const cv = document.querySelector<HTMLCanvasElement>("#panel .ancanvas"); if (!cv) return;
+      const now = performance.now(); if (now - drawn < 250) return; drawn = now;
+      drawAnalytics(cv.getContext("2d")!, this.anView, this.analytics(), this.scrData);
+    };
+    const p = this.open(`<div class="antabs">${tabsHtml(this.anView)}</div><canvas class="ancanvas" width="900" height="620"></canvas><div class="btns"><button class="b alt" data-close>Close</button></div>`, { live: true, tick: draw });
+    p.classList.add("anpanel"); this.closeBtn(p);
+    const show = (v: AnView) => { this.anView = v; p.querySelector(".antabs")!.innerHTML = tabsHtml(v); drawn = 0; draw(); bind(); };
+    const bind = () => p.querySelectorAll<HTMLButtonElement>(".antab").forEach((b) => b.onclick = () => { this.sfx.click(); show(b.dataset.v as AnView); });
+    p.querySelector<HTMLCanvasElement>(".ancanvas")!.onclick = () => { this.sfx.click(); show(nextView(this.anView)); };
+    bind(); draw();
+  }
   private sampleDepth() {
+    this.sampleTrend();
     const s = this.sim.s, last = this.depthLog[this.depthLog.length - 1];
     if (!last || s.t - last[0] >= 20 || Math.abs(s.depth - last[1]) >= 25) this.depthLog.push([s.t, s.depth]);
     if (this.depthLog.length > 4000) this.depthLog.splice(1, 2);
@@ -843,10 +874,12 @@ export class Game {
       ${this.statRow("Cost to date", money(s.cost), s.cost > WELL.afe ? "bad" : "")}${this.statRow("AFE", money(WELL.afe))}
       ${this.statRow("Remaining depth", fmt(WELL.td - s.depth) + " ft")}${this.statRow("Casing ordered", this.casingOrder ? this.casingOrder + " joints" : "No", this.casingOrder ? "ok" : "warn")}
       <div class="btns">
+        <button class="b green" data-a="boreroom">Open BoreRoom analytics</button>
         <button class="b" data-a="casing" ${this.casingOrder ? "disabled" : ""}>Order 9⅝″ casing</button>
         <button class="b alt" data-a="report">Submit daily report</button>
         <button class="b alt" data-close>Close</button></div>`);
     this.closeBtn(p);
+    p.querySelector<HTMLButtonElement>("[data-a=boreroom]")!.onclick = () => this.openAnalytics();
     p.querySelector<HTMLButtonElement>("[data-a=report]")!.onclick = () => {
       this.ui.closePanel();
       const day = clockString(s.t).day;
@@ -1167,7 +1200,7 @@ export class Game {
       for (const [k, v] of Object.entries(this.flags)) { try { JSON.stringify(v); flags[k] = v; } catch { /* skip things that can't be saved */ } }
       const p = this.player, onFoot = !this.veh.riding;
       localStorage.setItem(Game.slotKey(this.slot), JSON.stringify({ v: 1, at: Date.now(), s: this.sim.s, hold: this.sim.hold, accumDead: this.sim.accumDead,
-        approval: this.approval, morale: this.morale, incidents: this.incidents, flags, depthLog: this.depthLog, done: [...this.doneIds], realT: this.realT, fishing: this.outskirts.fishSave(),
+        approval: this.approval, morale: this.morale, incidents: this.incidents, flags, depthLog: this.depthLog, trend: this.trend, done: [...this.doneIds], realT: this.realT, fishing: this.outskirts.fishSave(),
         ppe: p.body.ppe.length ? p.body.ppe[0].isEnabled(false) : false, pos: onFoot && !this.outskirts.boat.aboard ? [p.pos.x, p.pos.y, p.pos.z, p.yaw] : null, boat: this.outskirts.boatSave(),
         veh: !onFoot && this.veh.active && this.veh.active.kind !== "drone" ? { id: this.veh.active.id, x: this.veh.active.x, z: this.veh.active.z, yaw: this.veh.active.yaw } : null }));
     } catch { /* storage full or blocked */ }
@@ -1183,6 +1216,8 @@ export class Game {
       this.approval = d.approval; this.morale = d.morale; this.incidents = d.incidents; this.flags = d.flags ?? {}; this.realT = d.realT ?? 0;
       this.outskirts.fishLoad(d.fishing); this.outskirts.afterLoad(); this.outskirts.boatLoad(d.boat);
       this.doneIds = new Set<string>(d.done ?? []); this.depthLog = d.depthLog ?? [];
+      // a save from before the analytics platform: rebuild what we can from the depth curve
+      this.trend = d.trend ?? this.depthLog.map(([t, depth]) => [t, depth, depth, 2_050_000 + ((d.s.cost - 2_050_000) * t) / Math.max(1, d.s.t), DRILLING] as Trend);
       this.queue = this.allMissions.filter((m) => !this.doneIds.has(m.id));
       this.missionNo = this.doneIds.size;
       this.rig.setWindmill(!this.doneIds.has("windmill"));

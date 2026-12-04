@@ -568,6 +568,7 @@ export class Game {
         <div class="recwrap"><canvas id="ddmain" width="960" height="400"></canvas></div>
         </div>
         <div class="cab-right">
+          <div id="ddjob"></div>
           <div class="hint">Drilling mode <span style="color:var(--dim)">(keys 1 · 2 · 3)</span></div>
           <div class="btns" style="margin:4px 0 10px"><button class="b" id="dm_rotate">Rotate</button><button class="b" id="dm_slide">Slide</button><button class="b" id="dm_osc">Oscillating slide</button></div>
           <div class="hint">Toolface: set <b id="d_tfs"></b> · actual <b id="d_tfa"></b> <span style="color:var(--dim)">(A / D)</span></div>
@@ -627,7 +628,15 @@ export class Game {
     q("pl_reset").onclick = () => { wps = DEFAULT_WPS.map((p) => [p[0], p[1]] as [number, number]); this.sfx.click(); };
     q("pl_early").onclick = () => { wps = presetWps("early"); editing = true; this.sfx.click(); };
     q("pl_straight").onclick = () => { wps = presetWps("straight"); editing = true; this.sfx.click(); };
+    let jobSig = "";
+    const jobCard = () => {
+      const a = this.active?.m.id === "target" ? this.active : null, sig = a ? String(a.i) : "";
+      if (sig === jobSig) return; jobSig = sig;
+      const how = ["Sit in the directional driller's seat.", "Click <b>Reset</b>, then <b>Draw plan</b>. Drag <b>dot 4</b> onto the middle of the orange <b>TARGET</b>. Keep MAX DLS at 5.0 or less, then click <b>Apply plan</b>.", "Click <b>Take a check shot</b> until one passes.", "Drill 250 ft from this seat, staying within 40 ft of the plan. <b>1 · 2 · 3</b> change mode, <b>A / D</b> turn the toolface."];
+      q("ddjob").innerHTML = a ? `<div style="border:2px solid #ff8a1a;border-radius:8px;padding:8px 10px;margin-bottom:10px;background:rgba(255,138,26,.12);font-size:13px;line-height:1.4"><b style="color:#ff8a1a">MOVING TARGET</b>${how.map((h, i) => (i ? `<div style="margin-top:4px;opacity:${i === a.i ? 1 : 0.45}">${i < a.i ? "✓" : i + "."} ${h}</div>` : "")).join("")}</div>` : "";
+    };
     (this.ui as any).panelTick = () => {
+      jobCard();
       list.forEach((g, i) => { g.cv.getContext("2d")?.drawImage(g.src, 0, 0, g.cv.width, g.cv.height); g.cv.style.outline = i === ddSel ? "2px solid #f4c04a" : "none"; });
       if (editing) { const rx = mainCv.getContext("2d"); if (rx) drawPlanEditor(rx, mainCv.width, mainCv.height, dd, wps, drag); } else this.drawMain(mainCv, list[ddSel]);
       const set = (id: string, v: string, cls = "") => { const e = q(id); e.textContent = v; e.className = cls; };

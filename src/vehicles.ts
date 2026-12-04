@@ -1117,6 +1117,7 @@ export class Vehicles {
     if (hit("KeyK")) d.checkShot();
     const sv = d.lastSurvey, tp = d.toPlan;
     this.hud.textContent = `${st.name.toUpperCase()} — ${d.mode === "rotate" ? "ROTATING" : d.mode === "slide" ? "SLIDING" : "OSCILLATING SLIDE"}   INC ${d.inc.toFixed(1)}°   AZI ${sv.azi.toFixed(0)}° (survey)   TOOLFACE set ${d.tfSet.toFixed(0)}° / ${d.tf.toFixed(0)}°\n`
-      + `${Math.round(s.depth).toLocaleString()} ft   ROP ${Math.round(s.rop)} ft/hr   ${tp.dist.toFixed(0)} ft off plan   SF ${Math.min(...d.acNow.map((a) => a.sf)).toFixed(2)}   ${drilling ? "" : "(drill to see the well respond)"}\n`;
+      + `${Math.round(s.depth).toLocaleString()} ft   ROP ${Math.round(s.rop)} ft/hr   ${tp.dist.toFixed(0)} ft off plan   SF ${Math.min(...d.acNow.map((a) => a.sf)).toFixed(2)}   ${drilling ? "" : "(drill to see the well respond)"}\n`
+      + d.guide.advice;
   }
 }

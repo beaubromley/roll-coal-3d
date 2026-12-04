@@ -169,8 +169,8 @@ export function defineMissions(g: Game) {
     const miss = () => Math.min(...PLAN_PTS.map((p) => Math.hypot(vsOf(p) - T[0], p.tvd - T[1])));
     const seated = () => g.veh.isSeated(1) || g.veh.isSeated(2);
     let lastD = 0;
-    SD({ id: "target", title: "Moving Target", sub: "Geology has moved the landing zone. Redraw the well plan to hit the new target, check your survey, then steer the hole yourself.", trigger: () => false, auto: () => g.sinceDone() >= 6 && s.depth >= 1500 && !g.flags.finish, a: 0.5, m: 6,
-      start: () => { g.dd.target = T; g.flags.ddFt = 0; g.radio("tex", "Geology moved the target on us, boss. Come sit with me. We need a new plan.", 9000); },
+    SD({ id: "target", title: "Moving Target", sub: "Geology has moved the landing zone inside the Wolfcamp A. Redraw the well plan to hit the new target, check your survey, then steer the hole yourself.", trigger: () => false, auto: () => g.sinceDone() >= 6 && s.depth >= 1500 && !g.flags.finish, a: 0.5, m: 6,
+      start: () => { g.dd.target = T; g.flags.ddFt = 0; g.radio("tex", "Geology moved our Wolfcamp target, boss. Come sit with me. We need a new plan.", 9000); },
       steps: [
         { text: "Sit in the directional driller's seat (rig floor cabin)", at: sy(S.cabin), enter: () => { g.dd.target = T; }, watch: seated },
         { text: "Directional console: Draw plan, bend it through the orange target (no more than 5° per 100 ft), then Apply plan", at: sy(S.cabin), watch: () => miss() <= 70 && planStats().maxDls <= 5 },

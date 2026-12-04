@@ -28,7 +28,7 @@ export function makeReport(d: ReportInput): Report {
     ["Crew", LETTERS[crew], `morale ${Math.round(d.morale)}%`],
     ["Well control", LETTERS[control], d.kicks ? `${d.kicks} kick${d.kicks > 1 ? "s" : ""}${d.fractured ? ", broke the shoe" : d.cleanKill ? ", textbook kill" : ""}` : "no kicks"],
   ];
-  const worst = d.fractured ? "Broke down the shoe. The word 'fractured' was used in an email." : d.worst ? `${d.worst.charAt(0) + d.worst.slice(1).toLowerCase()}. There was a stand-down.` : d.lateShut ? "Dale had to shut the well in without you." : d.trips > 2 ? `${d.trips} bit trips. The bit vendor sends their thanks.` : "Nothing on record. Houston assumes it was hidden well.";
+  const worst = d.fractured ? "Broke down the shoe. The word 'fractured' was used in an email." : d.worst ? `${d.worst.charAt(0) + d.worst.slice(1).toLowerCase()}. There was a stand-down.` : d.lateShut ? "Cornbread had to shut the well in without you." : d.trips > 2 ? `${d.trips} bit trips. The bit vendor sends their thanks.` : "Nothing on record. Houston assumes it was hidden well.";
   const best = d.cleanKill ? "A textbook kill. Marcus has mentioned it twice." : d.incidents === 0 ? "Sent everybody home the way they came." : d.cost <= WELL.afe ? "Brought it in under AFE." : d.sides >= 3 ? "Handled a lot of things that were not your job." : d.calledMom ? "Called your mother." : "Stayed until the end. That counts.";
   const headline = d.fractured ? "LOCAL WELL NOW CONNECTED TO ADDITIONAL PLACES"
     : d.incidents >= 3 ? "RIG DAYS WITHOUT INCIDENT SIGN WORN OUT FROM FLIPPING"

@@ -333,7 +333,6 @@ export function buildRig(scene: Scene, opts: { bump?: boolean; kit?: Kit | null 
   b.slab("lamp", 3.9, F + 2.94, -4.4, 5.5, F + 3.0, -4.0); b.slab("lamp", 3.9, F + 2.94, -2.3, 5.5, F + 3.0, -1.9);
   b.slab("steel", 4.4, F + 3.12, -4.6, 5.8, F + 3.5, -3.4);
   b.slab("white", 6.4, F, 1.0, 6.8, F + 0.9, 1.4, true);
-  b.slab("white", 3.0, F + 1.4, 1.42, 3.9, F + 2.2, 1.46); b.slab("red", 3.05, F + 1.45, 1.415, 3.4, F + 1.5, 1.45);     // whiteboard on the north wall
   b.slab("black", 3.0, F + 0.01, 0.8, 3.8, F + 0.03, 1.4);
   b.label("DRILLER", 4.8, F + 2.6, 1.58, 1.6, 0.4, Math.PI, "#233a52", "#ffd24a", 60);
   // company wrap on the outside walls: a dark band with the rig name

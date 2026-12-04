@@ -95,7 +95,7 @@ export function drawDd(kind: string, c: CanvasRenderingContext2D, dd: Dd, t: num
       head(c, "STEERING", dd.mode === "rotate" ? "ROTATE" : dd.mode === "slide" ? "SLIDE" : "OSCILLATING SLIDE");
       const modes: [string, string][] = [["rotate", "ROTATE"], ["slide", "SLIDE"], ["osc", "OSC SLIDE"]];
       modes.forEach(([m, label], i) => { const x = 8 + i * 82, on = dd.mode === m; c.fillStyle = on ? "#1c5a34" : PANEL; c.fillRect(x, 26, 76, 22); c.strokeStyle = on ? GRN : EDGE; c.strokeRect(x + 0.5, 26.5, 75, 21); c.fillStyle = on ? TX : DIM; c.font = "bold 10px monospace"; c.textAlign = "center"; c.fillText(label, x + 38, 37); });
-      const rows: [string, string][] = [["INC", dd.inc.toFixed(2) + "°"], ["AZI (surveyed)", dd.lastSurvey.azi.toFixed(1) + "°"], ["PLAN INC", planAt(dd.bit.md).inc.toFixed(1) + "°"], ["ROP FACTOR", dd.mode === "rotate" ? "100 %" : dd.mode === "slide" ? "60 %" : "80 %"]];
+      const rows: [string, string][] = [["INC", dd.inc.toFixed(2) + "°"], ["AZI (surveyed)", dd.lastSurvey.azi.toFixed(1) + "°"], ["PLAN INC", planAt(dd.bit.md).inc.toFixed(1) + "°"], ["ROP FACTOR", dd.mode === "rotate" ? "100 %" : dd.mode === "slide" ? "20 %" : "40 %"]];
       rows.forEach(([k, v], i) => { c.textAlign = "left"; c.font = "9px monospace"; c.fillStyle = DIM; c.fillText(k, 10, 68 + i * 20); c.textAlign = "right"; c.font = "bold 13px monospace"; c.fillStyle = TX; c.fillText(v, 246, 68 + i * 20); });
       c.textAlign = "left"; c.font = "8px monospace"; c.fillStyle = DIM; c.fillText("click a screen to change mode, toolface, take a check shot", 8, 150);
       return true;
@@ -140,7 +140,7 @@ export function drawDd(kind: string, c: CanvasRenderingContext2D, dd: Dd, t: num
       c.textAlign = "left"; c.fillText("TVD", 2, S.y + 4); c.fillText("VS", S.x + S.w - 8, S.y + S.h + 7);
       // the type log: GR against TVD, the target zone shaded, the bit marked
       c.fillStyle = "#0a0d11"; c.fillRect(L.x, L.y, L.w, L.h); c.strokeStyle = EDGE; c.strokeRect(L.x + 0.5, L.y + 0.5, L.w - 1, L.h - 1);
-      c.fillStyle = PANEL; c.fillRect(L.x + 1, L.y + 1, L.w - 2, 8); c.fillStyle = GRN; c.font = "bold 6px monospace"; c.textAlign = "center"; c.fillText("TYPE LOG  GR", L.x + L.w / 2, L.y + 5);
+      c.fillStyle = PANEL; c.fillRect(L.x + 1, L.y + 1, L.w - 2, 8); c.fillStyle = GRN; c.font = "bold 6px monospace"; c.textAlign = "center"; c.fillText("TYPE LOG  GR", L.x + L.w / 2, L.y + 5); c.fillStyle = "#ff8a1a"; c.font = "bold 7px monospace"; c.textAlign = "right"; c.fillText("TARGET: WOLFCAMP A", S.x + S.w - 3, S.y + 7);
       const ty = (tvd: number) => L.y + 10 + ((tvd - tv0) / (tv1 - tv0)) * (L.h - 11);
       c.fillStyle = "rgba(61,220,132,0.2)"; c.fillRect(L.x + 1, ty(pl.tvd - 40), L.w - 2, ty(pl.tvd + 40) - ty(pl.tvd - 40));
       c.strokeStyle = "#3d7fff"; c.setLineDash([3, 2]); for (const off of [-40, 40]) { c.beginPath(); c.moveTo(L.x + 1, ty(pl.tvd + off)); c.lineTo(L.x + L.w - 1, ty(pl.tvd + off)); c.stroke(); } c.setLineDash([]);
@@ -193,7 +193,7 @@ export function drawPlanEditor(c: CanvasRenderingContext2D, w: number, h: number
   // the plan being drawn: white where it is gentle, amber past 3.5 degrees per 100 ft, red past 5
   c.lineWidth = 3; for (let i = 10; i < st.length; i += 5) { const dls = Math.abs(st[i].inc - st[i - 10].inc); c.strokeStyle = dls > 5 ? RED : dls > 3.5 ? AMB : "#e6ebf0"; c.beginPath(); c.moveTo(X(vsOf(st[i - 5])), Y(st[i - 5].tvd)); c.lineTo(X(vsOf(st[i])), Y(st[i].tvd)); c.stroke(); }
   // the landing target the current job wants you to go through
-  if (dd.target) { const x = X(dd.target[0]), y = Y(dd.target[1]); c.strokeStyle = "#ff8a1a"; c.lineWidth = 2.5; for (const r of [11, 5]) { c.beginPath(); c.arc(x, y, r, 0, 6.3); c.stroke(); } c.fillStyle = "#ff8a1a"; c.font = "bold 11px monospace"; c.textAlign = "left"; c.fillText("TARGET", x + 15, y); }
+  if (dd.target) { const x = X(dd.target[0]), y = Y(dd.target[1]); c.strokeStyle = "#ff8a1a"; c.lineWidth = 2.5; for (const r of [11, 5]) { c.beginPath(); c.arc(x, y, r, 0, 6.3); c.stroke(); } c.fillStyle = "#ff8a1a"; c.font = "bold 11px monospace"; c.textAlign = "left"; c.fillText("WOLFCAMP TARGET", x + 15, y); }
   c.restore(); c.strokeStyle = EDGE; c.strokeRect(L.x + 0.5, L.y + 0.5, L.w - 1, L.h - 1);
   wps.forEach((p, i) => { c.fillStyle = i === drag ? AMB : i === 0 ? "#8d98a5" : "#6cb4ff"; c.strokeStyle = "#0b0e12"; c.lineWidth = 2; c.beginPath(); c.arc(X(p[0]), Y(p[1]), 6, 0, 6.3); c.fill(); c.stroke(); c.fillStyle = TX; c.font = "bold 10px monospace"; c.textAlign = "left"; c.fillText(String(i + 1), X(p[0]) + 9, Y(p[1]) - 7); });
   c.fillStyle = DIM; c.font = "10px monospace"; c.textAlign = "right"; for (let tv = 1000; tv < m.tv1; tv += 1000) c.fillText(String(tv), L.x - 5, Y(tv)); c.textAlign = "center"; for (let v = 0; v <= m.vs1; v += 250) c.fillText(String(v), X(v), L.y + L.h + 10);
@@ -205,4 +205,31 @@ export function drawPlanEditor(c: CanvasRenderingContext2D, w: number, h: number
   c.fillStyle = TX; c.fillText("KOP " + (Number.isFinite(ps.kop) ? Math.round(ps.kop).toLocaleString("en-US") + " ft" : "none") + "   ends TVD " + Math.round(ps.tvdEnd).toLocaleString("en-US") + "  VS " + Math.round(ps.vsEnd) + "  INC " + ps.incEnd.toFixed(0) + "°", L.x + 8, L.y + L.h - 24);
   c.fillStyle = Math.min(sf0, sf1) < 1.5 ? (Math.min(sf0, sf1) < 1 ? RED : AMB) : GRN; c.fillText("closest to 502H: SF " + sf0.toFixed(2) + "   504H: SF " + sf1.toFixed(2), L.x + 8, L.y + L.h - 8);
   c.restore();
+}
+
+/** the steering target: the line is the middle, the dot is the bit (solid now, hollow in 100 ft), the arrow is the toolface that brings it back */
+export function drawGuide(c: CanvasRenderingContext2D, w: number, h: number, dd: Dd) {
+  const g = dd.guide, cx = h / 2, cy = h / 2, R = h / 2 - 20, FULL = 50, k = R / FULL;
+  const text = (s: string, x: number, y: number, size: number, col: string, align: CanvasTextAlign = "center") => { c.font = "bold " + size + "px monospace"; c.fillStyle = col; c.textAlign = align; c.textBaseline = "middle"; c.fillText(s, x, y); };
+  c.clearRect(0, 0, w, h); c.fillStyle = "#0b0e12"; c.fillRect(0, 0, w, h);
+  c.fillStyle = "rgba(61,220,132,.16)"; c.beginPath(); c.arc(cx, cy, 10 * k, 0, 6.3); c.fill();
+  for (const r of [10, 25, 40]) { c.strokeStyle = r === 40 ? "#ffb02a" : "#2e3844"; c.lineWidth = 1.5; c.beginPath(); c.arc(cx, cy, r * k, 0, 6.3); c.stroke(); text(r + "", cx + 3, cy - r * k - 6, 9, "#6b7785", "left"); }
+  c.strokeStyle = "#2e3844"; c.beginPath(); c.moveTo(cx - R, cy); c.lineTo(cx + R, cy); c.moveTo(cx, cy - R); c.lineTo(cx, cy + R); c.stroke();
+  text("HIGH", cx, 9, 11, "#8d98a5"); text("LOW", cx, h - 9, 11, "#8d98a5"); text("L", cx - R - 9, cy, 11, "#8d98a5"); text("R", cx + R + 9, cy, 11, "#8d98a5");
+  const at = (q: { high: number; right: number }) => { const l = Math.hypot(q.high, q.right), s = l > FULL ? FULL / l : 1; return [cx + q.right * s * k, cy - q.high * s * k] as const; };
+  const [nx, ny] = at(g.now), [ax, ay] = at(g.ahead), col = g.off <= 10 ? "#3ddc84" : g.off <= 40 ? "#ffb02a" : "#ff5a4a";
+  c.strokeStyle = col; c.setLineDash([3, 3]); c.lineWidth = 1.5; c.beginPath(); c.moveTo(nx, ny); c.lineTo(ax, ay); c.stroke(); c.setLineDash([]);
+  c.beginPath(); c.arc(ax, ay, 5, 0, 6.3); c.stroke();
+  c.fillStyle = col; c.beginPath(); c.arc(nx, ny, 7, 0, 6.3); c.fill();
+  const arrow = (deg: number, color: string, len: number, width: number) => { const a = (deg * Math.PI) / 180, x = cx + Math.sin(a) * len, y = cy - Math.cos(a) * len; c.strokeStyle = color; c.fillStyle = color; c.lineWidth = width; c.beginPath(); c.moveTo(cx, cy); c.lineTo(x, y); c.stroke(); c.beginPath(); c.arc(x, y, width + 1.5, 0, 6.3); c.fill(); };
+  if (dd.mode !== "rotate") arrow(dd.tf, "#4ad8ff", R * 0.92, 3);
+  if (g.slide) arrow(g.tf, "rgba(255,176,42,.9)", R * 0.7, 2);
+  const x = h + 14;
+  text(g.off.toFixed(0) + " ft off", x, 30, 26, col, "left");
+  text(Math.abs(g.now.high).toFixed(0) + " ft " + (g.now.high >= 0 ? "high" : "low"), x, 60, 13, "#e6ebf0", "left");
+  text(Math.abs(g.now.right).toFixed(0) + " ft " + (g.now.right >= 0 ? "right" : "left"), x, 78, 13, "#e6ebf0", "left");
+  text("in 100 ft: " + g.offAhead.toFixed(0) + " ft", x, 100, 12, "#8d98a5", "left");
+  text(g.slide ? "SLIDE" : "ROTATE", x, 134, 24, g.slide ? "#ffb02a" : "#3ddc84", "left");
+  text(g.slide ? "hold " + g.tf + "° · " + g.word : "on the line", x, 158, 13, g.slide ? "#ffb02a" : "#3ddc84", "left");
+  text(dd.mode === "rotate" ? "rotating" : "face " + Math.round(dd.tf) + "°", x, 180, 12, "#4ad8ff", "left");
 }

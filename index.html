@@ -97,11 +97,14 @@
 
   #toast { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); font-family: var(--display); font-size: clamp(28px, 5vw, 56px); color: var(--gold); text-transform: uppercase; text-align: center; opacity: 0; transition: opacity .35s; letter-spacing: 1px; }
   #toast.show { opacity: 1; }
+  #strip { display: none !important; }      /* the row of numbers along the bottom is gone: depths are top right, the rest is on the EDR and consoles */
   #mapwrap { display: none !important; }   /* the minimap is gone: the pins on screen show where to go */
   #keycard { position: fixed; left: 18px; bottom: 18px; z-index: 6; display: none; width: 214px; max-height: calc(100vh - 230px); overflow: hidden; box-sizing: border-box; padding: 8px 10px 9px; background: rgba(8,13,20,.74); border: 2px solid var(--gold); border-radius: 8px; color: #fff; font-family: var(--display); letter-spacing: .8px; pointer-events: none; }
   #keycard.min { width: auto; font-size: 12px; padding: 5px 9px; }
   #keycard .kc-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 14px; text-transform: uppercase; color: var(--gold); } #keycard .kc-head b { font-weight: normal; } #keycard .kc-head span { font-size: 10px; color: #9fb0c0; }
   #keycard small { display: block; margin: 6px 0 2px; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: #8fa0b2; border-bottom: 1px solid rgba(255,255,255,.14); }
+  #keycard .kc-keys.wasd { display: grid; grid-template-columns: repeat(3, 21px); grid-auto-rows: 17px; gap: 3px 2px; }
+  #keycard .wasd kbd { grid-row: 2; } #keycard .wasd .kW { grid-row: 1; grid-column: 2; } #keycard .wasd .kA { grid-column: 1; } #keycard .wasd .kS { grid-column: 2; } #keycard .wasd .kD { grid-column: 3; }
   #keycard .kc-row { display: flex; align-items: center; gap: 8px; margin-top: 3px; } #keycard .kc-keys { display: flex; gap: 2px; flex: none; min-width: 74px; } #keycard em { font-style: normal; font-size: 12px; line-height: 1.15; }
   #keycard kbd { display: inline-block; min-width: 11px; padding: 1px 4px; text-align: center; font-family: var(--display); font-size: 11px; color: #111; background: #f2ead2; border-radius: 3px; box-shadow: 0 2px 0 #8a6a1a; }
   #toast small { display: block; font-family: var(--display); font-size: 23px; line-height: 1.35; color: #fff; letter-spacing: .6px; text-transform: none; margin: 10px auto 0; max-width: min(920px, 88vw); padding: 10px 18px; background: rgba(8,13,20,.78); border-radius: 6px; text-shadow: 0 2px 4px rgba(0,0,0,.8); }
@@ -164,6 +167,10 @@
   .cabwide .recwrap canvas { height: 40vh; margin-bottom: 6px; }
   .cabwide #ddmain { height: 50vh; }
   .cabwide #ddgrid canvas { height: 11vh; }
+  .cabwide.dd2 { grid-template-columns: minmax(0, 2.5fr) minmax(0, 1fr); }
+  .recpair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .cabwide .recpair canvas { height: auto; aspect-ratio: 8 / 5; max-height: 58vh; object-fit: contain; }
+  .cabwide .recpair canvas#ddmain { border-color: #f4c04a; } .cabwide .recpair canvas#ddmain2 { border-color: #4ad8ff; }
+  .cabwide .recpair.editing { grid-template-columns: 1fr; } .cabwide .recpair.editing canvas#ddmain { aspect-ratio: 12 / 5; } .cabwide .recpair.editing canvas#ddmain2 { display: none; }
   .cabwide #abars { height: 25vh !important; }
   .cabwide .cab-left { display: grid; grid-template-columns: 1fr 1fr; column-gap: 18px; }
   .cabwide .row { padding: 3px 0; font-size: 13px; }
@@ -389,8 +396,8 @@
   /* pause goes top centre, so the figures can sit right in the corner: clock beside depth/days/cost, bars underneath */
   body.touch #tb-pause { right: auto; left: 50%; transform: translateX(-50%); width: 52px; height: 44px; }
   body.touch #status { right: max(8px, env(safe-area-inset-right)); top: 4px; width: 300px; display: grid; grid-template-columns: auto 1fr; column-gap: 10px; align-items: start; justify-items: end; }
-  body.touch #status > .gta { grid-column: 1; grid-row: 1; } body.touch #status > .wellstats { grid-column: 2; grid-row: 1; white-space: nowrap; } body.touch #status > .bar { grid-column: 1 / 3; margin-top: 2px; } body.touch #status > #stars { display: none; }
-  body.touch #status { top: 6px; row-gap: 0; } body.touch #status > .wellstats { margin-top: 0; line-height: 1.15; } body.touch #status > .wellstats * { line-height: 1.15; font-size: 13px !important; } body.touch #status > .bar { margin-top: 0; height: 13px; line-height: 13px; } body.touch #status > .bar .val { font-size: 12px; }
+  body.touch #status > .gta { grid-column: 1; grid-row: 1; } body.touch #status > #wellstats { grid-column: 2; grid-row: 1; white-space: nowrap; } body.touch #status > .bar { grid-column: 1 / 3; margin-top: 2px; } body.touch #status > #stars { display: none; }
+  body.touch #status { top: 6px; row-gap: 0; } body.touch #status > #wellstats { margin-top: 0; line-height: 1.15; } body.touch #status > #wellstats * { line-height: 1.15; font-size: 13px !important; } body.touch #status > .bar { margin-top: 0; height: 13px; line-height: 13px; } body.touch #status > .bar .val { font-size: 12px; }
   body.touch #status { top: 10px; }
   /* switching what you hold: right above RUN, with the use button (call, fire, cast) stacked above it */
   body.touch #itembar { left: auto !important; top: auto !important; transform: none !important; right: max(14px, env(safe-area-inset-right)) !important; bottom: calc(max(18px, env(safe-area-inset-bottom)) + 218px) !important; flex-direction: column-reverse !important; align-items: stretch; }
@@ -402,7 +409,7 @@
   @media (orientation: landscape) { body.touch #status { right: calc(max(14px, env(safe-area-inset-right)) + 122px); width: 238px; column-gap: 6px; } body.touch #itembar { width: 112px; min-width: 0 !important; } body.touch #itembar button { min-width: 0; padding: 0 4px; } body.touch #itembar button small { font-size: 8px; letter-spacing: 0; } }
   @media (orientation: portrait) {
     body.touch #mission { max-width: 40vw; } body.touch #mission .title { font-size: 19px; line-height: 1.05; } body.touch #mission .sub { max-width: 40vw; }
-    body.touch #status { width: 162px; display: block; text-align: right; } body.touch #status > .wellstats * { font-size: 12px !important; } body.touch #status > .wellstats { white-space: normal; }
+    body.touch #status { width: 162px; display: block; text-align: right; } body.touch #status > #wellstats * { font-size: 12px !important; } body.touch #status > #wellstats { white-space: normal; }
     body.touch #status > .bar { margin-top: 2px; } body.touch #status > .bar .lbl { width: 62px; } body.touch #status > .bar .track { width: 46px; }
     body.touch #radio { top: 190px; width: 72vw; max-width: 330px; } body.touch #logbtn { top: 144px; }
     body.touch #tut { top: 262px; max-width: 80vw; width: max-content; }
@@ -512,7 +519,7 @@
   <div id="status">
     <div id="gta"><div id="clock">06:00</div></div>
     <div id="cost">$0</div>
-    <div id="wellstats"><div><span>DEPTH</span><b id="ws_depth"></b></div><div><span>DAYS</span><b id="ws_days"></b></div><div><span>COST</span><b id="ws_cost"></b></div></div>
+    <div id="wellstats"><div><span>HOLE</span><b id="ws_depth"></b></div><div><span>BIT</span><b id="ws_bit"></b></div><div><span>DAYS</span><b id="ws_days"></b></div><div><span>COST</span><b id="ws_cost"></b></div></div>
     <div id="stars" style="display:none"></div>
     <div class="bar"><span class="lbl">Crew Morale</span><div class="track"><div class="fill" id="moraleFill"></div></div><span class="val shadowtext" id="moraleVal">50%</span></div>
     <div class="bar"><span class="lbl">Incidents</span><div class="track"><div class="fill" id="incFill" style="background:var(--red)"></div></div><span class="val shadowtext" id="incVal">0</span></div>

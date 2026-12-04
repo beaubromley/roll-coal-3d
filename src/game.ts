@@ -16,7 +16,7 @@ import { Items } from "./items";
 import { portraitUrl } from "./portraits";
 import { ACHIEVEMENTS, HATS, checkAchievements } from "./achievements";
 import { Dd, OFFSETS, DEFAULT_WPS, presetWps, planStats } from "./dd";
-import { drawPlanEditor, planEditorMap } from "./ddscreens";
+import { drawGuide, drawPlanEditor, planEditorMap } from "./ddscreens";
 import { Sim, WELL, clockString, formationAt, poreAt, fracAt, STALL_DP, TORQUE_MAX } from "./sim";
 import { Sfx } from "./audio";
 import { UI, Who, Choice, $ } from "./ui";
@@ -380,7 +380,7 @@ export class Game {
   /** people a vehicle can run over */
   peopleAt(): { name: string; x: number; y: number; z: number }[] {
     const out: { name: string; x: number; y: number; z: number }[] = [];
-    const names: Record<string, string> = { hand1: "A floorhand", hand2: "A floorhand", hand3: "Jimbo", derrickman: "The derrickman", mudeng: "Marcus", pusher: "Earl", guard: "Roy", vp: "The VP", driller: "Dale", dd1: "Tex" };
+    const names: Record<string, string> = { hand1: "A floorhand", hand2: "A floorhand", hand3: "Jimbo", derrickman: "The derrickman", mudeng: "Marcus", pusher: "Earl", guard: "Roy", vp: "The VP", driller: "Cornbread", dd1: "Tex" };
     for (const [k, h] of Object.entries(this.rig.humans)) if (h.root.isEnabled()) out.push({ name: names[k] ?? "Someone", x: h.root.position.x, y: h.root.position.y, z: h.root.position.z });
     for (const h of this.interns) out.push({ name: "The intern", x: h.root.position.x, y: h.root.position.y, z: h.root.position.z });
     return out;
@@ -457,7 +457,7 @@ export class Game {
       ["PDC BIT · DUCK SEASON", ["A vendor took our drilling engineer duck hunting. So now we have to run this.", "Three days in a blind, two mallards and one 'trial program.' Guess which one is ours.", "The engineer says the selection was purely technical. The engineer is still wearing waders."]],
       ["PDC BIT · SHAPED CUTTERS", ["Shaped cutters: ridged, pointed and cone-topped, so they plow and crack the rock instead of just scraping it. The brochure says 'aggressive' eleven times.", "Every cutter has its own shape and its own trademark. One of them is basically a very expensive axe.", "It's a flat cutter that went to design school. You pay by the point."]],
       ["HYBRID BIT · CONES AND PDC", ["Blades to shear it and roller cones to crush it. For when you can't decide, and neither can the budget.", "Half PDC, half tricone, all invoice.", "It has diamonds AND moving parts, so now there are two ways for it to come out of the hole wrong."]],
-      ["PDC BIT · THE FAVOURITE", ["This is the bit that drilled the last section in one run. Dale has not stopped talking about it.", "Do not touch the favourite. Dale is watching."]],
+      ["PDC BIT · THE FAVOURITE", ["This is the bit that drilled the last section in one run. Cornbread has not stopped talking about it.", "Do not touch the favourite. Cornbread is watching."]],
       ["PDC BIT · BALLED UP", ["Still packed with gumbo from the last well. Nobody wants to be the one to pressure wash it.", "It stopped drilling because it turned into a ball of clay. It remains proud of itself."]],
     ];
     BITS.forEach(([title, lines], i) => bha("pdc" + i, title.replace("PDC BIT", "Look at the PDC bit").replace("HYBRID BIT", "Look at the hybrid bit"), title, lines));
@@ -479,7 +479,7 @@ export class Game {
     quip(yard(-20.8, 1.2, -58), "Look up at the flare", "FLARE STACK", ["Burning off gas, and any chance of a quiet word with the neighbours.", "Hank says you can see it from his bedroom. Hank has mentioned this several times."]);
     quip(yard(20.5, 1.4, -58.4), "Count the mud products", "MUD PRODUCTS", ["Forty pallets of sacks. The mud engineer says it's the minimum. The mud engineer is paid by the sack.", "One pallet is labelled LCM. One is labelled MISC. MISC is the expensive one.", "Left out in the rain since the last well. Now it's one very large sack."], 3.5);
     quip(yard(52, 1.6, -4), "Read the VFD house door", "VFD / SCR HOUSE", ["DANGER: HIGH VOLTAGE. Under it, in marker: ALSO THE ELECTRICIAN'S NAP SPOT.", "The only room on location with good air conditioning. Strictly for the equipment. Officially."]);
-    quip(() => S.drawworks, "Look at the drawworks", "DRAWWORKS", ["The drawworks lifts half a million pounds. Dale lifts his coffee. Both are very serious about it.", "The brake bands were 'just changed.' Nobody will say in which year."], 2.2);
+    quip(() => S.drawworks, "Look at the drawworks", "DRAWWORKS", ["The drawworks lifts half a million pounds. Cornbread lifts his coffee. Both are very serious about it.", "The brake bands were 'just changed.' Nobody will say in which year."], 2.2);
     quip(() => S.doghouse, "Look around the doghouse", "DOGHOUSE", ["The driller's office: one bench, four hard hats and a smell with seniority.", "The tour sheet says everything is fine. The tour sheet was filled out before the tour.", "A sign says CLEAN UP AFTER YOURSELF. It is the dirtiest thing in here."], 2.2);
     quip(() => S.muster, "Check the muster point", "MUSTER POINT", ["In an emergency, gather here. In a lunch emergency, gather at the donuts.", "Last drill, everyone showed up. Eventually. One by truck."]);
     quip(() => S.porta, "Consider the porta-john", "PORTA-JOHN", ["Serviced weekly. It is not that day. It is never that day.", "Hold your breath, keep your gloves on, and trust nothing.", "It's 108 degrees outside. In there it's a different number."]);
@@ -560,15 +560,20 @@ export class Game {
     if (withPanel) { if (toDd) this.openDdScreens(); else this.openCabin("all"); }
   }
   /** the directional drillers' screens and controls, from either of their seats: mode, toolface, check shots, the plan, surveys and anti-collision */
+  /** which small screens are on the two big monitors, and which monitor changes next */
+  private ddShow: [string, string] = ["plan", "geo"]; private ddNext = 0;
   openDdScreens() {
-    const dd = this.dd;
+    const dd = this.dd, dual = window.innerWidth >= 1100 && !document.body.classList.contains("touch");
     const p = this.open(`<div class="eyebrow">Directional Driller</div><h2>Directional Console</h2>
       <div class="cabwide"><div class="cabl">
       <div class="scrgrid" id="ddgrid" style="grid-template-columns:repeat(4,1fr)"></div>
-        <div class="recwrap"><canvas id="ddmain" width="960" height="400"></canvas></div>
+        <div class="recwrap${dual ? " recpair" : ""}"><canvas id="ddmain" width="${dual ? 800 : 960}" height="${dual ? 500 : 400}"></canvas>${dual ? '<canvas id="ddmain2" width="800" height="500"></canvas>' : ""}</div>
+        ${dual ? '<div class="hint">Click a small screen to put it on a monitor. They take turns.</div>' : ""}
         </div>
         <div class="cab-right">
           <div id="ddjob"></div>
+          <canvas id="ddguide" width="360" height="200" style="width:100%;display:block;border:2px solid #000;border-radius:8px;margin-bottom:8px"></canvas>
+          <div class="hint" style="margin:-4px 0 10px">Dot = your bit against the line (hollow = 100 ft ahead). Orange = toolface to hold. Blue = your toolface.</div>
           <div class="hint">Drilling mode <span style="color:var(--dim)">(keys 1 · 2 · 3)</span></div>
           <div class="btns" style="margin:4px 0 10px"><button class="b" id="dm_rotate">Rotate</button><button class="b" id="dm_slide">Slide</button><button class="b" id="dm_osc">Oscillating slide</button></div>
           <div class="hint">Toolface: set <b id="d_tfs"></b> · actual <b id="d_tfa"></b> <span style="color:var(--dim)">(A / D)</span></div>
@@ -593,12 +598,13 @@ export class Game {
             </div>
         </div></div>
       <div class="btns"><button class="b alt" id="ddflip">Move to the driller's chair (Tab)</button><button class="b alt" data-close>Close</button></div>`, { wide: true, live: true });
+    if (dual) p.querySelector(".cabwide")!.classList.add("dd2");
     this.closeBtn(p);
     const q = <T extends HTMLElement>(id: string) => p.querySelector<T>("#" + id)!;
     q("ddflip").onclick = () => this.flipSeat(true);
     let ddSel = 0;
     const grid = q("ddgrid"), list: { cv: HTMLCanvasElement; src: HTMLCanvasElement; kind: string }[] = [];
-    for (const m of this.rig.monitors.filter((x) => x.grp === "dd")) { const cv = document.createElement("canvas"); cv.width = 256; { const sc2 = m.tex.getContext().canvas as HTMLCanvasElement; cv.height = Math.round(256 * sc2.height / sc2.width); } cv.style.gridRow = String(m.slot![0] + 1); cv.style.gridColumn = (m.slot![1] + 1) + " / span " + (m.span ?? 1); cv.style.cursor = "pointer"; const idx = list.length; cv.onclick = () => { ddSel = idx; this.sfx.click(); }; grid.appendChild(cv); list.push({ cv, src: m.tex.getContext().canvas as HTMLCanvasElement, kind: m.kind }); }
+    for (const m of this.rig.monitors.filter((x) => x.grp === "dd")) { const cv = document.createElement("canvas"); cv.width = 256; { const sc2 = m.tex.getContext().canvas as HTMLCanvasElement; cv.height = Math.round(256 * sc2.height / sc2.width); } cv.style.gridRow = String(m.slot![0] + 1); cv.style.gridColumn = (m.slot![1] + 1) + " / span " + (m.span ?? 1); cv.style.cursor = "pointer"; const idx = list.length; cv.onclick = () => { if (dual) { this.ddShow[this.ddNext] = m.kind; this.ddNext = 1 - this.ddNext; } else ddSel = idx; this.sfx.click(); }; grid.appendChild(cv); list.push({ cv, src: m.tex.getContext().canvas as HTMLCanvasElement, kind: m.kind }); }
     q("dm_rotate").onclick = () => dd.setMode("rotate"); q("dm_slide").onclick = () => dd.setMode("slide"); q("dm_osc").onclick = () => dd.setMode("osc");
     q<HTMLInputElement>("dtf").oninput = (ev) => dd.setTf(Number((ev.target as HTMLInputElement).value));
     p.querySelectorAll<HTMLButtonElement>("[data-tf]").forEach((b) => b.onclick = () => { dd.setTf(dd.tfSet + Number(b.dataset.tf)); this.sfx.click(); });
@@ -637,8 +643,12 @@ export class Game {
     };
     (this.ui as any).panelTick = () => {
       jobCard();
-      list.forEach((g, i) => { g.cv.getContext("2d")?.drawImage(g.src, 0, 0, g.cv.width, g.cv.height); g.cv.style.outline = i === ddSel ? "2px solid #f4c04a" : "none"; });
-      if (editing) { const rx = mainCv.getContext("2d"); if (rx) drawPlanEditor(rx, mainCv.width, mainCv.height, dd, wps, drag); } else this.drawMain(mainCv, list[ddSel]);
+      { const gc = q<HTMLCanvasElement>("ddguide").getContext("2d"); if (gc) drawGuide(gc, 360, 200, dd); }
+      list.forEach((g, i) => { g.cv.getContext("2d")?.drawImage(g.src, 0, 0, g.cv.width, g.cv.height); g.cv.style.outline = (dual ? g.kind === this.ddShow[0] : i === ddSel) ? "2px solid #f4c04a" : dual && g.kind === this.ddShow[1] ? "2px solid #4ad8ff" : "none"; });
+      const second = p.querySelector<HTMLCanvasElement>("#ddmain2"), pick = (kind: string) => list.find((x) => x.kind === kind) ?? list[0];
+      // drawing a plan takes the whole width
+      if (second) { const w = editing ? 960 : 800, h = editing ? 400 : 500; if (mainCv.width !== w || mainCv.height !== h) { mainCv.width = w; mainCv.height = h; } mainCv.parentElement!.classList.toggle("editing", editing); }
+      if (editing) { const rx = mainCv.getContext("2d"); if (rx) drawPlanEditor(rx, mainCv.width, mainCv.height, dd, wps, drag); } else if (second) { this.drawMain(mainCv, pick(this.ddShow[0])); this.drawMain(second, pick(this.ddShow[1])); } else this.drawMain(mainCv, list[ddSel]);
       const set = (id: string, v: string, cls = "") => { const e = q(id); e.textContent = v; e.className = cls; };
       q("pl_edit").textContent = editing ? "Back to screens" : "Draw plan";
       { const ps = planStats(); set("pl_info", "Active plan: KOP " + (Number.isFinite(ps.kop) ? Math.round(ps.kop).toLocaleString("en-US") + " ft" : "none") + " · max " + ps.maxDls.toFixed(1) + "°/100 ft"); }
@@ -1238,7 +1248,7 @@ export class Game {
       <p>Earl pins the geo-prog to the whiteboard. Your intermediate hole runs <b>750 → 8,500 ft</b> through the Delaware Basin.</p>
       ${this.statRow("Surface → 4,300 ft", "Salt & anhydrite · pore 8.6 ppg")}${this.statRow("4,300 → 6,000 ft", "Bell / Cherry Canyon · pore 9.2 ppg")}
       ${this.statRow("6,000 ft +", "Delaware sand · pore 10.8 ppg · frac 12.0 ppg", "warn")}
-      ${this.statRow("7,000 ft +", "Gassy stringers possible · losses in Brushy Canyon", "bad")}
+      ${this.statRow("7,000 ft +", "Gassy stringers possible · losses lower down", "bad")}
       <p class="hint">Keep mud weight above pore pressure and below fracture. Your mud weight starts at 9.0 ppg.</p>
       <div class="btns"><button class="b" id="geoOk">Got it</button></div>`, {});
     p.querySelector<HTMLButtonElement>("#geoOk")!.onclick = () => { this.ui.closePanel(); done(); };
@@ -1426,7 +1436,7 @@ export class Game {
     if (!this.doneIds.has("windmill") && !(this.active && this.active.m.id === "windmill") && !this.stack.some((r) => r.m.id === "windmill")) this.activateSide("windmill");
     done?.();
   }
-  /** with the autodriller on, Dale now and then nudges a set point himself (and says so). They never wander on their own. */
+  /** with the autodriller on, Cornbread now and then nudges a set point himself (and says so). They never wander on their own. */
   /** notes that pop up when the rig needs something ordered, with the order button on the note itself */
   private supplyEl: HTMLDivElement | null = null; private supplyT = 0; private ordering = new Set<string>();
   /** order a delivery from the phone, the same as the supply notes (diesel 4,000 gal, water 500 bbl) */
@@ -1805,12 +1815,6 @@ export class Game {
   updateHud(dt: number) {
     const s = this.sim.s, c = clockString(s.t);
     const k = s.kick;
-    const items = [
-      { k: "Day " + c.day, v: c.hhmm }, { k: s.mode === "tripping" || s.mode === "casing" ? "Bit depth" : "Depth", v: fmt(this.sim.bitDepth) + " ft" }, { k: "ROP", v: fmt(s.rop) }, { k: "WOB", v: String(Math.round(s.wob)) },
-      { k: "MW ppg", v: s.mw.toFixed(1) }, { k: "SPP psi", v: fmt(s.spp) }, { k: "Diff psi", v: fmt(s.dp), warn: s.dp > STALL_DP * 0.9 }, { k: "Auto", v: s.auto.on ? "ON" : "OFF" }, { k: "Pits Δ", v: (s.pit - s.pitBase >= 0 ? "+" : "") + fmt(s.pit - s.pitBase), warn: k.active || s.loss.active },
-      { k: "Bit", v: Math.round(s.bit) + "%", warn: s.bit < 20 }, { k: "Cost / AFE", v: money(s.cost) + "/" + (WELL.afe / 1e6).toFixed(1) + "M", warn: s.cost > WELL.afe },
-    ];
-    this.ui.setStrip(items);
     this.ui.setStars(this.approval); this.ui.setBars(this.morale, this.incidents);
     let alert: string | null = null;
     if (this.astMode) alert = s.needTrip && s.mode !== "tripping" ? "THE BIT IS DEAD: TRIP OUT AT THE CONSOLE FOR A NEW ONE" : null;
@@ -1935,8 +1939,8 @@ export class Game {
     { // the corner: time of day and cost
       { const day = clockString(this.sim.s.t).day, d = Math.max(0, day - ((this.flags.lastIncDay as number | undefined) ?? -141)); if (d !== this.hudDays) { this.hudDays = d; this.rig.setDaysSince(d); } }
       { const s = this.sim.s, days = s.t / 1440, drilled = s.stats.feetDrilled, fmt0 = (n: number) => Math.round(n).toLocaleString("en-US");
-        const dep = fmt0(s.depth) + " ft", dy = "Day " + (Math.floor(days) + 1) + (days > 0.05 && drilled > 1 ? "  ·  " + fmt0(drilled / days) + " ft/day" : ""), cf = "$" + fmt0(s.cost) + "  ·  $" + fmt0(s.cost / Math.max(1, s.depth)) + "/ft";
-        const key = dep + dy + cf; if (key !== this.hudWell) { this.hudWell = key; $("ws_depth").textContent = dep; $("ws_days").textContent = dy; $("ws_cost").textContent = cf; } }
+        const dep = fmt0(s.depth) + " ft", bit = fmt0(this.sim.bitDepth) + " ft", dy = "Day " + (Math.floor(days) + 1) + (days > 0.05 && drilled > 1 ? "  ·  " + fmt0(drilled / days) + " ft/day" : ""), cf = "$" + fmt0(s.cost) + "  ·  $" + fmt0(s.cost / Math.max(1, s.depth)) + "/ft";
+        const key = dep + bit + dy + cf; if (key !== this.hudWell) { this.hudWell = key; $("ws_depth").textContent = dep; $("ws_bit").textContent = bit; $("ws_days").textContent = dy; $("ws_cost").textContent = cf; } }
       const cs = "$" + Math.round(this.sim.s.cost).toLocaleString("en-US"); if (cs !== this.hudCost) { this.hudCost = cs; $("cost").textContent = cs; }
       const ck = clockString(this.sim.s.t).hhmm; if (ck !== this.hudClock) { this.hudClock = ck; $("clock").textContent = ck; }
     }

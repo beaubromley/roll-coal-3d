@@ -11,9 +11,10 @@ export const FORMATIONS: Formation[] = [
   { name: "Bell Canyon", limit: 4519, color: "#bdb76b", hardness: 1.2, abrasiveness: 1.0 },
   { name: "Cherry Canyon", limit: 5450, color: "#cd853f", hardness: 0.6, abrasiveness: 1.3 },
   { name: "Delaware Sand", limit: 6821, color: "#daa520", hardness: 0.8, abrasiveness: 1.6 },
-  { name: "Brushy Canyon", limit: 8156, color: "#8b7355", hardness: 0.7, abrasiveness: 1.2 },
-  { name: "1st BSPG Lime", limit: 8375, color: "#dcdcdc", hardness: 1.1, abrasiveness: 1.8 },
-  { name: "Avalon A", limit: 99999, color: "#a9a9a9", hardness: 0.6, abrasiveness: 1.0 },
+  { name: "Brushy Canyon", limit: 7000, color: "#8b7355", hardness: 0.7, abrasiveness: 1.2 },
+  { name: "Avalon", limit: 7150, color: "#a9a9a9", hardness: 0.6, abrasiveness: 1.0 },
+  { name: "Bone Spring Lime", limit: 7340, color: "#dcdcdc", hardness: 1.1, abrasiveness: 1.8 },
+  { name: "Wolfcamp A", limit: 99999, color: "#ff8a1a", hardness: 0.7, abrasiveness: 1.1 },
 ];
 
 export const WELL = {

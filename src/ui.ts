@@ -3,7 +3,7 @@ export const $ = (id: string) => document.getElementById(id) as HTMLElement;
 
 export const CAST = {
   me: { name: "You (Company Man)", img: "me" },
-  dale: { name: "Big Dale — Driller", img: "driller" },
+  dale: { name: "Cornbread — Driller", img: "driller" },
   earl: { name: "Earl — Toolpusher", img: "pusher" },
   marcus: { name: "Marcus — Mud Engineer", img: "mud" },
   tex: { name: "Tex — Directional Driller", img: "driller" },
@@ -26,7 +26,7 @@ export const CAST = {
   hank: { name: "Hank — The Landowner", img: "pusher" },
   super: { name: "Walt — Superintendent", img: "pusher" },
   mom: { name: "Mom", img: "me" },
-  boone: { name: "Boone — Derrick Hand", img: "hand" },
+  boone: { name: "Grub — Derrick Hand", img: "hand" },
   rusty: { name: "Rusty — Diesel", img: "hand" },
   wanda: { name: "Wanda — Water Hauler", img: "hand" },
   taco: { name: "Lupe — El Fuego Tacos", img: "hand" },

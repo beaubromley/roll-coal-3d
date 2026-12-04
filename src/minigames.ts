@@ -382,8 +382,8 @@ export class Mini {
     let li = 0, holdT = 0, ph = 0;
     const W = 300, H = 330;
     const body = `<div style="display:flex;justify-content:center;margin:8px 0"><canvas id="sl" width="${W}" height="${H}" style="width:min(100%,${W}px);aspect-ratio:${W}/${H};background:#0c1219;border:2px solid var(--line)"></canvas></div>
-      <div class="row"><span>Sets that failed</span><b id="slf">0 / 3</b></div><div id="mgResult" class="hint">Dale is "helping". Wait until the joint is level with the bowl and has STOPPED, then set the slips. Moving pipe will jerk right out of them.</div>`;
-    const p = this.open(this.shell("Drill Floor", "Set the Slips", "The floorhands are locked in the porta john, and Dale has been bobbing the string up and down for ten minutes, just to watch you flinch. Set the slips on the pipe body when the joint is steady at the right height.", body, `<button class="b" id="mgSet">SET SLIPS</button>`));
+      <div class="row"><span>Sets that failed</span><b id="slf">0 / 3</b></div><div id="mgResult" class="hint">Cornbread is "helping". Wait until the joint is level with the bowl and has STOPPED, then set the slips. Moving pipe will jerk right out of them.</div>`;
+    const p = this.open(this.shell("Drill Floor", "Set the Slips", "The floorhands are locked in the porta john, and Cornbread has been bobbing the string up and down for ten minutes, just to watch you flinch. Set the slips on the pipe body when the joint is steady at the right height.", body, `<button class="b" id="mgSet">SET SLIPS</button>`));
     this.skip(done, p);
     const cv = p.querySelector<HTMLCanvasElement>("#sl")!, c = cv.getContext("2d")!;
     const set = () => {

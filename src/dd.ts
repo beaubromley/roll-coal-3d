@@ -124,7 +124,7 @@ export class Dd {
   setMode(m: DdMode) {
     if (m === this.mode) return;
     this.mode = m; this.g.sfx.click();
-    this.g.ui.toast(m === "rotate" ? "ROTATING" : m === "slide" ? "SLIDING" : "OSCILLATING SLIDE", m === "rotate" ? "Full speed, and the hole goes where it wants." : m === "slide" ? "Steering on the toolface. ROP takes a hit." : "Rocking the string: less drag and a steadier toolface, a bit slower than rotating.");
+    this.g.ui.toast(m === "rotate" ? "ROTATING" : m === "slide" ? "SLIDING" : "OSCILLATING SLIDE", m === "rotate" ? "Fast and mostly straight, with some drift." : m === "slide" ? "Steady toolface, slow going." : "Twice as fast as sliding. The toolface swings about.");
   }
   setTf(v: number) { this.tfSet = ((v % 360) + 360) % 360; }
 
@@ -132,7 +132,7 @@ export class Dd {
   takeSurvey(auto = false): Survey {
     const b = this.bit, rnd = () => Math.random() - 0.5;
     const near = this.acNow ? Math.min(...this.acNow.map((a) => a.ctc)) : 99;
-    this.interference = 700 * Math.max(0, 1 - near / 50) + (Math.random() < 0.07 ? 350 + Math.random() * 400 : 0);   // casing next door, or just a bad shot
+    this.interference = 700 * Math.max(0, 1 - near / 28) + (Math.random() < 0.012 ? 350 + Math.random() * 400 : 0);   // casing really close (inside about 22 ft), or the rare bad shot
     const g = REF.g + rnd() * 3.2, bt = REF.b + rnd() * 90 + this.interference, dip = REF.dip + rnd() * 0.18 + this.interference * 0.0018;
     const inc = Math.max(0, b.inc + rnd() * 0.16), azi = (b.azi + rnd() * 0.9 + 360) % 360;
     const prev = this.surveys[this.surveys.length - 1];
@@ -157,11 +157,20 @@ export class Dd {
   update(dt: number) {
     if (this.g.astMode) return;   // on the asteroid nobody is steering
     const sim = this.g.sim, s = sim.s, drilling = s.mode === "drilling" && s.rop > 0;
-    sim.ropMul = drilling ? (this.mode === "slide" ? 0.6 : this.mode === "osc" ? 0.8 : 1) : 1;
-    // the tool face follows what the driller asked for, wandering with the weight on the bit (an oscillating slide keeps it steadier)
-    const wander = (this.mode === "osc" ? 0.35 : 1) * (s.wob / 30) * 14;
-    let dtf = ((this.tfSet - this.tf + 540) % 360) - 180;
-    this.tf = (this.tf + dtf * Math.min(1, dt * 1.6) + (drilling && this.sliding ? (Math.random() - 0.5) * wander * dt * 8 : 0) + 360) % 360;
+    const inSeat = this.g.veh.isSeated(1) || this.g.veh.isSeated(2);   // (the hired DD, working alone, keeps the well's usual pace)
+    sim.ropMul = drilling && this.mode !== "rotate" ? (inSeat ? (this.mode === "slide" ? 0.2 : 0.4) : (this.mode === "slide" ? 0.6 : 0.8)) : 1;
+    // rotating, the tool face goes round and round with the pipe. Sliding, it settles on what you asked for and wanders a little;
+    // oscillating, rocking the pipe gets you there faster but the face swings about much more
+    if (this.mode === "rotate") { if (s.mode === "drilling" && s.rop > 0) this.tf = (this.tf + dt * 420) % 360; }
+    else {
+      const weight = 0.4 + s.wob / 40, dtf = ((this.tfSet - this.tf + 540) % 360) - 180;
+      this.tf += dtf * Math.min(1, dt * 1.8);
+      if (drilling) this.tf += (Math.random() - 0.5) * (this.mode === "osc" ? 420 : 70) * weight * Math.sqrt(Math.min(0.1, dt));
+      this.tf = (this.tf + 360) % 360;
+    }
+    // while rotating the hole holds its line apart from a drift: a steady tendency that slowly changes its mind, plus a bit of noise
+    this.driftT -= dt;
+    if (this.driftT <= 0) { this.driftT = 70 + Math.random() * 80; const way = Math.random() < 0.5 ? -1 : 1; this.drift = { inc: way * (0.45 + Math.random() * 0.45), azi: (Math.random() - 0.4) * 3 }; }   // degrees per 100 ft, building or dropping for a while
     // auto survey on every connection
     if (s.mode === "connection" && !this.wasConn) { const sv = this.takeSurvey(true); void sv; }
     this.wasConn = s.mode === "connection";
@@ -173,7 +182,7 @@ export class Dd {
     if (dft > 0 && dft < 60 && drilling) this.advance(dft);
     this.warnings(dt);
   }
-  private slideFrac() { return Math.max(0.06, Math.min(0.9, 0.06 + (this.bit.md >= PLAN.kop ? PLAN.bur / 3.2 : 0))); }
+  private slideFrac() { return Math.max(0.06, Math.min(0.9, 0.06 + (this.bit.md >= PLAN.kop ? PLAN.bur / 4.2 : 0))); }
   private nextRot() { const f = this.slideFrac(), len = this.autoLen; return len * (1 - f) / f * (0.7 + Math.random() * 0.6); }
   /** the toolface that corrects the hole back toward the plan (and away from a close offset well) */
   private wantedTf(): number {
@@ -197,12 +206,14 @@ export class Dd {
     const f = formationAt(this.g.sim.s.depth), s = this.g.sim.s;
     let inc = this.inc, azi = this.azi;
     if (this.sliding) {
-      const dls = this.mode === "slide" ? 3.0 : 2.2;   // deg per 100 ft, at full toolface
+      const dls = 4.2;   // deg per 100 ft with the toolface held; a swinging face (oscillating) averages out to less
       inc += (dls * Math.cos(this.tf * RAD) * dft) / 100;
       azi += (dls * Math.sin(this.tf * RAD) * dft) / 100 / Math.sin(Math.max(inc, 5) * RAD);
     } else {
-      inc += ((s.wob - 22) * 0.0035 + (f.hardness - 0.7) * 0.12) * dft / 100;   // a rotating assembly goes where weight and rock send it
-      azi += (0.35 * dft) / 100 / Math.sin(Math.max(inc, 5) * RAD) * 0.3;        // and walks a little to the right
+      // rotating: mostly straight ahead, with the current drift (degrees per 100 ft) and a little pull from weight and rock
+      const mine = this.g.veh.isSeated(1) || this.g.veh.isSeated(2) ? 1 : 0.12;
+      inc += (this.drift.inc * mine + (s.wob - 22) * 0.002 + (f.hardness - 0.9) * 0.05 + (Math.random() - 0.5) * 0.25) * dft / 100;
+      azi += (this.drift.azi * mine + (Math.random() - 0.5) * 1.2) * dft / 100;
     }
     this.inc = Math.max(0, Math.min(90, inc)); this.azi = ((azi % 360) + 360) % 360;
     // the path, a station for every ten feet
@@ -229,6 +240,24 @@ export class Dd {
       this.collided = true; g.inc(1, "WELL COLLISION"); g.sim.addCost(400000); g.sim.s.needTrip = true; g.sfx.bad();
       g.radio("tex", "WE HIT THE OFFSET. Mud's coming back wrong. Shut it down, boss. That's a call to the VP.", 10000);
     }
+  }
+  private drift = { inc: 0.1, azi: 0.3 }; private driftT = 20;
+  /** where the bit is against the line, seen looking down the hole: high side (up) and right, in feet, now and a hundred feet on if nothing changes,
+   *  the toolface that would bring it back, and what to do about it */
+  get guide() {
+    const b = this.bit, p = planAt(b.md), i = p.inc * RAD;
+    const across = (q: Station, ref: Station) => ({ high: (vsOf(q) - vsOf(ref)) * Math.cos(i) - (q.tvd - ref.tvd) * Math.sin(i), right: q.n - ref.n });
+    const now = across(b, p);
+    // a hundred feet on: the way the hole is pointing now, against the way the plan goes over the same stretch
+    const run = 100 * Math.sin(this.inc * RAD), fwd: Station = { ...b, n: b.n + run * Math.cos(this.azi * RAD), e: b.e + run * Math.sin(this.azi * RAD), tvd: b.tvd + 100 * Math.cos(this.inc * RAD) };
+    const p2 = planAt(b.md + 100), ahead = across(fwd, p2);
+    // the toolface that closes the gap. Toolface is measured from the high side of the HOLE, whichever way the hole happens to point
+    const dn = -ahead.right, de = ahead.high, hs = this.azi * RAD, rs = (this.azi + 90) * RAD;
+    const tf = Math.round((Math.atan2(dn * Math.cos(rs) + de * Math.sin(rs), dn * Math.cos(hs) + de * Math.sin(hs)) / RAD + 360) % 360);
+    const off = Math.hypot(now.high, now.right), offAhead = Math.hypot(ahead.high, ahead.right);
+    const word = tf >= 315 || tf < 45 ? "build" : tf < 135 ? "turn right" : tf < 225 ? "drop" : "turn left";
+    const slide = this.mode === "rotate" ? off > 18 || offAhead > 22 : off > 7 || offAhead > 10;   // once you start, carry on until you are well back in
+    return { now, ahead, tf, off, offAhead, slide, word, advice: slide ? `SLIDE · toolface ${tf}° (${word})` : "ON THE LINE · ROTATE" };
   }
   /** how far the bit is from the plan: high/low and left/right, ft */
   get toPlan() {

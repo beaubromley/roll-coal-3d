@@ -146,10 +146,10 @@ export class Items {
       this.drawPhoneEdr();
     };
     const menu = () => say("me", "Who do you want to call?", [
-      { who: "dale", label: "Big Dale · Driller", run: () => later(driller) },
+      { who: "dale", label: "Cornbread · Driller", run: () => later(driller) },
       { who: "marcus", label: "Marcus · Engineer", run: () => later(engineer) },
       { who: "tex", label: "Tex · Directional", run: () => later(dd) },
-      { who: "boone", label: "Boone · Derrick hand", run: () => later(derrick) },
+      { who: "boone", label: "Grub · Derrick hand", run: () => later(derrick) },
       { who: "brent", label: "Houston office", run: () => later(houston) },
       { who: "rusty", label: "Rusty · Diesel", run: () => later(rusty) },
       { who: "wanda", label: "Wanda · Water hauler", run: () => later(wanda) },
@@ -160,8 +160,8 @@ export class Items {
     ] as any, "Cell phone");
     const call = () => g.stat("calls");
     const s = g.sim.s;
-    const dale = (text: string, back = true) => say("dale", text, [{ label: back ? "Anything else?" : "OK", cls: "alt", run: () => back && later(driller) }, { label: "That's all", cls: "alt" }] as any, "Big Dale — on the phone");
-    const driller = () => say("dale", "Dale. Go ahead, boss.", [
+    const dale = (text: string, back = true) => say("dale", text, [{ label: back ? "Anything else?" : "OK", cls: "alt", run: () => back && later(driller) }, { label: "That's all", cls: "alt" }] as any, "Cornbread — on the phone");
+    const driller = () => say("dale", "Cornbread. Go ahead, boss.", [
       { label: "Shut in the well", cls: "red", run: () => { call(); if (!(s.kick.active || s.mode === "drilling")) { later(() => dale("Not much to shut in right now, boss.")); return; } g.cabinAction("shut"); } },
       { label: "More weight on bit (+5)", run: () => { call(); if (s.auto.on) { later(() => dale("The autodriller's running it, boss. Change the set point at the console, or I switch it off first.")); return; } s.wobTarget = clamp(s.wobTarget + 5, 0, 60); later(() => dale("WOB's at " + s.wobTarget + ". Watching the diff pressure.")); } },
       { label: "Less weight on bit (-5)", run: () => { call(); if (s.auto.on) { later(() => dale("The autodriller's running it, boss.")); return; } s.wobTarget = clamp(s.wobTarget - 5, 0, 60); later(() => dale("WOB's at " + s.wobTarget + ".")); } },
@@ -170,7 +170,7 @@ export class Items {
       { label: "Trip for a new bit", run: () => { call(); if (s.mode !== "drilling" && !s.needTrip) { later(() => dale("Can't trip right now, boss. Not while we're " + s.mode + ".")); return; } g.cabinAction("trip"); } },
       { label: "Flow check's good: open the BOP", run: () => { call(); if (s.kill.stage !== "flowcheck") { later(() => dale("Nothing to open, boss. We're not at the flow check.")); return; } g.cabinAction("open"); } },
       { label: "Never mind", cls: "alt", run: () => { call(); g.radio("dale", "Okay, boss. I'll be here.", 4000); } },
-    ] as any, "Big Dale — Driller");
+    ] as any, "Cornbread — Driller");
     const nextStep = (): string => {
       if (s.kick.active && !s.kick.shut) return "You've got a kick. Shut in the well at the driller's console. NOW.";
       if (s.kill.stage === "readings") return "You're shut in. Go to the choke panel and record the pressures.";
@@ -199,21 +199,21 @@ export class Items {
       { label: "Never mind", cls: "alt", run: () => { call(); g.radio("tex", "Alright.", 3000); } },
     ] as any, "Tex — Directional Driller");
     const mudLine = () => "Mud's " + s.mw.toFixed(2) + " in, headed for " + s.mwTarget.toFixed(2) + " ppg.";
-    const back = (text: string) => later(() => say("boone", text, [{ label: "Anything else?", cls: "alt", run: () => later(derrick) }, { label: "That's all", cls: "green" }] as any, "Boone — on the phone"));
+    const back = (text: string) => later(() => say("boone", text, [{ label: "Anything else?", cls: "alt", run: () => later(derrick) }, { label: "That's all", cls: "green" }] as any, "Grub — on the phone"));
     const weigh = (d: number) => {
       call();
       if (d > 0 ? s.mwTarget >= 17 : s.mwTarget <= 8.4) { back(d > 0 ? "That's as heavy as I can mix it, boss." : "Any lighter and it's just water, boss."); return; }
       s.mwTarget = Math.round(Math.max(8.4, Math.min(17, s.mwTarget + d)) * 100) / 100; g.sim.addCost(d > 0 ? 30000 * d : 1000);
       back((d > 0 ? "Mixing barite. " : "Cutting it back with water. ") + mudLine() + " Takes a bit to circulate round.");
     };
-    const derrick = () => say("boone", "Boone. I'm at the pits.", [
+    const derrick = () => say("boone", "Grub. I'm at the pits.", [
       { label: "Raise MW +0.2 ($6k)", run: () => weigh(0.2) },
       { label: "Raise MW +0.5 ($15k)", run: () => weigh(0.5) },
       { label: "Lower MW −0.2 ($1k)", run: () => weigh(-0.2) },
       { label: "Send an LCM sweep ($5k)", run: () => { call(); const no = g.sim.sweep(); back(no ?? "Sweep's going down. Thirty pounds a barrel. Watch your returns."); } },
       { label: "What's the mud doing?", run: () => { call(); back(mudLine() + " " + s.lcm.toFixed(0) + " lb of LCM in it, " + Math.round(s.pit) + " barrels in the pits."); } },
       { label: "Never mind", cls: "alt", run: () => g.radio("boone", "Alright. Back to it.", 3000) },
-    ] as any, "Boone — Derrick Hand");
+    ] as any, "Grub — Derrick Hand");
     const houston = () => say("brent", "Houston office. This is Brent. Please hold. …Never mind, you're already on. How can I help?", [
       { label: "How is the office feeling about me?", run: () => { call(); later(() => say("brent", g.approval >= 4 ? "Chad used the word 'impressive' in a meeting. He used it correctly." : g.approval >= 2.5 ? "Neutral. Which in Houston is a compliment." : "There's a meeting about you. You're not invited.", [{ label: "Thanks, Brent", cls: "green" }] as any, "Brent — Houston Office")); } },
       { label: "Can I get more budget?", run: () => { call(); later(() => say("brent", "No. The AFE is the AFE. Chad said it with his whole face.", [{ label: "Worth a try", cls: "green" }] as any, "Brent — Houston Office")); } },

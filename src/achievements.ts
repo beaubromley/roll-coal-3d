@@ -40,6 +40,7 @@ export const ACHIEVEMENTS: Ach[] = [
   { id: "cow", name: "Beef: It's What's For Dinner", desc: "Shoot a cow. The neighbour will send a bill.", secret: true },
   { id: "bigfootdown", name: "Cryptid Control", desc: "Shoot Bigfoot.", secret: true },
   { id: "alien", name: "Close Encounter", desc: "Meet the neighbours on the asteroid.", secret: true },
+  { id: "ramps", name: "Ramp Hat Trick", desc: "Drive off all three ramps in the pasture." },
   { id: "td", name: "Total Depth", desc: `Reach ${WELL.td.toLocaleString("en-US")} feet.`, check: (g) => g.sim.s.depth >= WELL.td - 1 },
 ];
 
@@ -64,6 +65,7 @@ export const HATS: Hat[] = [
 
 /** how far along the countable ones are: [have, need] */
 const PROG: Record<string, (g: Game) => [number, number]> = {
+  ramps: (g) => [(g.flags.ramps ?? []).filter(Boolean).length, 3],
   ft500: (g) => [g.sim.s.stats.feetDrilled, 500],
   mile: (g) => [g.sim.s.depth, 5280],
   deep: (g) => [g.sim.s.depth, 8000],

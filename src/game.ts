@@ -321,6 +321,13 @@ export class Game {
   private achT = 1; private edrFeed: Screens | null = null;
   hasAward(id: string) { return !!(this.flags.ach && this.flags.ach[id]) || this.globalAch().has(id); }
   private globalAch(): Set<string> { try { return new Set<string>(JSON.parse(localStorage.getItem("rcmh2.ach") ?? "[]")); } catch { return new Set<string>(); } }
+  /** a vehicle went off the end of one of the three pasture ramps */
+  rampDone(i: number) {
+    const done: boolean[] = (this.flags.ramps ??= [false, false, false]);
+    if (done[i]) return;
+    done[i] = true; const n = done.filter(Boolean).length;
+    if (n >= 3) this.award("ramps"); else this.ui.toast("RAMP " + n + " OF 3");
+  }
   award(id: string) {
     const a = ACHIEVEMENTS.find((x) => x.id === id); if (!a || this.hasAward(id)) return;
     (this.flags.ach ??= {})[id] = Math.round(this.realT);

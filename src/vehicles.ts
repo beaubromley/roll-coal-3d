@@ -1,3 +1,4 @@
+import { Wreck } from "./wreck";
 import { ParticleSystem, Color4, DynamicTexture, Scene, MeshBuilder, StandardMaterial, Color3, TransformNode, Mesh, Vector3, ShadowGenerator } from "@babylonjs/core";
 import type { AABB } from "./builder";
 import { pushOutXZ } from "./builder";
@@ -32,6 +33,9 @@ function mat(scene: Scene, hex: string, o: { emissive?: number; alpha?: number; 
   return m;
 }
 
+/** the pasture launch ramps: [centre x, z of the high end, height] (see outskirts kickers) */
+const RAMP_ENDS: [number, number, number][] = [[64, 158, 6.5], [58, 240, 7.5], [52, 318, 7]];
+
 type Kind = "car" | "forklift" | "lift" | "drone";
 
 interface Veh {
@@ -40,7 +44,7 @@ interface Veh {
   wheelbase: number; maxFwd: number; maxRev: number; accel: number; radius: number; pts: number[];
   eye: { x: number; y: number; z: number }; camDist: number; camHeight: number;
   steerNodes: TransformNode[]; steerSign: number[]; spinNodes: TransformNode[]; wheelR: number[];
-  boxes: AABB[]; boxH: number; solid: boolean; prevTop?: number; vyG?: number; lockedBy?: string; gate?: TransformNode; gateA?: number; gateOpen?: boolean; gy?: number; wasWet?: boolean; air?: boolean; airT?: number; vyEst?: number; slope?: number; base?: { m: Mesh; s: Vector3; r: Vector3 }[]; px?: number; pz?: number; dents?: number; dentCd: number; home?: { x: number; z: number; yaw: number };
+  boxes: AABB[]; boxH: number; solid: boolean; prevTop?: number; vyG?: number; lockedBy?: string; gate?: TransformNode; gateA?: number; gateOpen?: boolean; gy?: number; wasWet?: boolean; air?: boolean; airT?: number; vyEst?: number; slope?: number; base?: { m: Mesh; s: Vector3; r: Vector3 }[]; spot?: { m: Mesh; p: Vector3 }[]; px?: number; pz?: number; dents?: number; wreck?: Wreck; dentCd: number; home?: { x: number; z: number; yaw: number };
   /** backhoe: either driving with the stabilizers up, or dug in with them down (no driving) and the hoe arm working */
   bh?: { tip: TransformNode; dirt: Mesh; load: number; swing: TransformNode; boom: TransformNode; stick: TransformNode; bucket: TransformNode; stabs: TransformNode[]; dig: boolean; stab: number; boomA: number; stickA: number; bucketA: number; swingA: number };
   lift: number;                       // 0..1 boom angle / basket height
@@ -188,8 +192,8 @@ export class Vehicles {
     this.box(v, r, "#22262c", 1.5, 0.28, 5.6 + EXT, 0, 1.05, -EXT / 2);          // frame rails
     for (const az of [2.0, -2.0 - 1.0]) { this.cyl(v, r, "#2a2d31", 0.28, 2.3, 0, 0.66, az, "x", 10); this.cyl(v, r, "#555a60", 0.22, 0.9, 0.8, 0.92, az, "y", 8); this.cyl(v, r, "#555a60", 0.22, 0.9, -0.8, 0.92, az, "y", 8); }
     this.box(v, r, BODY, 2.15, 0.7, 5.9 + EXT, 0, 1.6, -0.1 - EXT / 2);             // lower body
-    this.box(v, r, BODY, 2.05, 0.42, 1.85, 0, 2.15, 1.95);                       // hood
-    this.box(v, r, "#1b1f25", 0.9, 0.12, 1.2, 0, 2.38, 2.0);                     // hood scoop
+    const hood = this.box(v, r, BODY, 2.05, 0.42, 1.85, 0, 2.15, 1.95);          // hood
+    const scoop = this.box(v, r, "#1b1f25", 0.9, 0.12, 1.2, 0, 2.38, 2.0);       // hood scoop
     this.box(v, r, BODY, 2.1, 1.0, 1.9, 0, 2.45, -0.35);                         // cab
     this.box(v, r, "#0e1114", 2.14, 0.08, 1.95, 0, 2.99, -0.35);                 // roof
     this.box(v, r, "#9fc3d6", 2.12, 0.55, 1.5, 0, 2.55, -0.3, { alpha: 0.55 });  // side + rear windows
@@ -204,12 +208,13 @@ export class Vehicles {
     this.box(v, r, "#0b0d10", 1.9, 0.08, 2.6 + EXT, 0, 1.9, -2.0 - EXT / 2);     // bed floor
     this.box(v, r, BODY, 2.1, 0.62, 0.12, 0, 2.15, -0.68);                       // bed headboard
     for (const s of [-1, 1]) this.box(v, r, BODY, 0.3, 0.5, 1.3, s * 1.05, 1.95, -3.0, { spec: 0.1 });   // rear fenders
-    this.box(v, r, CH, 2.35, 0.34, 0.3, 0, 1.2, 3.05, { spec: 0.7 });            // front bumper
-    this.box(v, r, CH, 2.35, 0.3, 0.3, 0, 1.2, -3.3 - EXT, { spec: 0.7 });        // rear bumper
+    const front = this.box(v, r, CH, 2.35, 0.34, 0.3, 0, 1.2, 3.05, { spec: 0.7 });          // front bumper
+    const rear = this.box(v, r, CH, 2.35, 0.3, 0.3, 0, 1.2, -3.3 - EXT, { spec: 0.7 });      // rear bumper
+    const lights: Mesh[] = [];
     this.box(v, r, "#0b0d10", 1.3, 0.5, 0.1, 0, 1.95, 2.9);                      // grille
     this.box(v, r, CH, 1.4, 0.05, 0.12, 0, 2.2, 2.93, { spec: 0.7 });
     for (const s of [-1, 1]) {
-      this.box(v, r, "#fff6c8", 0.4, 0.2, 0.08, s * 0.8, 2.0, 2.93, { emissive: 0.8 });   // headlights
+      lights.push(this.box(v, r, "#fff6c8", 0.4, 0.2, 0.08, s * 0.8, 2.0, 2.93, { emissive: 0.8 }));   // headlights
       this.box(v, r, "#ff2a1a", 0.22, 0.26, 0.08, s * 0.92, 2.1, -3.37 - EXT, { emissive: 0.7 }); // tail lights
       this.box(v, r, BODY, 0.1, 0.16, 0.26, s * 1.16, 2.7, 0.55);                // mirrors
       this.cyl(v, r, CH, 0.12, 2.6, s * 1.0, 2.9, -1.05, "y", 8, { spec: 0.7 });   // dual stacks
@@ -230,6 +235,7 @@ export class Vehicles {
         ps.gravity = new Vector3(0, 0.6, 0); ps.minAngularSpeed = -0.8; ps.maxAngularSpeed = 0.8; ps.blendMode = ParticleSystem.BLENDMODE_STANDARD; ps.emitRate = 0; ps.updateSpeed = 0.02;
         ps.start(); this.coalPS.push(ps);
       } }
+    v.wreck = new Wreck(this.game, this.scene, { root: r, hood, scoop, lights, front, rear });
     const W = 1.35;
     for (const s of [-1, 1]) { this.wheel(v, r, s * 1.12, W / 2, 2.0, W, 0.55, 1); this.wheel(v, r, s * 1.12, W / 2, -3.0, W, 0.55, null); }
     return v;
@@ -561,7 +567,7 @@ export class Vehicles {
     else { hx = dr > 0 ? 1.1 : -1.1; hz = Math.max(-4.2, Math.min(2.6, o)); }
     const inX = -dr, inZ = -df, il = Math.hypot(inX, inZ) || 1, ix = inX / il, iz = inZ / il;
     const parts = v.root.getChildren().filter((n) => n instanceof Mesh) as Mesh[];
-    if (!v.base) v.base = parts.map((m) => ({ m, s: m.scaling.clone(), r: m.rotation.clone() }));
+    if (!v.base) { v.base = parts.map((m) => ({ m, s: m.scaling.clone(), r: m.rotation.clone() })); v.spot = parts.map((m) => ({ m, p: m.position.clone() })); }
     for (const part of parts) {
       const p = part.position, dist = Math.hypot(p.x - hx, (p.y - hy) * 0.7, p.z - hz), w = Math.exp(-((dist / 2.3) ** 2));
       if (w < 0.04) continue;
@@ -574,6 +580,15 @@ export class Vehicles {
       part.rotation.y = br ? Math.max(br.y - lim, Math.min(br.y + lim, part.rotation.y + r(a * 0.9))) : part.rotation.y;
     }
     v.dents = (v.dents ?? 0) + 1;
+    v.wreck?.hit(speed, Math.abs(df) > 0.65 ? Math.sign(df) : 0, Math.abs(dr) < 0.2 ? 0 : Math.sign(dr));
+  }
+  /** parked back where it lives, a wrecked truck gets put right by the mechanic */
+  private mend(v: Veh) {
+    if (!v.wreck?.damaged || !v.home || Math.hypot(v.x - v.home.x, v.z - v.home.z) > 9) return;
+    for (const b of v.base ?? []) { b.m.scaling.copyFrom(b.s); b.m.rotation.copyFrom(b.r); }
+    for (const { m, p } of v.spot ?? []) m.position.copyFrom(p);
+    v.wreck.fix(); v.dents = 0; v.base = undefined; v.spot = undefined;
+    this.game.sim.addCost(2500); this.game.sfx.good(); this.game.ui.toast("TRUCK FIXED", "The mechanic billed $2,500.");
   }
   private setSolid(v: Veh, on: boolean) { v.solid = on; this.place(v); }
 
@@ -812,6 +827,7 @@ export class Vehicles {
     if (this.riding) this.hud.style.display = this.game.ui.panelOpen ? "none" : "block";   // the key hints sit under a console, not on top of it
     // the basket gate swings open and shut, and a pending jump goes once the gate is open
     for (const gv of this.list) if (gv.gate) { gv.gateA = (gv.gateA ?? 0) + ((gv.gateOpen ? 1 : 0) - (gv.gateA ?? 0)) * Math.min(1, dt * 7); gv.gate.rotation.y = (gv.gateA ?? 0) * 1.25; }
+    for (const q of this.list) if (q.wreck) { q.wreck.update(dt, q === this.active ? q.speed : 0); if (q !== this.active) this.mend(q); }
     if (this.pendingJump) { this.pendingJump.t -= dt; if (this.pendingJump.t <= 0) { const pj = this.pendingJump; this.pendingJump = null; if (this.active === pj.v) this.jumpOut(pj.v); } }
     if (this.exitPop > 0) { this.exitPop -= dt; const k = 1 - Math.max(0, this.exitPop) / 0.35; this.player.body.root.scaling.setAll(0.2 + 0.8 * k * k * (3 - 2 * k)); if (this.exitPop <= 0) this.player.body.root.scaling.setAll(1); }
     this.updatePallet(dt);
@@ -856,6 +872,7 @@ export class Vehicles {
     }
     const hand = v.kind === "car" && this.k("Space");
     if (hand) v.speed -= Math.sign(v.speed) * Math.min(Math.abs(v.speed), 12 * dt);
+    if (v.wreck) { maxF *= v.wreck.power; }
     v.speed = Math.max(-maxR, Math.min(maxF, v.speed));
     if (v.bh?.dig) v.speed = 0;   // dug in: no driving
     const thr = gasIn - brkIn;
@@ -933,6 +950,9 @@ export class Vehicles {
         v.prevTop = top;
       }
     }
+    if (v.kind !== "lift") RAMP_ENDS.forEach(([kx, end, H], i) => {
+      if (Math.abs(v.x - kx) < 5.5 && v.z > end - 2.5 && v.z < end + 3 && (v.gy ?? 0) > H * 0.6) this.game.rampDone(i);
+    });
     // collisions
     let hit = false, pushX = 0, pushZ = 0, hitO = 0;
     for (const o of v.pts) {

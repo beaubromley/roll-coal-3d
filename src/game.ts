@@ -1,3 +1,4 @@
+import { makeReport, reportHtml, type Report } from "./report";
 import { drawAnalytics, nextView, tabsHtml, CASING, DRILLING, TRIPPING, TROUBLE, type Analytics, type AnView, type Trend } from "./analytics";
 import { Scene, TransformNode, Vector3, Matrix, MeshBuilder, StandardMaterial, Color3, Mesh, DirectionalLight, HemisphericLight, Viewport, DynamicTexture, VertexBuffer, VertexData, Quaternion, ParticleSystem, Color4 } from "@babylonjs/core";
 import { Rig, F } from "./rig";
@@ -159,7 +160,7 @@ export class Game {
   }
   analytics(): Analytics {
     const s = this.sim.s;
-    return { trend: this.trend, t: s.t, depth: s.depth, bit: this.sim.bitDepth, cost: s.cost, mode: s.mode, casing: s.casing.phase, mw: s.mw, rop: s.rop, kicks: s.kick.count, trips: s.stats.trips, connections: s.stats.connections, incidents: this.incidents };
+    return { trend: this.trend, t: s.t, depth: s.depth, bit: this.sim.bitDepth, cost: s.cost, mode: s.mode, casing: s.casing.phase, mw: s.mw, flow: s.flow, rop: s.rop, kicks: s.kick.count, trips: s.stats.trips, connections: s.stats.connections, incidents: this.incidents };
   }
   anView: AnView = "dvd";
   /** the company man's computer: the analytics platform, full size, with the EDR as one of its tabs */
@@ -240,7 +241,7 @@ export class Game {
   }
 
   // ---------- helpers ----------
-  inc(n = 1, why = "") { this.incidents += n; this.flags.lastIncDay = clockString(this.sim.s.t).day; this.rig.setDaysSince(0); this.approval = clamp(this.approval - 0.3 * n, 0, 5); this.sfx.bad(); if (why) this.ui.toast("INCIDENT", why); }
+  inc(n = 1, why = "") { this.incidents += n; this.flags.lastIncDay = clockString(this.sim.s.t).day; this.rig.setDaysSince(0); this.approval = clamp(this.approval - 0.3 * n, 0, 5); this.sfx.bad(); if (why) { this.ui.toast("INCIDENT", why); this.flags.worstWhy = why; } }
   gain(a = 0, m = 0) { this.approval = clamp(this.approval + a, 0, 5); this.morale = clamp(this.morale + m, 0, 100); }
   say(who: Who, text: string, choices?: Choice[], eyebrow?: string, opts?: { closable?: boolean }) { this.player.enabled = false; this.player.unlock(); this.ui.say(who, text, choices, eyebrow, opts); this.sfx.radio(); }
   /** the radio: messages queue up and come one at a time so there is time to read them; mission briefings come as cards instead */
@@ -661,7 +662,7 @@ export class Game {
               <div class="hint">Set points: WOB (klb) · ROP (ft/hr) · DIFF (psi, motor stalls at 2,100) · TQ (ft-lb, string twists off at 16,500)</div>
               <div class="hint" id="a_lim" style="min-height:18px"></div>
               <div class="btns"><button class="b ${a.on ? "red" : "green"}" id="a_toggle">${a.on ? "Disengage" : "Engage autodriller"}</button></div>
-              ${this.flags.laserUnlocked ? `<div class="btns"><button class="b ${this.flags.laserOn ? "red" : "alt"}" id="a_laser" style="border-color:#2ee6ff" ${!this.flags.laserOn && s.mode !== "drilling" ? "disabled" : ""}>${this.flags.laserOn ? "LASER DRILLING: ON (500 ft/hr) · switch off" : s.mode === "drilling" ? "Switch to LASER drilling (instead of the autodriller)" : "LASER drilling: only while drilling"}</button></div>` : ""}
+              ${this.flags.laserUnlocked && !this.astMode ? `<div class="btns"><button class="b ${this.flags.laserOn ? "red" : "alt"}" id="a_laser" style="border-color:#2ee6ff" ${!this.flags.laserOn && s.mode !== "drilling" ? "disabled" : ""}>${this.flags.laserOn ? "LASER DRILLING: ON (500 ft/hr) · switch off" : s.mode === "drilling" ? "Switch to LASER drilling (instead of the autodriller)" : "LASER drilling: only while drilling"}</button></div>` : ""}
             </div>
             <div class="cab-manual"><div class="hint" style="margin-top:8px">Manual WOB: <b id="wv">${s.wobTarget}</b> klbs ${a.on ? "(autodriller in control)" : ""}</div>
             <input type="range" id="wob" min="0" max="60" step="1" value="${s.wobTarget}" ${busy || a.on ? "disabled" : ""}/>
@@ -875,11 +876,13 @@ export class Game {
       ${this.statRow("Remaining depth", fmt(WELL.td - s.depth) + " ft")}${this.statRow("Casing ordered", this.casingOrder ? this.casingOrder + " joints" : "No", this.casingOrder ? "ok" : "warn")}
       <div class="btns">
         <button class="b green" data-a="boreroom">Open BoreRoom analytics</button>
+        ${this.flags.report ? `<button class="b" data-a="review">Houston's review</button>` : ""}
         <button class="b" data-a="casing" ${this.casingOrder ? "disabled" : ""}>Order 9⅝″ casing</button>
         <button class="b alt" data-a="report">Submit daily report</button>
         <button class="b alt" data-close>Close</button></div>`);
     this.closeBtn(p);
     p.querySelector<HTMLButtonElement>("[data-a=boreroom]")!.onclick = () => this.openAnalytics();
+    const rv = p.querySelector<HTMLButtonElement>("[data-a=review]"); if (rv) rv.onclick = () => this.openReport();
     p.querySelector<HTMLButtonElement>("[data-a=report]")!.onclick = () => {
       this.ui.closePanel();
       const day = clockString(s.t).day;
@@ -1521,11 +1524,28 @@ export class Game {
     }, 1500);
   }
 
+  /** Houston's review of the well, as it stands */
+  wellReport(): Report {
+    const s = this.sim.s, w: { hours: number; cost: number; feet: number } = this.flags.wellStats ?? { hours: s.t / 60, cost: s.cost, feet: s.stats.feetDrilled };
+    return makeReport({ days: w.hours / 24, cost: w.cost, feet: w.feet, incidents: this.incidents, morale: this.morale, approval: this.approval, kicks: s.kick.count, killed: s.stats.kicksKilled,
+      cleanKill: !!this.flags.cleanKill, lateShut: !!this.flags.lateShut, fractured: !!this.flags.fracturedShoe, worst: this.flags.worstWhy ?? "", sides: (this.flags.bonusLog ?? []).length, calledMom: !!this.flags.momCalled, trips: s.stats.trips });
+  }
+  openReport() {
+    const p = this.open(reportHtml(this.flags.report ?? this.wellReport()) + `<div class="btns"><button class="b green" data-close>Close</button></div>`);
+    p.classList.add("reportpanel"); this.closeBtn(p);
+  }
+  reportDue = false;
+  /** after the cement job: file the review and put it in front of the company man as soon as nothing else is on the screen */
+  fileReport() {
+    this.flags.report = this.wellReport(); this.reportDue = true;
+    const show = () => { if (!this.reportDue) return; if (!this.started || this.paused || this.ui.panelOpen || this.cardOpen) { setTimeout(show, 700); return; } this.reportDue = false; this.openReport(); };
+    setTimeout(show, 2500);
+  }
   showEnd() {
     const s = this.sim.s, hours = s.t / 60;
     const over = s.cost - WELL.afe;
     const score = this.approval * 12 + this.morale * 0.3 - over / 70000 - this.incidents * 4 + s.stats.kicksKilled * 6;
-    const grade = score > 80 ? "S" : score > 68 ? "A" : score > 56 ? "B" : score > 44 ? "C" : score > 30 ? "D" : "F";
+    const grade = (this.flags.report ?? this.wellReport()).grade;   // one grade: the one on Houston's review
     const well: { hours: number; cost: number; feet: number } = this.flags.wellStats ?? { hours, cost: s.cost, feet: s.stats.feetDrilled };
     const rows: [string, string][] = [
       ["Depth drilled", fmt(well.feet) + " ft"], ["Days", (well.hours / 24).toFixed(1)], ["Well cost vs AFE", `${money(well.cost)} / ${money(WELL.afe)}`], ["Feet per day", fmt(well.feet / Math.max(0.1, well.hours / 24))], ["Cost per foot", "$" + fmt(well.cost / Math.max(1, well.feet))],
@@ -1535,14 +1555,14 @@ export class Game {
     try { localStorage.setItem("rcmh2.wins", String((Number(localStorage.getItem("rcmh2.wins")) || 0) + 1)); } catch { /* ignore */ }
     try { const k = Game.slotKey(this.slot), raw = localStorage.getItem(k); if (raw) { const d = JSON.parse(raw); d.beaten = true; d.grade = grade; localStorage.setItem(k, JSON.stringify(d)); } } catch { /* ignore */ }
     this.award("world"); this.award("td"); if (this.incidents === 0) this.award("zero");
-    $("endgrade").textContent = grade;
+    $("endgrade").textContent = grade; $("endgrade").style.display = "none";
     const st = (k: string) => this.statGet(k), mi = (m: number) => (m / 1609.34).toFixed(2) + " mi", hm = (sec: number) => Math.floor(sec / 3600) + "h " + Math.floor((sec % 3600) / 60) + "m";
     const stats: [string, string][] = [["Steps walked", fmt(st("walkedM") / 0.75)], ["Distance on foot", mi(st("walkedM"))], ["Distance driven", mi(st("drivenM"))], ["Drone distance", mi(st("droneM"))], ["Time on your feet at a sprint", hm(st("sprintSec"))],
       ["Fish caught", String(this.outskirts.fishSave().caught)], ["Tacos eaten", String(this.flags.tacoAte ?? this.flags.taco ?? 0)], ["Phone calls made", String(st("calls"))], ["Shots fired", String(st("shots"))], ["Animals bagged", String(st("bagged"))], ["Time in the game", hm(st("playSec"))]]
       .filter((r) => r[1] !== "0" && r[1] !== "0.00 mi" && r[1] !== "0h 0m") as [string, string][];
     const bl: { t: string; n: string }[] = this.flags.bonusLog ?? [];
     const ach = ACHIEVEMENTS.filter((a) => this.hasAward(a.id)).length;
-    $("endstats").innerHTML = rows.map((r) => `<div class="row"><span>${r[0]}</span><b>${r[1]}</b></div>`).join("")
+    $("endstats").innerHTML = reportHtml(this.flags.report ?? this.wellReport()) + `<div class="endh">THE NUMBERS</div>` + rows.map((r) => `<div class="row"><span>${r[0]}</span><b>${r[1]}</b></div>`).join("")
       + `<div class="endh">SIDE JOB BONUSES</div>` + (bl.length ? bl.map((b) => `<div class="row"><span>${b.t}</span><b style="font-size:13px">${b.n}</b></div>`).join("") : `<div class="row"><span>None. You only drilled.</span><b></b></div>`)
       + `<div class="endh">YOUR RUN</div>` + stats.map((r) => `<div class="row"><span>${r[0]}</span><b>${r[1]}</b></div>`).join("") + `<div class="row"><span>Achievements</span><b>${ach} / ${ACHIEVEMENTS.length}</b></div>`;
     $("endtitle").innerHTML = over <= 0 ? `Under <em>AFE</em>` : `Planet <em>Saved</em>`;
@@ -1676,15 +1696,15 @@ export class Game {
         case "kickAlarm": this.wake("PIT GAIN!"); break;
         case "dpSpike": if (this.realT - ((this.flags.lastSpikeT as number) || -99) > 5) { this.flags.lastSpikeT = this.realT; this.ui.toast("DIFF PRESSURE SPIKE!", "Reduce WOB"); this.sfx.bad(); } break;
         case "pitLow": this.radio("dale", "Pits are nearly dry, boss. Pumps are sucking air. I can't drill like this. Somebody run a transfer from the frac tanks behind the pits.", 12000); this.wake("PITS LOW"); break;
-        case "autoShutIn": this.radio("dale", "I shut it in myself. Late. Got a bigger gain than I'd like.", 9000); this.inc(1); break;
+        case "autoShutIn": this.flags.lateShut = true; this.radio("dale", "I shut it in myself. Late. Got a bigger gain than I'd like.", 9000); this.inc(1); break;
         case "lossStart": this.radio("marcus", "We're losing returns! Pits are dropping — you're over frac. Back off the mud weight or pump LCM.", 10000); this.wake("LOSSES"); break;
         case "lossHealed": this.radio("marcus", "Losses healed. Pits are stable.", 6000); break;
         case "motorDead": this.radio("dale", "Motor's gone, boss. No more differential pressure, no more ROP. We have to trip for a new one.", 10000); this.wake("MOTOR DEAD"); break;
         case "bitDead": this.radio("dale", "Bit's done, boss. ROP fell off a cliff. We need to trip.", 10000); this.wake("BIT DEAD"); break;
         case "stall": this.radio("dale", "MOTOR STALL! Picking up off bottom. Too much weight for this rock — differential pressure spiked.", 9000); this.gain(0, -3); this.sfx.bad(); break;
         case "tripDone": this.radio("dale", "New bit's on bottom. Let's make hole.", 7000); break;
-        case "fractured": this.radio("dale", "Casing pressure's too high — we just broke down the shoe!", 9000); this.inc(1, "SHOE BROKE DOWN"); break;
-        case "killDone": if (e.good) this.award("textbook"); this.radio("marcus", e.good ? "Kill's complete. Textbook." : "Kill's done, but that was ugly. Houston's going to ask.", 9000); if (!e.good) this.inc(1); this.sfx.good(); break;
+        case "fractured": this.flags.fracturedShoe = true; this.radio("dale", "Casing pressure's too high — we just broke down the shoe!", 9000); this.inc(1, "SHOE BROKE DOWN"); break;
+        case "killDone": if (e.good) { this.award("textbook"); this.flags.cleanKill = true; } this.radio("marcus", e.good ? "Kill's complete. Textbook." : "Kill's done, but that was ugly. Houston's going to ask.", 9000); if (!e.good) this.inc(1); this.sfx.good(); break;
         case "blackout": if (!this.flags.blackout) { this.flags.blackout = true; this.radio("earl", "We're out of diesel! Power's down, boss. Order fuel at the tank!", 10000); } break;
         case "td": this.radio("dale", "TD, boss. Eighty-five hundred feet. We'll circulate a bit, then trip out and run pipe.", 9000); break;
         case "casingPhase": this.radio("dale", e.phase === "pooh" ? "Tripping out of the hole. We've got it from here: trip, casing, cement." : e.phase === "run" ? "Out of the hole. Running nine and five-eighths." : "Casing's on bottom. Pumping cement.", 7000); break;

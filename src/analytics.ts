@@ -1,6 +1,6 @@
 /** BoreRoom: the (entirely made-up) drilling analytics platform on the company man's computer and phone.
  *  Everything is drawn on one 900 x 620 canvas so both places show the same thing, and everything in it comes from the game. */
-import { WELL } from "./sim";
+import { WELL, poreAt, fracAt, ecdAt } from "./sim";
 import { drawEdr, type ScreenData } from "./screens";
 
 /** one sample of the well: [minutes, hole depth, bit depth, cost, what was going on] */
@@ -9,10 +9,10 @@ export const DRILLING = 0, TRIPPING = 1, TROUBLE = 2, CASING = 3;
 
 export interface Analytics {
   trend: Trend[]; t: number; depth: number; bit: number; cost: number; mode: string; casing: string;
-  mw: number; rop: number; kicks: number; trips: number; connections: number; incidents: number;
+  mw: number; flow: number; rop: number; kicks: number; trips: number; connections: number; incidents: number;
 }
 
-export const AN_VIEWS = [["edr", "EDR"], ["dvd", "Days vs Depth"], ["cost", "Cost"], ["wells", "Well Info"]] as const;
+export const AN_VIEWS = [["edr", "EDR"], ["dvd", "Days vs Depth"], ["cost", "Cost"], ["charts", "Charts"], ["wells", "Well Info"]] as const;
 export type AnView = (typeof AN_VIEWS)[number][0];
 export const nextView = (v: AnView): AnView => AN_VIEWS[(AN_VIEWS.findIndex((x) => x[0] === v) + 1) % AN_VIEWS.length][0];
 export const tabsHtml = (v: AnView) => AN_VIEWS.map(([id, name]) => `<button class="antab${id === v ? " on" : ""}" data-v="${id}">${name}</button>`).join("");
@@ -137,6 +137,56 @@ function costView(c: C2, d: Analytics) {
   legend(c, 80, 538, [["Actual", TEAL], ["Plan", VIOLET, [9, 6]], ["AFE", PINK, [4, 4]]]);
 }
 
+/** a set of axes for the small charts: returns functions from value to pixel */
+function axes(c: C2, x: number, y: number, w: number, h: number, xmax: number, ymax: number, xt: string[], yt: string[]) {
+  c.strokeStyle = LINE; c.lineWidth = 1;
+  yt.forEach((t, i) => { const yy = y + h - (i / (yt.length - 1)) * h; c.beginPath(); c.moveTo(x, yy); c.lineTo(x + w, yy); c.stroke(); text(c, t, x - 6, yy, 11, DIM, "right"); });
+  xt.forEach((t, i) => text(c, t, x + (i / Math.max(1, xt.length - 1)) * w, y + h + 12, 11, DIM, "center"));
+  return { X: (v: number) => x + (v / xmax) * w, Y: (v: number) => y + h - (v / ymax) * h };
+}
+function charts(c: C2, d: Analytics) {
+  const all: Trend[] = [...d.trend, [d.t, d.depth, d.bit, d.cost, DRILLING]];
+  // 1. ROP against depth
+  card(c, 14, 56, 432, 244, "ROP vs Depth (ft/hr)");
+  const rop: [number, number][] = [];
+  for (let i = 1; i < all.length; i++) { const a = all[i - 1], b = all[i], dt = b[0] - a[0], df = b[1] - a[1]; if (dt > 4 && df > 1 && a[4] === DRILLING) rop.push([b[1], (df / dt) * 60]); }
+  const rmax = Math.max(200, Math.ceil(Math.max(0, ...rop.map((r) => r[1])) / 100) * 100);
+  let a = axes(c, 62, 90, 366, 180, WELL.td, rmax, ["0", "2k", "4k", "6k", "8.5k"].slice(0, 5), ["0", n0(rmax / 2), n0(rmax)]);
+  c.fillStyle = TEAL; for (const [depth, v] of rop) c.fillRect(a.X(depth) - 1.5, a.Y(Math.min(v, rmax)) - 1.5, 3, 3);
+  c.strokeStyle = AMBER; c.lineWidth = 2; c.beginPath();
+  rop.forEach(([depth], i) => { const near = rop.slice(Math.max(0, i - 6), i + 1), avg = near.reduce((s, r) => s + r[1], 0) / near.length; c[i ? "lineTo" : "moveTo"](a.X(depth), a.Y(Math.min(avg, rmax))); }); c.stroke();
+  if (!rop.length) text(c, "no drilling on record yet", 245, 180, 13, DIM, "center");
+  // 2. footage each day, against the plan's rate
+  card(c, 454, 56, 432, 244, "Footage per Day (ft)");
+  const dayCount = Math.max(1, Math.floor(d.t / 1440) + 1), per: number[] = Array(dayCount).fill(0);
+  for (let i = 1; i < all.length; i++) per[Math.min(dayCount - 1, Math.floor(all[i][0] / 1440))] += Math.max(0, all[i][1] - all[i - 1][1]);
+  const shown = per.slice(-8), first = dayCount - shown.length, plan = (WELL.td - WELL.startDepth) / PLAN_TD, fmax = Math.max(2500, Math.ceil(Math.max(...shown) / 1000) * 1000);
+  a = axes(c, 502, 90, 366, 180, 1, fmax, [], ["0", n0(fmax / 2), n0(fmax)]);
+  const bw = 366 / shown.length;
+  shown.forEach((v, i) => { const x = 502 + i * bw + bw * 0.18, w = bw * 0.64; c.fillStyle = v >= plan ? TEAL : VIOLET; c.fillRect(x, a.Y(v), w, a.Y(0) - a.Y(v)); text(c, n0(v), x + w / 2, a.Y(v) - 8, 11, TX, "center"); text(c, "Day " + (first + i + 1), x + w / 2, 282, 11, DIM, "center"); });
+  c.strokeStyle = AMBER; c.setLineDash([6, 5]); c.lineWidth = 1.5; c.beginPath(); c.moveTo(502, a.Y(plan)); c.lineTo(868, a.Y(plan)); c.stroke(); c.setLineDash([]); text(c, "plan", 866, a.Y(plan) - 9, 11, AMBER, "right");
+  // 3. where the time went
+  card(c, 14, 308, 432, 244, "Where the Time Went");
+  const hours = [0, 0, 0, 0];
+  for (let i = 1; i < all.length; i++) hours[all[i - 1][4]] += (all[i][0] - all[i - 1][0]) / 60;
+  const total = Math.max(0.01, hours.reduce((s, v) => s + v, 0)), kinds: [string, string][] = [["Drilling", TEAL], ["Tripping", AMBER], ["Trouble", PINK], ["Casing", VIOLET]];
+  let ang = -Math.PI / 2;
+  hours.forEach((v, i) => { const next = ang + (v / total) * Math.PI * 2; c.beginPath(); c.arc(130, 438, 82, ang, next); c.arc(130, 438, 50, next, ang, true); c.closePath(); c.fillStyle = kinds[i][1]; c.fill(); ang = next; });
+  text(c, total.toFixed(0), 130, 430, 28, TX, "center", true); text(c, "hours", 130, 454, 12, DIM, "center");
+  kinds.forEach(([name, col], i) => { const y = 378 + i * 40; c.fillStyle = col; c.fillRect(246, y - 7, 14, 14); text(c, name, 268, y, 13); text(c, `${hours[i].toFixed(1)} h  ·  ${Math.round((hours[i] / total) * 100)}%`, 428, y, 13, DIM, "right"); });
+  // 4. the mud weight window: stay between the two lines
+  card(c, 454, 308, 432, 244, "Mud Weight Window (ppg)");
+  const gx = 508, gy = 344, gw = 360, gh = 170, X = (ppg: number) => gx + ((ppg - 8) / 8) * gw, Y = (ft: number) => gy + (ft / WELL.td) * gh;
+  for (let p = 8; p <= 16; p += 2) { c.strokeStyle = LINE; c.lineWidth = 1; c.beginPath(); c.moveTo(X(p), gy); c.lineTo(X(p), gy + gh); c.stroke(); text(c, String(p), X(p), gy + gh + 12, 11, DIM, "center"); }
+  for (let ft = 0; ft <= 8000; ft += 4000) text(c, n0(ft), gx - 6, Y(ft), 11, DIM, "right");
+  const curve = (f: (ft: number) => number, col: string) => { c.strokeStyle = col; c.lineWidth = 2.5; c.beginPath(); for (let ft = WELL.startDepth; ft <= WELL.td; ft += 20) c[ft > WELL.startDepth ? "lineTo" : "moveTo"](X(f(ft)), Y(ft)); c.stroke(); };
+  curve(poreAt, AMBER); curve(fracAt, PINK);
+  const emw = d.mw + ecdAt(d.flow, d.depth);
+  c.strokeStyle = TEAL; c.lineWidth = 2; c.setLineDash([5, 4]); c.beginPath(); c.moveTo(X(emw), gy); c.lineTo(X(emw), Y(d.depth)); c.stroke(); c.setLineDash([]);
+  c.fillStyle = TEAL; c.beginPath(); c.arc(X(emw), Y(d.depth), 5, 0, 6.3); c.fill();
+  legend(c, 472, 540, [["Pore", AMBER], ["Fracture", PINK], [`You: ${emw.toFixed(2)}`, TEAL, [5, 4]]]);
+}
+
 function table(c: C2, x: number, y: number, cols: number[], rows: string[][], hi = -1) {
   rows.forEach((r, i) => {
     const yy = y + i * 28;
@@ -172,6 +222,6 @@ export function drawAnalytics(c: C2, view: AnView, d: Analytics, screen: ScreenD
   c.fillStyle = BG; c.fillRect(0, 0, W, H);
   logo(c, 30, 28); text(c, "BoreRoom", 52, 28, 22, TX, "left", true); text(c, "drilling analytics", 172, 30, 12, VIOLET);
   text(c, "ARMADILLO 107 — COMPANY MAN 1H", 886, 20, 14, TX, "right", true); text(c, "DELAWARE BASIN", 886, 39, 11, DIM, "right");
-  if (view === "dvd") daysVsDepth(c, d); else if (view === "cost") costView(c, d); else wellsView(c, d);
+  if (view === "dvd") daysVsDepth(c, d); else if (view === "cost") costView(c, d); else if (view === "charts") charts(c, d); else wellsView(c, d);
   card(c, 14, 560, 872, 48); text(c, "BoreBot", 30, 584, 13, VIOLET, "left", true); text(c, bot(d), 100, 584, 13, TX);
 }

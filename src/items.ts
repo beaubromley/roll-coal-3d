@@ -27,14 +27,17 @@ export class Items {
       else if (e.code === "Digit1") this.select("phone"); else if (e.code === "Digit2") this.select("shotgun"); else if (e.code === "Digit3") this.select("rod"); else if (e.code === "Digit0") this.select("none");
     });
     window.addEventListener("wheel", (e) => { if (ok() && g.player.locked && Math.abs(e.deltaY) > 4) this.cycle(e.deltaY > 0 ? 1 : -1); }, { passive: true });
-    document.addEventListener("mousedown", (e) => {
-      if (e.button !== 0 || !g.player.locked) return;
-      if (this.held === "rod") {   // clicking casts, sets the hook and reels, near the pond only
-        if (!g.started || g.paused || g.ui.panelOpen || g.veh.riding) return;
-        if (!g.outskirts.canFish()) { g.ui.toast("NO WATER HERE", g.flags.hankFriend ? "The rod is only good near the pond." : "That's Hank's pond. Make friends with him first."); return; }
-        const r = g.outskirts.fishClick(); if (r) { g.sfx.click(); g.ui.toast(r[0], r[1]); } return;
-      }
-      if (!ok()) return; if (this.held === "shotgun") this.fire(); else if (this.held === "phone") this.phone(); });
+    document.addEventListener("mousedown", (e) => { if (e.button === 0 && g.player.locked) this.use(); });
+  }
+  use() {
+    const g = this.g;
+    if (this.held === "rod") {   // casts, sets the hook and reels, near the pond only
+      if (!g.started || g.paused || g.ui.panelOpen || g.veh.riding) return;
+      if (!g.outskirts.canFish()) { g.ui.toast("NO WATER HERE", g.flags.hankFriend ? "The rod is only good near the pond." : "That's Hank's pond. Make friends with him first."); return; }
+      const r = g.outskirts.fishClick(); if (r) { g.sfx.click(); g.ui.toast(r[0], r[1]); } return;
+    }
+    if (!g.started || g.paused || g.ui.panelOpen || g.veh.riding || g.astMode || g.flags.finish || g.outskirts.isFishing()) return;
+    if (this.held === "shotgun") this.fire(); else if (this.held === "phone") this.phone();
   }
 
   private slots(): Held[] { const s: Held[] = ["none", "phone"]; if (this.has("shotgun")) s.push("shotgun"); if (this.has("rod")) s.push("rod"); return s; }
@@ -43,7 +46,7 @@ export class Items {
   select(h: Held) { if (h === "rod" && !this.has("rod")) { this.g.ui.toast("NO ROD", "There is one on the dock at the pond."); return; } if (h === "shotgun" && !this.has("shotgun")) { this.g.ui.toast("NO SHOTGUN", "You don't have one. Hank might lend you his."); return; } this.setHeld(this.held === h ? "none" : h); }
   private setHeld(h: Held) {
     if (h === this.held) return; this.held = h; this.g.sfx.click();
-    if (h === "phone") this.g.ui.toast("PHONE OUT", "Click to make a call. Q or the mouse wheel changes what you hold.");
+    if (h === "phone") this.g.ui.toast("PHONE OUT", document.body.classList.contains("touch") ? "Tap CALL to make a call." : "Click to make a call. Q or the mouse wheel changes what you hold.");
     else if (h === "shotgun") this.g.ui.toast("SHOTGUN READY", this.huntOk() ? "Click to fire." : "You are too close to people to fire it. Take it out where the animals are.");
   }
   has(id: "phone" | "shotgun" | "rod") { return id === "phone" || !!(this.g.flags.items && this.g.flags.items[id]); }
@@ -228,10 +231,15 @@ export class Items {
     const show = g.started && !g.astMode && !g.flags.finish && !g.veh.riding;
     // the item bar: your hands, the phone and the shotgun down the right side. Click one to take it out (a second click on the phone calls)
     const names: Record<Held, string> = { none: "HANDS", phone: "PHONE", shotgun: "SHOTGUN", rod: "FISHING ROD" };
-    const html = show ? this.slots().map((s) => `<div data-s="${s}" style="cursor:pointer;padding:6px 10px;background:rgba(10,16,24,.88);border:2px solid ${this.held === s ? "#f4c04a" : "#3a4a62"};opacity:${this.held === s ? 1 : 0.75}">${this.held === s ? "▶ " : ""}${names[s]}${this.held === s && s === "shotgun" ? (this.huntOk() ? " · click to fire" : " · not here") : this.held === s && s === "phone" ? " · click to call" : ""}</div>`).join("") + `<div style="font-size:10px;opacity:.75;text-align:center"><kbd>Q</kbd> or wheel to switch</div>` : "";
+    const touch = document.body.classList.contains("touch");
+    const useName = this.held === "phone" ? "CALL" : this.held === "shotgun" ? (this.huntOk() ? "FIRE" : "NOT HERE") : this.held === "rod" ? "CAST / REEL" : "";
+    const html = show && touch ? `<button type="button" data-cycle><small>TAP TO SWITCH</small>${names[this.held]}</button>` + (useName ? `<button type="button" data-use>${useName}</button>` : "") : show ? this.slots().map((s) => `<div data-s="${s}" style="cursor:pointer;padding:6px 10px;background:rgba(10,16,24,.88);border:2px solid ${this.held === s ? "#f4c04a" : "#3a4a62"};opacity:${this.held === s ? 1 : 0.75}">${this.held === s ? "▶ " : ""}${names[s]}${this.held === s && s === "shotgun" ? (this.huntOk() ? " · click to fire" : " · not here") : this.held === s && s === "phone" ? " · click to call" : ""}</div>`).join("") + `<div style="font-size:10px;opacity:.75;text-align:center"><kbd>Q</kbd> or wheel to switch</div>` : "";
     if (this.bar.dataset.h !== html) {
       this.bar.dataset.h = html; this.bar.innerHTML = html; this.bar.style.display = html ? "flex" : "none";
       this.bar.querySelectorAll("kbd").forEach((k) => ((k as HTMLElement).style.cssText = "background:#f1f4f7;color:#111;padding:1px 5px;border-radius:3px;font:700 11px ui-monospace,Consolas,monospace"));
+      const cyc = this.bar.querySelector<HTMLElement>("[data-cycle]"), use = this.bar.querySelector<HTMLElement>("[data-use]");
+      if (cyc) cyc.onclick = () => { if (!g.paused && !g.ui.panelOpen && !g.outskirts.isFishing()) this.cycle(1); };
+      if (use) use.onclick = () => this.use();
       this.bar.querySelectorAll<HTMLElement>("[data-s]").forEach((el) => { el.onclick = () => { const s = el.dataset.s as Held; if (this.held === s && s === "phone") this.phone(); else this.setHeld(s); }; });
     }
     if (!show && this.held === "shotgun") this.held = "none";

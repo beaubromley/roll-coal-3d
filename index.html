@@ -136,6 +136,16 @@
   #panel.anpanel { width: min(96vw, 1000px, 104vh); max-width: 98vw; max-height: 98vh; padding: 12px 16px; }
   #panel.anpanel .btns { margin-top: 8px; }
   .ancanvas, .ph-edr canvas { cursor: pointer; } .ancanvas { width: 100%; height: auto; display: block; border-radius: 10px; }
+  /* Houston's review: a sheet of paper */
+  .rcard { background: #f6f2e6; color: #1d2230; border-radius: 10px; padding: 14px 16px; text-align: left; font: 14px/1.35 system-ui, sans-serif; width: min(460px, 100%); margin: 0 auto; box-sizing: border-box; text-shadow: none; }
+  .rhead { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-bottom: 3px solid #1d2230; padding-bottom: 8px; }
+  .rhead small, .rnote small { display: block; font-size: 10px; font-weight: 800; letter-spacing: 1.5px; color: #7a6f52; } .rhead b { display: block; font-size: 15px; } .rhead span { font-size: 12px; color: #55597a; }
+  .rcard i { font-style: normal; font-weight: 900; text-align: center; } .rgrade { font-size: 54px; line-height: 1; min-width: 56px; }
+  .rline { font-weight: 900; font-size: 16px; margin: 8px 0; text-align: center; }
+  .rrow { display: grid; grid-template-columns: 96px 1fr 24px; align-items: center; gap: 8px; padding: 3px 0; border-bottom: 1px solid #d8d1bc; } .rrow span { font-weight: 700; } .rrow em { font-style: normal; color: #55597a; font-size: 12px; } .rrow i { font-size: 18px; }
+  .rcard .gA { color: #1f8a45; } .rcard .gB { color: #3a6fb0; } .rcard .gC { color: #a87a10; } .rcard .gD { color: #c2601a; } .rcard .gF { color: #c4331c; }
+  .rnote { margin-top: 8px; } .rquote { margin-top: 10px; font-style: italic; } .rquote span { font-style: normal; font-size: 11px; color: #7a6f52; }
+  #panel.reportpanel { max-height: 96vh; padding: 12px; }
   #panel::before { content: "✕"; position: sticky; float: right; top: 0; margin: -10px -12px 0 0; z-index: 5; width: 34px; height: 34px; line-height: 32px; text-align: center; font: 700 20px system-ui, sans-serif; color: #fff; background: #3a4a62; border: 2px solid #8aa0c0; border-radius: 6px; cursor: pointer; } #panel.noclose::before { display: none; }
   #panel { width: min(94vw, 720px); max-height: 88vh; overflow: auto; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 20px 60px rgba(0,0,0,.6); padding: 22px 24px 20px; }
   #panel.wide { width: min(98vw, 1600px); max-height: 96vh; padding: 12px 18px 12px; }
@@ -371,7 +381,10 @@
   body.touch .rmsg img { width: 30px; height: 30px; } body.touch .rmsg .txt { font-size: 11px; } body.touch .rmsg .who { font-size: 9px; }
   /* the held-item bar: on a phone it sits in a compact row along the top centre, clear of the RUN / CAM / JUMP / USE buttons on the right */
   body.touch #itembar { right: auto !important; bottom: auto !important; left: 50% !important; top: max(8px, env(safe-area-inset-top)) !important; transform: translateX(-50%); flex-direction: row !important; min-width: 0 !important; gap: 4px !important; }
-  body.touch #itembar > div { padding: 4px 8px !important; font-size: 11px !important; white-space: nowrap; }
+  body.touch #itembar button { min-width: 118px; min-height: 58px; padding: 6px 14px; border-radius: 14px; border: 3px solid rgba(255,255,255,.8); background: rgba(10,16,24,.82); color: #fff; font: 800 16px system-ui, sans-serif; white-space: nowrap; touch-action: manipulation; }
+  body.touch #itembar button small { display: block; font-size: 9px; opacity: .7; letter-spacing: 1px; }
+  body.touch #itembar button[data-use] { background: var(--gold); border-color: var(--gold); color: #111; font-size: 20px; }
+  body.touch.paused #itembar, body.touch.panelopen #itembar { display: none !important; }
   body.touch #itembar kbd { display: none !important; }
   body.touch #prompt { display: none !important; }   /* on touch the action label lives only on the right, above the USE button */
   body.touch #alert { top: 104px; font-size: 16px; padding: 5px 12px; }

@@ -614,7 +614,7 @@ export class Vehicles {
     if (!this.blend && !this.showsDriver(v)) this.player.body.root.setEnabled(false);
     this.hud.style.display = "block";
     this.game.sfx.click();
-    this.game.ui.toast(v.name.toUpperCase(), v.kind === "drone" ? "Mouse to aim, W / S / A / D to fly, Space to climb, Shift to descend. E sends it home." : v.kind === "lift" ? "R / F raise and lower the basket. SPACE jumps you out." : v.kind === "forklift" ? "R/F boom, T/G extend, Y/H tilt, SPACE to pick up the pipe pallet." : "W is the gas, S is brake then reverse. Steer with A and D.");
+    this.game.ui.toast(v.name.toUpperCase(), document.body.classList.contains("touch") ? (v.kind === "car" ? "Stick or pedals to drive." : "") : v.kind === "drone" ? "Mouse to aim, W / S / A / D to fly, Space to climb, Shift to descend. E sends it home." : v.kind === "lift" ? "R / F raise and lower the basket. SPACE jumps you out." : v.kind === "forklift" ? "R/F boom, T/G extend, Y/H tilt, SPACE to pick up the pipe pallet." : "W is the gas, S is brake then reverse. Steer with A and D.");
   }
 
   /** manlift: leap out of the basket in the direction you are looking. Only a jump gets you out up high, and a long fall is on you. */
@@ -982,7 +982,7 @@ export class Vehicles {
     if (p.third) {
       const tgtP = new Vector3(v.x, y + v.camHeight * 0.55 + (v.kind === "lift" ? 1.0 : 0), v.z);
       const back = p.lookDir().scale(-1);
-      let dist = v.camDist + (v.kind === "lift" ? 0 : Math.abs(v.speed) * 0.06);
+      let dist = (v.camDist + (v.kind === "lift" ? 0 : Math.abs(v.speed) * 0.06)) * (document.body.classList.contains("touch") ? 1.2 : 1);   // further back on a phone
       const camP = tgtP.add(back.scale(dist));
       for (let dd = 1.5; dd <= dist; dd += 0.5) {
         const pt = tgtP.add(back.scale(dd));
@@ -1013,6 +1013,7 @@ export class Vehicles {
 
   /** the driving panel: speed and pedals for every ground vehicle, plus a live side view of the Skytrak's boom and forks or the manlift's basket */
   private dashUpdate(v: Veh, mph: number) {
+    if (document.body.classList.contains("touch")) { this.dash.style.display = "none"; return; }   // on a phone the box sat on top of the pedals
     const d = this.dash; d.style.display = "block";
     const pct = (x: number) => Math.round(Math.max(0, Math.min(1, x)) * 100);
     const bar = (label: string, x: number, col: string) => `<div style="display:flex;align-items:center;gap:6px;margin:2px 0"><span style="width:44px;color:#9fb4c8;font-size:10px">${label}</span><div style="flex:1;height:7px;background:#1b2836"><div style="height:100%;width:${pct(x)}%;background:${col}"></div></div></div>`;

@@ -234,7 +234,10 @@ export class Player {
     this.moved = moving ? speed : 0;
     this.sprinting = sprint && moving;
     // sprinting widens the view a little so it reads as running
-    this.cam.fov += ((sprint && moving ? 1.1 : 0.95) - this.cam.fov) * Math.min(1, dt * 6);
+    // a phone is a small window, so it gets a wider lens. Held upright, the width is what has to be kept (fovMode 1)
+    this.cam.fovMode = this.touch && window.innerHeight > window.innerWidth ? 1 : 0;
+    const lens = this.touch ? 1.18 : 0.95;
+    this.cam.fov += ((sprint && moving ? lens + 0.15 : lens) - this.cam.fov) * Math.min(1, dt * 6);
 
     // smoothed height for the camera so steps don't jolt the view
     if (this.camY === null || Math.abs(this.pos.y - this.camY) > 2.5) this.camY = this.pos.y;

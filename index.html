@@ -323,7 +323,9 @@
   /* driving: pedals + steer buttons replace the stick */
   #drive { display: none; }
   body.driving #drive { display: block; }
-  body.driving #joyzone, body.driving #tb-jump, body.driving #tb-run { display: none; }
+  body.driving #tb-jump, body.driving #tb-run { display: none; }
+  body.driving #td-steer { display: none; }                      /* driving steers with the same stick as walking: it appears wherever your thumb lands */
+  body.driving #joyzone { height: 82%; }
   .td { position: absolute; pointer-events: auto; touch-action: none; border: 3px solid rgba(255,255,255,.8); background: rgba(10,16,24,.6); color: #fff; font-family: var(--display); letter-spacing: 1px; font-size: 18px; display: grid; place-content: center; text-align: center; -webkit-tap-highlight-color: transparent; padding: 0; border-radius: 16px; }
   .td small { font-size: 9px; opacity: .8; }
   .td.on { background: rgba(244,192,74,.9); color: #111; }

@@ -135,6 +135,18 @@ const SCENES: Record<string, Scene> = {
     line(c, "#e8f0f4", 150, 18, 150, 38); disc(c, "#e5483b", 150, 40, 3); R(c, "#fff", 148, 40, 5, 1);
   },
 };
+SCENES.hauler = (c) => {
+  sky(c, "#5a9ad8", "#f0e0b8"); ground(c, "#a08a58", 76, "#b09a68"); R(c, "#4a3522", 66, 84, 110, 14);
+  R(c, "#1d6fb5", 78, 58, 24, 28); R(c, "#8fc8e0", 82, 62, 14, 9); disc(c, "#b9c2cc", 124, 66, 14); R(c, "#b9c2cc", 124, 52, 36, 28); disc(c, "#b9c2cc", 160, 66, 14); R(c, "#fff", 136, 52, 12, 28);
+  for (const x of [90, 132, 158]) { disc(c, "#17191d", x, 88, 8); R(c, "#4a3522", x - 10, 90, 20, 8); }
+  line(c, "#f4c04a", 78, 80, 40, 82); R(c, "#c4231c", 14, 70, 28, 14); R(c, "#c4231c", 20, 60, 16, 10); disc(c, "#17191d", 20, 86, 5); disc(c, "#17191d", 36, 86, 5);
+};
+SCENES.target = (c) => {
+  R(c, "#0e1420", 0, 0, W, H); for (let y = 12; y < H; y += 16) R(c, "#22304a", 0, y, W, 1);
+  line(c, "#e8ecef", 40, 6, 40, 40); line(c, "#e8ecef", 40, 40, 52, 62); line(c, "#e8ecef", 52, 62, 76, 78); line(c, "#e8ecef", 76, 78, 110, 84);
+  line(c, "#9d7bff", 40, 30, 60, 54); line(c, "#9d7bff", 60, 54, 96, 66); line(c, "#9d7bff", 96, 66, 140, 68);
+  for (const [r, col] of [[13, "#ff8a1a"], [9, "#0e1420"], [5, "#ff8a1a"]] as const) disc(c, col, 146, 68, r);
+};
 const DEFAULT: Scene = (c) => { sky(c, "#2a3a6a", "#f0a050"); disc(c, "#ffd88a", 140, 60, 12); ground(c, "#3a2c20", 74, "#4a3a2c"); derrick(c, 80, 74, 52); };
 
 export function drawMissionArt(cv: HTMLCanvasElement, id: string) {

@@ -192,6 +192,8 @@ export function drawPlanEditor(c: CanvasRenderingContext2D, w: number, h: number
   const bt = dd.bit; c.fillStyle = "#fff"; c.beginPath(); c.arc(X(vsOf(bt)), Y(bt.tvd), 5, 0, 6.3); c.fill();
   // the plan being drawn: white where it is gentle, amber past 3.5 degrees per 100 ft, red past 5
   c.lineWidth = 3; for (let i = 10; i < st.length; i += 5) { const dls = Math.abs(st[i].inc - st[i - 10].inc); c.strokeStyle = dls > 5 ? RED : dls > 3.5 ? AMB : "#e6ebf0"; c.beginPath(); c.moveTo(X(vsOf(st[i - 5])), Y(st[i - 5].tvd)); c.lineTo(X(vsOf(st[i])), Y(st[i].tvd)); c.stroke(); }
+  // the landing target the current job wants you to go through
+  if (dd.target) { const x = X(dd.target[0]), y = Y(dd.target[1]); c.strokeStyle = "#ff8a1a"; c.lineWidth = 2.5; for (const r of [11, 5]) { c.beginPath(); c.arc(x, y, r, 0, 6.3); c.stroke(); } c.fillStyle = "#ff8a1a"; c.font = "bold 11px monospace"; c.textAlign = "left"; c.fillText("TARGET", x + 15, y); }
   c.restore(); c.strokeStyle = EDGE; c.strokeRect(L.x + 0.5, L.y + 0.5, L.w - 1, L.h - 1);
   wps.forEach((p, i) => { c.fillStyle = i === drag ? AMB : i === 0 ? "#8d98a5" : "#6cb4ff"; c.strokeStyle = "#0b0e12"; c.lineWidth = 2; c.beginPath(); c.arc(X(p[0]), Y(p[1]), 6, 0, 6.3); c.fill(); c.stroke(); c.fillStyle = TX; c.font = "bold 10px monospace"; c.textAlign = "left"; c.fillText(String(i + 1), X(p[0]) + 9, Y(p[1]) - 7); });
   c.fillStyle = DIM; c.font = "10px monospace"; c.textAlign = "right"; for (let tv = 1000; tv < m.tv1; tv += 1000) c.fillText(String(tv), L.x - 5, Y(tv)); c.textAlign = "center"; for (let v = 0; v <= m.vs1; v += 250) c.fillText(String(v), X(v), L.y + L.h + 10);

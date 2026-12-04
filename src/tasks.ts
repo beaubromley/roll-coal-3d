@@ -1,3 +1,4 @@
+import { PLAN_PTS, planStats, vsOf } from "./dd";
 import { Vector3 } from "@babylonjs/core";
 import { rv } from "./rigxf";
 import { FOREST_CAMP } from "./outskirts";
@@ -150,6 +151,34 @@ export function defineMissions(g: Game) {
     start: () => { g.flags.sixtyOn = true; g.radio("hank" as any, "There's a catfish in my pond. Sixty pounds. Name's Old Sixty. I've been after him thirty years. He lives in the deep water, past five meters. Cast far, and sink it. He'll hit hard.", 12000); },
     steps: [{ text: "Land Old Sixty: cast far over the dark water (hold to charge) and sink the bait past 5 m (R / F)", at: () => v3(-128, 1.2, 190), watch: () => !!g.flags.sixty }],
     end: () => { g.sim.addCost(-0); } });
+
+  // ================================================================ side: Wanda's water truck is stuck
+  SD({ id: "hauler", title: "Stuck Water Hauler", sub: "Wanda's water truck is bogged to the axles up the lease road. No Wanda, no water. Take a truck and drag her out.", trigger: () => false, auto: () => g.daytime() && g.sinceDone() >= 6 && s.depth > 2200 && !g.flags.finish, a: 0.3, m: 8,
+    start: () => { g.hauler.show(true); g.radio("wanda", "Hon, it's Wanda. I'm buried to the axles up your lease road, past the taco truck. Bring something with a hitch.", 11000); },
+    steps: [
+      { text: "Drive a truck up the lease road to Wanda, north of the taco truck", at: () => g.hauler.spot, enter: () => { if (!g.hauler.on) g.hauler.show(true); }, watch: () => g.hauler.truckNear(true) },
+      { text: "Get out and hook the tow strap to her bumper", at: () => g.hauler.hook, label: "Hook the tow strap", r: 4, act: (done) => { if (!g.hauler.truckNear(false)) { g.ui.toast("TOO FAR", "Park your truck closer first."); return; } g.sfx.click(); g.radio("wanda", "She's hooked. Gentle, now. I've seen a strap take a mirror clean off.", 7000); done(); } },
+      { text: "Get back in your truck and pull her out", at: () => g.hauler.spot, watch: () => g.hauler.truckNear(true) },
+      { text: "Pull her out. Keep the strap in the green", enter: () => { g.hauler.pull(() => g.stepDone()); }, watch: () => false },
+    ], end: () => { s.fracBbl += 500; g.radio("wanda", "You're a peach. Five hundred barrels in your frac tanks, on the house.", 9000); g.logBonus("Stuck Water Hauler", "500 bbl of water, free"); setTimeout(() => g.hauler.show(false), 9000); } });
+
+  // ================================================================ side: the target moved (directional planning)
+  {
+    // [vertical section, TVD]. A drawn plan can go through it with gentle curves; none of the preset buttons does
+    const T: [number, number] = [660, 7400];
+    const miss = () => Math.min(...PLAN_PTS.map((p) => Math.hypot(vsOf(p) - T[0], p.tvd - T[1])));
+    const seated = () => g.veh.isSeated(1) || g.veh.isSeated(2);
+    let lastD = 0;
+    SD({ id: "target", title: "Moving Target", sub: "Geology has moved the landing zone. Redraw the well plan to hit the new target, check your survey, then steer the hole yourself.", trigger: () => false, auto: () => g.sinceDone() >= 6 && s.depth > 1500 && s.depth < 5500 && !g.flags.finish, a: 0.5, m: 6,
+      start: () => { g.dd.target = T; g.flags.ddFt = 0; g.radio("tex", "Geology moved the target on us, boss. Come sit with me. We need a new plan.", 9000); },
+      steps: [
+        { text: "Sit in the directional driller's seat (rig floor cabin)", at: sy(S.cabin), enter: () => { g.dd.target = T; }, watch: seated },
+        { text: "Directional console: Draw plan, bend it through the orange target (no more than 5° per 100 ft), then Apply plan", at: sy(S.cabin), watch: () => miss() <= 70 && planStats().maxDls <= 5 },
+        { text: "Take a check shot that passes quality control", at: sy(S.cabin), enter: () => { g.flags.ddShot = g.dd.surveys.length; g.radio("tex", "That plan'll work. Now shoot me a survey so we know where we are.", 7000); }, watch: () => { const sv = g.dd.lastSurvey; return !sv.auto && sv.ok && seated(); } },
+        { text: "Steer it yourself: drill 250 ft from the DD seat, staying within 40 ft of the plan", at: sy(S.cabin), enter: () => { g.flags.ddFt = 0; lastD = s.depth; g.radio("tex", "Your hole now. Slide when it wanders. 1, 2, 3 for the modes, A and D for toolface.", 9000); },
+          watch: () => { const d = s.depth - lastD; lastD = s.depth; if (d > 0 && d < 60 && seated() && g.dd.toPlan.dist <= 40) g.flags.ddFt = (g.flags.ddFt ?? 0) + d; return (g.flags.ddFt ?? 0) >= 250; } },
+      ], end: () => { g.dd.target = null; g.radio("tex", "Right down the middle. I may be out of a job.", 7000); g.logBonus("Moving Target", "+0.5 approval · +6 morale"); } });
+  }
 
   g.missionTotal = g.queue.length;
 }

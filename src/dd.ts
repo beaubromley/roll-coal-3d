@@ -43,7 +43,7 @@ export function planFromWaypoints(w: [number, number][]): Station[] {
   if (!segs.length) segs.push({ s0: 0, len: 1, inc: 0 });
   const n = Math.ceil((8700 - WELL.startDepth) / 10) + 1, raw: number[] = [];
   for (let k = 0; k < n; k++) { const s = k * 10; let seg = segs[segs.length - 1]; for (const sg of segs) if (s < sg.s0 + sg.len) { seg = sg; break; } raw.push(seg.inc); }
-  let inc = raw; for (let pass = 0; pass < 3; pass++) inc = inc.map((_, i) => { let a = 0, c = 0; for (let j = -6; j <= 6; j++) { const q = inc[Math.max(0, Math.min(n - 1, i + j))]; a += q; c++; } return a / c; });
+  let inc = raw; for (let pass = 0; pass < 3; pass++) inc = inc.map((_, i) => { let a = 0, c = 0; for (let j = -22; j <= 22; j++) { const q = inc[Math.max(0, Math.min(n - 1, i + j))]; a += q; c++; } return a / c; });
   const out: Station[] = [{ md: WELL.startDepth, inc: inc[0], azi: PLAN.azi, n: 0, e: 0, tvd: WELL.startDepth }];
   for (let k = 1; k < n; k++) out.push(mc(out[k - 1], WELL.startDepth + k * 10, inc[k], PLAN.azi));
   return out;
@@ -77,6 +77,8 @@ export interface AcRow { ctc: number; sf: number; md: number }
 
 export class Dd {
   mode: DdMode = "rotate";
+  /** a landing target [vertical section, TVD] the current job wants the plan to go through */
+  target: [number, number] | null = null;
   tfSet = 0; tf = 0;                 // toolface, degrees: 0 high side (build), 90 right, 180 low side (drop), 270 left
   inc = PLAN.inc; azi = PLAN.azi;     // the true hole
   path: Station[] = [{ md: WELL.startDepth, inc: PLAN.inc, azi: PLAN.azi, n: 0, e: 0, tvd: WELL.startDepth }];

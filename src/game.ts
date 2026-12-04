@@ -1,3 +1,4 @@
+import { Hauler } from "./hauler";
 import { hatIcon, hatLocked } from "./haticons";
 import { makeReport, reportHtml, type Report } from "./report";
 import { drawAnalytics, nextView, tabsHtml, CASING, DRILLING, TRIPPING, TROUBLE, WAITING, type Analytics, type AnView, type Trend } from "./analytics";
@@ -420,7 +421,7 @@ export class Game {
   }
 
   // ---------- ambient interactables ----------
-  outskirts!: Outskirts; items!: Items;
+  outskirts!: Outskirts; items!: Items; hauler!: Hauler;
   dd!: Dd;
   buildAmbient() {
     this.dd = new Dd(this);
@@ -428,6 +429,7 @@ export class Game {
     // everything past the fence: its colliders join the world before the vehicles take their snapshot of it
     this.outskirts = new Outskirts(this);
     this.items = new Items(this, this.scene);
+    this.hauler = new Hauler(this, this.scene);   // before the vehicles take their snapshot of what is solid
     this.ui.toastGate = () => this.outskirts.catchShowing();
     for (const c of this.outskirts.colliders) this.rig.colliders.push(c);
     this.player.terrain = this.outskirts.terrain;
@@ -1747,7 +1749,7 @@ export class Game {
     if (this.flags.laserOn && this.sim.s.mode !== "drilling" && this.sim.s.mode !== "connection") { this.flags.laserOn = false; this.ui.toast("LASER OFF", "The laser only fires while you are drilling. Switch it back on when you are."); }
     this.sim.laser = !!this.flags.laserUnlocked && !!this.flags.laserOn && !this.astMode;
     if (this.started && !this.paused && !this.astMode && !this.flags.finish) this.supplyNotes(realDt); else if (this.supplyEl) this.supplyEl.innerHTML = "";
-    this.armUpdate(realDt); this.armCrew.forEach((h) => h.animate(realDt, this.finale.harryRunning && h === this.finale.harryHuman ? 8 : this.finale.speedOf(h))); this.finale.update(realDt);
+    this.armUpdate(realDt); this.hauler?.update(realDt); this.armCrew.forEach((h) => h.animate(realDt, this.finale.harryRunning && h === this.finale.harryHuman ? 8 : this.finale.speedOf(h))); this.finale.update(realDt);
     if (this.asteroid) {
       this.asteroidT += realDt;                                            // (the rock itself stays put: only the tail flickers)
       this.asteroidTail.forEach((tl, i) => { const f = 1 + Math.sin(this.asteroidT * (3.1 + i * 0.9) + i) * 0.08 + (Math.random() - 0.5) * 0.05; tl.mesh.scaling.set(f, 1, f); });

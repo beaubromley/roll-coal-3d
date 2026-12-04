@@ -149,6 +149,7 @@ export class Items {
       { who: "dale", label: "Big Dale · Driller", run: () => later(driller) },
       { who: "marcus", label: "Marcus · Engineer", run: () => later(engineer) },
       { who: "tex", label: "Tex · Directional", run: () => later(dd) },
+      { who: "boone", label: "Boone · Derrick hand", run: () => later(derrick) },
       { who: "brent", label: "Houston office", run: () => later(houston) },
       { who: "rusty", label: "Rusty · Diesel", run: () => later(rusty) },
       { who: "wanda", label: "Wanda · Water hauler", run: () => later(wanda) },
@@ -197,6 +198,22 @@ export class Items {
       { label: "Oscillate", run: () => { call(); g.dd.mode = "osc"; g.radio("tex", "Oscillating. The string's going to wiggle.", 4500); } },
       { label: "Never mind", cls: "alt", run: () => { call(); g.radio("tex", "Alright.", 3000); } },
     ] as any, "Tex — Directional Driller");
+    const mudLine = () => "Mud's " + s.mw.toFixed(2) + " in, headed for " + s.mwTarget.toFixed(2) + " ppg.";
+    const back = (text: string) => later(() => say("boone", text, [{ label: "Anything else?", cls: "alt", run: () => later(derrick) }, { label: "That's all", cls: "green" }] as any, "Boone — on the phone"));
+    const weigh = (d: number) => {
+      call();
+      if (d > 0 ? s.mwTarget >= 17 : s.mwTarget <= 8.4) { back(d > 0 ? "That's as heavy as I can mix it, boss." : "Any lighter and it's just water, boss."); return; }
+      s.mwTarget = Math.round(Math.max(8.4, Math.min(17, s.mwTarget + d)) * 100) / 100; g.sim.addCost(d > 0 ? 30000 * d : 1000);
+      back((d > 0 ? "Mixing barite. " : "Cutting it back with water. ") + mudLine() + " Takes a bit to circulate round.");
+    };
+    const derrick = () => say("boone", "Boone. I'm at the pits.", [
+      { label: "Raise MW +0.2 ($6k)", run: () => weigh(0.2) },
+      { label: "Raise MW +0.5 ($15k)", run: () => weigh(0.5) },
+      { label: "Lower MW −0.2 ($1k)", run: () => weigh(-0.2) },
+      { label: "Send an LCM sweep ($5k)", run: () => { call(); const no = g.sim.sweep(); back(no ?? "Sweep's going down. Thirty pounds a barrel. Watch your returns."); } },
+      { label: "What's the mud doing?", run: () => { call(); back(mudLine() + " " + s.lcm.toFixed(0) + " lb of LCM in it, " + Math.round(s.pit) + " barrels in the pits."); } },
+      { label: "Never mind", cls: "alt", run: () => g.radio("boone", "Alright. Back to it.", 3000) },
+    ] as any, "Boone — Derrick Hand");
     const houston = () => say("brent", "Houston office. This is Brent. Please hold. …Never mind, you're already on. How can I help?", [
       { label: "How is the office feeling about me?", run: () => { call(); later(() => say("brent", g.approval >= 4 ? "Chad used the word 'impressive' in a meeting. He used it correctly." : g.approval >= 2.5 ? "Neutral. Which in Houston is a compliment." : "There's a meeting about you. You're not invited.", [{ label: "Thanks, Brent", cls: "green" }] as any, "Brent — Houston Office")); } },
       { label: "Can I get more budget?", run: () => { call(); later(() => say("brent", "No. The AFE is the AFE. Chad said it with his whole face.", [{ label: "Worth a try", cls: "green" }] as any, "Brent — Houston Office")); } },

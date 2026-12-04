@@ -26,6 +26,7 @@ export const CAST = {
   hank: { name: "Hank — The Landowner", img: "pusher" },
   super: { name: "Walt — Superintendent", img: "pusher" },
   mom: { name: "Mom", img: "me" },
+  boone: { name: "Boone — Derrick Hand", img: "hand" },
   rusty: { name: "Rusty — Diesel", img: "hand" },
   wanda: { name: "Wanda — Water Hauler", img: "hand" },
   taco: { name: "Lupe — El Fuego Tacos", img: "hand" },

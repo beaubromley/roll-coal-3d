@@ -1043,7 +1043,7 @@ export class Vehicles {
     } else if (v.kind === "lift") {
       diagram = `<div style="display:flex;gap:10px;align-items:flex-end;margin:6px 0"><div style="width:34px;height:96px;background:#0b141e;border:1px solid #243649;position:relative"><div style="position:absolute;left:0;right:0;bottom:0;height:${pct(v.lift)}%;background:#e8b923"></div></div><div style="font-size:22px;color:#e8b923">${(v.platformY * 3.281).toFixed(0)} ft</div><div style="color:#9fb4c8;font-size:10px">basket height<br>R / F raise and lower</div></div>`;
     }
-    d.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:baseline"><span style="color:#f4c04a">${v.name.toUpperCase()}</span><span style="font-size:20px">${mph}<small style="font-size:10px;color:#9fb4c8"> MPH</small></span></div>${bar("GAS", this.gas, "#2fd05a")}${bar("BRAKE", this.brk, "#e5483b")}${diagram}${extra}${document.body.classList.contains("touch") ? "" : `<div style="color:#9fb4c8;font-size:10px;margin-top:4px;font-weight:600">${v.controls}</div>`}`;
+    d.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:baseline"><span style="color:#f4c04a">${v.name.toUpperCase()}</span><span style="font-size:20px">${mph}<small style="font-size:10px;color:#9fb4c8"> MPH</small></span></div>${bar("GAS", this.gas, "#2fd05a")}${bar("BRAKE", this.brk, "#e5483b")}${diagram}${extra}`;
   }
 
   /** quadcopter flight: the mouse aims (the drone turns to face where you look), W/S fly forward and back, A/D slide sideways, Space climbs, Shift descends */
@@ -1104,8 +1104,7 @@ export class Vehicles {
       } else this.wobHold.dir = 0;
       if (side) s.flowTarget = Math.max(400, Math.min(1000, s.flowTarget + side * 150 * dt));
       this.hud.textContent = `DRILLER'S CHAIR — ${s.mode.toUpperCase()}   ${busy ? "BIT DEPTH" : "DEPTH"} ${Math.round(busy ? this.game.sim.bitDepth : s.depth).toLocaleString()} ft   ROP ${Math.round(s.rop)} ft/hr\n`
-        + `WOB ${s.wob.toFixed(1)} → ${s.wobTarget.toFixed(0)} klbs   PUMP ${Math.round(s.flowTarget)} gpm   SPP ${Math.round(s.spp)} psi   AUTO ${s.auto.on ? "ON" : "OFF"}\n`
-        + `W/S weight on bit  ·  A/D pump rate  ·  SPACE brake  ·  T autodriller  ·  C console panel  ·  TAB to the DD seat  ·  E stand up`;
+        + `WOB ${s.wob.toFixed(1)} → ${s.wobTarget.toFixed(0)} klbs   PUMP ${Math.round(s.flowTarget)} gpm   SPP ${Math.round(s.spp)} psi   AUTO ${s.auto.on ? "ON" : "OFF"}\n`;
       return;
     }
     // directional driller / MWD seat: A/D turn the toolface, 1 / 2 / 3 (or S / W) pick rotate / slide / oscillating slide, K shoots a check shot; clicking a screen opens the full console
@@ -1116,7 +1115,6 @@ export class Vehicles {
     if (hit("KeyK")) d.checkShot();
     const sv = d.lastSurvey, tp = d.toPlan;
     this.hud.textContent = `${st.name.toUpperCase()} — ${d.mode === "rotate" ? "ROTATING" : d.mode === "slide" ? "SLIDING" : "OSCILLATING SLIDE"}   INC ${d.inc.toFixed(1)}°   AZI ${sv.azi.toFixed(0)}° (survey)   TOOLFACE set ${d.tfSet.toFixed(0)}° / ${d.tf.toFixed(0)}°\n`
-      + `${Math.round(s.depth).toLocaleString()} ft   ROP ${Math.round(s.rop)} ft/hr   ${tp.dist.toFixed(0)} ft off plan   SF ${Math.min(...d.acNow.map((a) => a.sf)).toFixed(2)}   ${drilling ? "" : "(drill to see the well respond)"}\n`
-      + `A/D toolface  ·  1 rotate · 2 slide · 3 oscillate  ·  K check shot  ·  click a screen for the console  ·  TAB to the driller's chair  ·  E stand up`;
+      + `${Math.round(s.depth).toLocaleString()} ft   ROP ${Math.round(s.rop)} ft/hr   ${tp.dist.toFixed(0)} ft off plan   SF ${Math.min(...d.acNow.map((a) => a.sf)).toFixed(2)}   ${drilling ? "" : "(drill to see the well respond)"}\n`;
   }
 }

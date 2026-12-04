@@ -714,8 +714,8 @@ export class Outskirts {
     this.hank = new Human(this.scene, { shirt: "#9a2a2a", pants: "#2f4a7a", hat: "#8a6a3a", skin: "#d9a77f", vest: false, scale: 1.06, hair: "#7a7a7a" });
     this.hank.root.position.set(x + 7.4, 0.55, z - 0.8); this.hank.root.rotation.y = Math.PI / 2;
     const gun = MeshBuilder.CreateBox("shotgun", { width: 0.04, height: 0.05, depth: 0.95 }, this.scene); const gmat = new StandardMaterial("gunm", this.scene); gmat.diffuseColor = Color3.FromHexString("#2a2a2a"); gun.material = gmat;
-    gun.parent = this.hank.elbowR!; gun.position.set(0.02, -0.3, 0.3); gun.rotation.x = -0.3;
-    this.hank.armR.rotation.x = -0.6; this.hank.elbowR!.rotation.x = -1.2;
+    gun.parent = this.hank.elbowR!; gun.position.set(0, -0.5, 0.02); gun.rotation.x = Math.PI / 2;   // lies along the forearm, muzzle past the hand
+    this.hank.armR.rotation.x = 0.1; this.hank.elbowR!.rotation.x = -1.67;   // elbow at his side, forearm level: the gun points straight out
   }
 
   // ---------------------------------------------------------------------------------------------- the old silos

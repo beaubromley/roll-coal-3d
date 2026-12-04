@@ -1,3 +1,4 @@
+import { KeyCard } from "./keys";
 import { CementView } from "./cement";
 import { Hauler } from "./hauler";
 import { hatIcon, hatLocked } from "./haticons";
@@ -421,7 +422,7 @@ export class Game {
   }
 
   // ---------- ambient interactables ----------
-  outskirts!: Outskirts; items!: Items; hauler!: Hauler; private cementView: CementView | null = null; private ddSat = false;
+  outskirts!: Outskirts; items!: Items; hauler!: Hauler; private cementView: CementView | null = null; private keyCard: KeyCard | null = null; private ddSat = false;
   dd!: Dd;
   buildAmbient() {
     this.dd = new Dd(this);
@@ -1760,7 +1761,7 @@ export class Game {
     this.sim.laser = !!this.flags.laserUnlocked && !!this.flags.laserOn && !this.astMode;
     if (this.started && !this.paused && !this.astMode && !this.flags.finish) this.supplyNotes(realDt); else if (this.supplyEl) this.supplyEl.innerHTML = "";
     { const sat = this.veh.isSeated(1); if (sat && !this.ddSat && this.started && !this.astMode && this.sim.s.depth >= 800) this.activateSide("target"); this.ddSat = sat; }
-    this.armUpdate(realDt); this.hauler?.update(realDt); (this.cementView ??= new CementView(this)).update(realDt); this.armCrew.forEach((h) => h.animate(realDt, this.finale.harryRunning && h === this.finale.harryHuman ? 8 : this.finale.speedOf(h))); this.finale.update(realDt);
+    this.armUpdate(realDt); this.hauler?.update(realDt); (this.keyCard ??= new KeyCard(this)).update(); (this.cementView ??= new CementView(this)).update(realDt); this.armCrew.forEach((h) => h.animate(realDt, this.finale.harryRunning && h === this.finale.harryHuman ? 8 : this.finale.speedOf(h))); this.finale.update(realDt);
     if (this.asteroid) {
       this.asteroidT += realDt;                                            // (the rock itself stays put: only the tail flickers)
       this.asteroidTail.forEach((tl, i) => { const f = 1 + Math.sin(this.asteroidT * (3.1 + i * 0.9) + i) * 0.08 + (Math.random() - 0.5) * 0.05; tl.mesh.scaling.set(f, 1, f); });
@@ -1894,8 +1895,6 @@ export class Game {
     });
     this.ui.setPins(pins);
     this.updateBeams(show ? markers.filter((m) => !m.side) : []);
-    { const am = this.astMode ? this.finale.mapData() : null, mk = markers.map((m) => ({ x: m.pos.x, z: m.pos.z, color: m.color }));
-      if (am) this.ui.drawMap(am.x, am.z, am.yaw, mk, am); else this.ui.drawMap(p.pos.x, p.pos.z, p.yaw, mk); }
     const target = markers[0]?.pos ?? null; void target;
 
     if (!this.active && this.started && !this.astMode && !this.flags.finish) this.ui.tickIdleObjective(this.sim.s.depth > 8000 && !this.flags.chainDone ? `Drill to TD, and finish the open jobs (${this.queue.filter((m) => !m.priority && m.id !== "armageddon" && m.id !== "welldone").length} left)` : `Drill to TD: ${fmt(this.sim.s.depth)} / 8,500 ft`);

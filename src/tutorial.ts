@@ -1,10 +1,9 @@
 import type { Game } from "./game";
 import type { Player } from "./player";
-import type { Vector3 } from "@babylonjs/core";
 
 const KEY = "rcmh2.tutorial.done";
 
-/** First-run guide: look, walk, run, head for the gate, use something. Each step completes itself when you do it. */
+/** First-run guide: look, walk, run, use something. Each step completes itself when you do it. */
 export class Tutorial {
   private i = -1;
   private el: HTMLElement;
@@ -30,14 +29,12 @@ export class Tutorial {
   }
 
   private steps(): { text: () => string; done: () => boolean }[] {
-    const t = this.touch, g = this.game, gate = g.rig.spots.gate as Vector3;
-    const dist = () => Math.round(Math.hypot(gate.x - this.player.pos.x, gate.z - this.player.pos.z) * 3.281);
+    const t = this.touch, g = this.game;
     return [
       { text: () => t ? "LOOK: drag your finger on the right side of the screen" : "LOOK: move the mouse (click the game first). Hold ALT to free the cursor, K skips this guide", done: () => this.lookAcc > 1.0 },
       { text: () => t ? "WALK: hold the left thumb stick" : "WALK: W A S D", done: () => this.walkAcc > 8 },
       { text: () => t ? "RUN: tap the RUN button (it lights up while on)" : "RUN: hold SHIFT while you walk", done: () => this.runT > 1.2 },
-      { text: () => `GO TO THE GATE: follow the gold arrow and beam, ${dist()} ft`, done: () => dist() < 22 },
-      { text: () => t ? "USE: tap the glowing gold USE button" : "USE: press E when the gold prompt shows up", done: () => this.used },
+      { text: () => t ? "USE: tap the glowing gold USE button" : "USE: press E when the gold prompt shows up", done: () => this.used || g.doneIds.has("ppe") },   // signing in at the gate already taught this
       { text: () => "NICE. Your job card is top-left. Gold pins show where each job is. Good luck, Company Man.", done: () => this.doneT > 8 },
     ];
   }

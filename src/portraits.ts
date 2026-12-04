@@ -35,6 +35,7 @@ const SPECS: Record<string, Spec> = {
   super:     { skin: "#d4a07c", hair: "#4a3a2a", style: "short", beard: "#4a3a2a", beardStyle: "mustache", hat: "hard", hatCol: "#ffffff", shirt: "#4a6a3a", outfit: "plaid", bg: ["#4a5a6a", "#b8c8d8"], age: 1, smile: 0.1 },
   rusty:     { skin: "#d39a74", hair: "#7a4a2a", style: "short", beard: "#7a4a2a", beardStyle: "chops", hat: "cap", hatCol: "#c4331c", shirt: "#3a4a62", outfit: "uniform", bg: ["#3a2f20", "#c9923a"], age: 1, smile: 0.5, w: 1.12 },
   wanda:     { skin: "#e2ae88", hair: "#8a3a1a", style: "bun", hat: "cap", hatCol: "#1d6fb5", shirt: "#2f9ab8", outfit: "plaid", female: true, earrings: true, bg: ["#1d5a7a", "#9ad8e8"], age: 1, smile: 0.8 },
+  boone:     { skin: "#c9946c", hair: "#2a1d12", style: "short", beard: "#2a1d12", beardStyle: "goatee", hat: "hard", hatCol: "#e8b923", glasses: "safety", shirt: "#c4561a", outfit: "coverall", bg: ["#4a7ab0", "#c8dcee"], smile: 0.4 },
   mom:       { skin: "#edc7a8", hair: "#a86a3a", style: "wavy", shirt: "#c26a8a", outfit: "cardigan", pearls: true, earrings: true, female: true, bg: ["#f2c8b8", "#fbe8d8"], smile: 1, age: 1 },
   taco:      { skin: "#c58a62", hair: "#15110e", style: "bun", hat: "hairnet", hatCol: "#e8e8ea", shirt: "#c4331c", outfit: "apron", female: true, earrings: true, bg: ["#c4331c", "#f2b33a"], smile: 1 },
   rival:     { skin: "#b9c4d0", shirt: "#e6eef6", outfit: "suit", tie: "#2ee6ff", robot: true, bg: ["#05101c", "#12486a"], smile: 0 },

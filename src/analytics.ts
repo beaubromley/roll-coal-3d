@@ -1,11 +1,11 @@
-/** BoreRoom: the (entirely made-up) drilling analytics platform on the company man's computer and phone.
+/** HoleTruth: the (entirely made-up) drilling analytics platform on the company man's computer and phone.
  *  Everything is drawn on one 900 x 620 canvas so both places show the same thing, and everything in it comes from the game. */
 import { WELL, poreAt, fracAt, ecdAt } from "./sim";
 import { drawEdr, type ScreenData } from "./screens";
 
 /** one sample of the well: [minutes, hole depth, bit depth, cost, what was going on] */
 export type Trend = [number, number, number, number, number];
-export const DRILLING = 0, TRIPPING = 1, TROUBLE = 2, CASING = 3;
+export const DRILLING = 0, TRIPPING = 1, TROUBLE = 2, CASING = 3, WAITING = 4;
 
 export interface Analytics {
   trend: Trend[]; t: number; depth: number; bit: number; cost: number; mode: string; casing: string;
@@ -167,13 +167,13 @@ function charts(c: C2, d: Analytics) {
   c.strokeStyle = AMBER; c.setLineDash([6, 5]); c.lineWidth = 1.5; c.beginPath(); c.moveTo(502, a.Y(plan)); c.lineTo(868, a.Y(plan)); c.stroke(); c.setLineDash([]); text(c, "plan", 866, a.Y(plan) - 9, 11, AMBER, "right");
   // 3. where the time went
   card(c, 14, 308, 432, 244, "Where the Time Went");
-  const hours = [0, 0, 0, 0];
+  const hours = [0, 0, 0, 0, 0];
   for (let i = 1; i < all.length; i++) hours[all[i - 1][4]] += (all[i][0] - all[i - 1][0]) / 60;
-  const total = Math.max(0.01, hours.reduce((s, v) => s + v, 0)), kinds: [string, string][] = [["Drilling", TEAL], ["Tripping", AMBER], ["Trouble", PINK], ["Casing", VIOLET]];
+  const total = Math.max(0.01, hours.reduce((s, v) => s + v, 0)), kinds: [string, string][] = [["Drilling", TEAL], ["Tripping", AMBER], ["Trouble", PINK], ["Casing", VIOLET], ["Waiting", DIM]];
   let ang = -Math.PI / 2;
   hours.forEach((v, i) => { const next = ang + (v / total) * Math.PI * 2; c.beginPath(); c.arc(130, 438, 82, ang, next); c.arc(130, 438, 50, next, ang, true); c.closePath(); c.fillStyle = kinds[i][1]; c.fill(); ang = next; });
   text(c, total.toFixed(0), 130, 430, 28, TX, "center", true); text(c, "hours", 130, 454, 12, DIM, "center");
-  kinds.forEach(([name, col], i) => { const y = 378 + i * 40; c.fillStyle = col; c.fillRect(246, y - 7, 14, 14); text(c, name, 268, y, 13); text(c, `${hours[i].toFixed(1)} h  ·  ${Math.round((hours[i] / total) * 100)}%`, 428, y, 13, DIM, "right"); });
+  kinds.forEach(([name, col], i) => { const y = 366 + i * 36; c.fillStyle = col; c.fillRect(246, y - 7, 14, 14); text(c, name, 268, y, 13); text(c, `${hours[i].toFixed(1)} h  ·  ${Math.round((hours[i] / total) * 100)}%`, 428, y, 13, DIM, "right"); });
   // 4. the mud weight window: stay between the two lines
   card(c, 454, 308, 432, 244, "Mud Weight Window (ppg)");
   const gx = 508, gy = 344, gw = 360, gh = 170, X = (ppg: number) => gx + ((ppg - 8) / 8) * gw, Y = (ft: number) => gy + (ft / WELL.td) * gh;
@@ -220,8 +220,8 @@ export function drawAnalytics(c: C2, view: AnView, d: Analytics, screen: ScreenD
   const W = 900, H = 620;
   if (view === "edr") { if (screen) drawEdr(c, screen, W, H); return; }
   c.fillStyle = BG; c.fillRect(0, 0, W, H);
-  logo(c, 30, 28); text(c, "BoreRoom", 52, 28, 22, TX, "left", true); text(c, "drilling analytics", 172, 30, 12, VIOLET);
+  logo(c, 30, 28); text(c, "HoleTruth", 52, 28, 22, TX, "left", true); c.font = "700 22px system-ui, Segoe UI, sans-serif"; text(c, "drilling analytics", 62 + c.measureText("HoleTruth").width, 30, 12, VIOLET);
   text(c, "ARMADILLO 107 — COMPANY MAN 1H", 886, 20, 14, TX, "right", true); text(c, "DELAWARE BASIN", 886, 39, 11, DIM, "right");
   if (view === "dvd") daysVsDepth(c, d); else if (view === "cost") costView(c, d); else if (view === "charts") charts(c, d); else wellsView(c, d);
-  card(c, 14, 560, 872, 48); text(c, "BoreBot", 30, 584, 13, VIOLET, "left", true); text(c, bot(d), 100, 584, 13, TX);
+  card(c, 14, 560, 872, 48); text(c, "TruthBot", 30, 584, 13, VIOLET, "left", true); text(c, bot(d), 100, 584, 13, TX);
 }

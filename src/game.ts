@@ -1,5 +1,5 @@
 import { makeReport, reportHtml, type Report } from "./report";
-import { drawAnalytics, nextView, tabsHtml, CASING, DRILLING, TRIPPING, TROUBLE, type Analytics, type AnView, type Trend } from "./analytics";
+import { drawAnalytics, nextView, tabsHtml, CASING, DRILLING, TRIPPING, TROUBLE, WAITING, type Analytics, type AnView, type Trend } from "./analytics";
 import { Scene, TransformNode, Vector3, Matrix, MeshBuilder, StandardMaterial, Color3, Mesh, DirectionalLight, HemisphericLight, Viewport, DynamicTexture, VertexBuffer, VertexData, Quaternion, ParticleSystem, Color4 } from "@babylonjs/core";
 import { Rig, F } from "./rig";
 import { Finale } from "./finale";
@@ -154,7 +154,7 @@ export class Game {
   private sampleTrend() {
     const s = this.sim.s, last = this.trend[this.trend.length - 1];
     if (this.astMode) return;
-    const kind = s.mode === "tripping" ? TRIPPING : s.mode === "shutin" || s.mode === "killing" ? TROUBLE : s.mode === "casing" || s.mode === "done" ? CASING : DRILLING;
+    const kind = s.mode === "tripping" ? TRIPPING : s.mode === "shutin" || s.mode === "killing" ? TROUBLE : s.mode === "casing" || s.mode === "done" ? CASING : s.mode === "idle" ? WAITING : DRILLING;
     if (!last || s.t - last[0] >= 15 || kind !== last[4]) this.trend.push([s.t, s.depth, this.sim.bitDepth, s.cost, kind]);
     if (this.trend.length > 1500) this.trend = this.trend.filter((_, i) => i % 2 === 0 || i > 1400);
   }
@@ -875,7 +875,7 @@ export class Game {
       ${this.statRow("Cost to date", money(s.cost), s.cost > WELL.afe ? "bad" : "")}${this.statRow("AFE", money(WELL.afe))}
       ${this.statRow("Remaining depth", fmt(WELL.td - s.depth) + " ft")}${this.statRow("Casing ordered", this.casingOrder ? this.casingOrder + " joints" : "No", this.casingOrder ? "ok" : "warn")}
       <div class="btns">
-        <button class="b green" data-a="boreroom">Open BoreRoom analytics</button>
+        <button class="b green" data-a="boreroom">Open HoleTruth analytics</button>
         ${this.flags.report ? `<button class="b" data-a="review">Houston's review</button>` : ""}
         <button class="b" data-a="casing" ${this.casingOrder ? "disabled" : ""}>Order 9⅝″ casing</button>
         <button class="b alt" data-a="report">Submit daily report</button>

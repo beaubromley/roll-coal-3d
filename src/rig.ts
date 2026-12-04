@@ -243,7 +243,7 @@ export function buildRig(scene: Scene, opts: { bump?: boolean; kit?: Kit | null 
   R(FX, 1.7, FX, 3.1); R(FX, 4.5, FX, FZ);
   R(-FX, -FZ, -FX, -1.6); R(-FX, -0.2, -FX, FZ);
   // stairs: east (to ground) and west
-  b.stairs("dsteel", "yellow", FX, 3.8, "+x", F, 1.5);
+  b.stairs("dsteel", "yellow", FX, 3.8, "+x", F, 1.5, 0.26, 0.3, 0, true);   // treads only are solid: you can run underneath
   // the stairs off the pit side: one flight down to a landing level with the pit roofs, then a bridge straight over to the pits and a second flight down to the ground
   b.stairs("dsteel", "yellow", -FX, -0.9, "-x", F, 1.5, 0.26, 0.3, 2.78, true);
   {

@@ -44,22 +44,22 @@ export const ACHIEVEMENTS: Ach[] = [
 ];
 
 /** the hats: the company hard hat is always yours, the rest are won with achievements */
-export interface Hat { id: HatKind; name: string; icon: string; ach?: string }
+export interface Hat { id: HatKind; name: string; ach?: string }
 export const HATS: Hat[] = [
-  { id: "hardhat", name: "Company Hard Hat", icon: "⛑️" },
-  { id: "cone", name: "Safety Cone", icon: "🚧", ach: "hardhat" },
-  { id: "beanie", name: "Safety Orange Beanie", icon: "🧶", ach: "kill" },
-  { id: "cowboy", name: "Cowboy Hat", icon: "🤠", ach: "hunt" },
-  { id: "cap", name: "Roll Coal Trucker Cap", icon: "🧢", ach: "coal" },
-  { id: "helmet", name: "Space Helmet", icon: "👨‍🚀", ach: "pew" },
-  { id: "tophat", name: "Executive Top Hat", icon: "🎩", ach: "world" },
-  { id: "robot", name: "Robot Head", icon: "🤖", ach: "secrets" },
-  { id: "sombrero", name: "Taco Tuesday Sombrero", icon: "🌮", ach: "taco" },
-  { id: "fur", name: "Squatch Fur Hat", icon: "🦧", ach: "bigfoot" },
-  { id: "bucket", name: "Old Sixty Bucket Hat", icon: "🎣", ach: "sixty" },
-  { id: "party", name: "Zero Harm Party Hat", icon: "🥳", ach: "zero" },
-  { id: "tinfoil", name: "Tinfoil Hat", icon: "🛸", ach: "nightcall" },
-  { id: "antlers", name: "Prize Buck Antlers", icon: "🦌", ach: "trophy" },
+  { id: "hardhat", name: "Company Hard Hat" },
+  { id: "cone", name: "Safety Cone", ach: "hardhat" },
+  { id: "beanie", name: "Safety Orange Beanie", ach: "kill" },
+  { id: "cowboy", name: "Cowboy Hat", ach: "hunt" },
+  { id: "cap", name: "Roll Coal Trucker Cap", ach: "coal" },
+  { id: "helmet", name: "Space Helmet", ach: "pew" },
+  { id: "tophat", name: "Executive Top Hat", ach: "world" },
+  { id: "robot", name: "Robot Head", ach: "secrets" },
+  { id: "sombrero", name: "Taco Tuesday Sombrero", ach: "taco" },
+  { id: "fur", name: "Squatch Fur Hat", ach: "bigfoot" },
+  { id: "bucket", name: "Old Sixty Bucket Hat", ach: "sixty" },
+  { id: "party", name: "Zero Harm Party Hat", ach: "zero" },
+  { id: "tinfoil", name: "Tinfoil Hat", ach: "nightcall" },
+  { id: "antlers", name: "Prize Buck Antlers", ach: "trophy" },
 ];
 
 /** how far along the countable ones are: [have, need] */

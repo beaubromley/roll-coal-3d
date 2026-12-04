@@ -340,6 +340,8 @@ export class Finale {
   }
   private flags_cleared = false;
 
+  /** from where you climb out: look at the drill console, which is the next job */
+  private yawToConsole() { return Math.atan2(2, 12.6); }
   private stopDrive() {
     for (const m of this.derrick) m.setEnabled(true);   // raise the derrick at the site
     const g = this.g;
@@ -350,7 +352,7 @@ export class Finale {
     g.player.body.root.parent = null; g.player.body.seated = false; g.player.bodyHold = false;
     this.crew.forEach((h, i) => { h.root.parent = null; h.seated = false; h.root.setEnabled(true); h.root.position.set(this.O.x + 8 - 3 + (i % 3) * 2.2, 0.5, this.O.z + this.SITE_Z - 16 - 2 + Math.floor(i / 3) * 2); this.boarders.push({ h, sp: 7.5 + (i % 3) * 0.4, done: false }); });
     setTimeout(() => this.g.radio("bear", "Everybody with me! We'll get the Freedom fired up. A.J., Harry: don't be long!", 8000), 1200);
-    g.player.teleport(this.O.x + 2, 0.6, this.O.z + this.SITE_Z - 8, Math.PI); g.player.lock();
+    g.player.teleport(this.O.x + 2, 0.6, this.O.z + this.SITE_Z - 8, this.yawToConsole()); g.player.pitch = 0.12; g.player.lock();
     g.radio("harry", "A.J.! Thank God. Get on that console and make that hole. Eight hundred feet. Not one foot less.", 10000);
   }
 
@@ -361,7 +363,7 @@ export class Finale {
     const p = this.g.player, x = p.pos.x - this.O.x, z = p.pos.z - this.O.z;
     if (p.pos.y > -4 && Math.abs(x) < 440 && z > -340 && z < this.GAP1 + 490) return;
     const farSide = this.mode !== "walk" || z > (this.GAP0 + this.GAP1) / 2;
-    if (farSide) p.teleport(this.O.x + 2, 0.6, this.O.z + this.SITE_Z - 8, Math.PI); else p.teleport(this.O.x, 0.6, this.O.z + 24, 0);
+    if (farSide) p.teleport(this.O.x + 2, 0.6, this.O.z + this.SITE_Z - 8, this.yawToConsole()); else p.teleport(this.O.x, 0.6, this.O.z + 24, 0);
     this.g.ui.toast("HAULED BACK", "Somebody grabbed you by the suit.");
   }
   /** what the mini map needs out here: where you are (the Armadillo while driving) and the lie of the course, in world meters */

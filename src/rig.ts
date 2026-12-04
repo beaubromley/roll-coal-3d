@@ -1140,14 +1140,41 @@ export function buildRig(scene: Scene, opts: { bump?: boolean; kit?: Kit | null 
   b.label("COMPANY MAN", 29.85, 3.9, 14, 3.4, 0.6, -Math.PI / 2, "#233a52", "#ffd24a", 56);
   // a pallet of PDC bits beside the porch, and three more showing off on the deck
   b.slab("wood", 24.0, 0, 16.6, 26.2, 0.14, 19.4, true);
-  const pdc = (cx: number, cy: number, cz: number, rot: number) => {
-    b.cyl("dsteel", cx, cy + 0.09, cz, 0.3, 0.18, { tess: 12 });
-    b.cyl("steel", cx, cy + 0.23, cz, 0.44, 0.1, { tess: 14 });
-    for (let k = 0; k < 6; k++) { const a = rot + k * Math.PI / 3, rx = Math.sin(a) * 0.15, rz = Math.cos(a) * 0.15;
-      b.box("steel", cx + rx, cy + 0.32, cz + rz, 0.05, 0.07, 0.17, false, a);
-      b.box("yellow", cx + Math.sin(a) * 0.2, cy + 0.34, cz + Math.cos(a) * 0.2, 0.06, 0.06, 0.04, false, a); }
+  // six bits, six personalities: 0 the bull vendor's, 1 the duck hunting one, 2 shaped cutters, 3 a hybrid (cones and PDC), 4 the favourite, 5 balled up
+  for (const [k, hex] of [["bit_red", "#c4231c"], ["bit_camo", "#5d6b34"], ["bit_tan", "#a8915a"], ["bit_blue", "#1d5fd0"], ["bit_purple", "#5b2f8a"], ["bit_gold", "#e0b020"], ["bit_clay", "#7a4e34"], ["bit_cut", "#14161a"], ["bit_chrome", "#dfe6ee"], ["bit_green", "#1f7a46"], ["bit_orange", "#ff8a1a"]]) b.defMat(k, hex);
+  /** a tapered rod between two points of the camp, for the parts that lean (horns, cones, a duck's neck) */
+  const lean = (mat: string, from: [number, number, number], to: [number, number, number], d0: number, d1: number) => {
+    const A = rv(from[0] + CDX, from[1], from[2] + CDZ), B = rv(to[0] + CDX, to[1], to[2] + CDZ), dir = B.subtract(A), len = dir.length(), u = dir.scale(1 / len), axis = Vector3.Cross(Vector3.Up(), u);
+    const m = MeshBuilder.CreateCylinder("bitpart", { diameterBottom: d0, diameterTop: d1, height: len, tessellation: 12 }, scene);
+    if (axis.length() > 1e-4) m.rotationQuaternion = Quaternion.RotationAxis(axis.normalize(), Math.acos(Math.max(-1, Math.min(1, u.y))));
+    m.position.copyFrom(A.add(B).scale(0.5)); m.material = b.getMat(mat); m.isPickable = false; return m;
   };
-  for (let i = 0; i < 2; i++) for (let j = 0; j < 3; j++) pdc(24.5 + i * 1.1, 0.14, 17.1 + j * 0.9, i + j);
+  const pdc = (cx: number, cy: number, cz: number, rot: number, kind: number) => {
+    const body = ["bit_red", "bit_camo", "bit_blue", "bit_purple", "bit_gold", "bit_clay"][kind], cutter = ["bit_cut", "bit_orange", "bit_chrome", "bit_cut", "bit_cut", "bit_clay"][kind], hybrid = kind === 3;
+    b.cyl("dsteel", cx, cy + 0.09, cz, 0.3, 0.18, { tess: 12 });                                  // the pin
+    b.cyl(body, cx, cy + 0.23, cz, 0.44, 0.1, { tess: 14 });
+    const blades = hybrid ? 3 : kind === 2 ? 5 : 6;
+    for (let k = 0; k < blades; k++) {
+      const a = rot + k * Math.PI * 2 / blades, s = Math.sin(a), c = Math.cos(a);
+      b.box(body, cx + s * 0.15, cy + 0.32, cz + c * 0.15, 0.065, 0.09, 0.18, false, a);
+      if (kind === 2) for (let q = 0; q < 3; q++) { const r = 0.09 + q * 0.06; lean("bit_chrome", [cx + s * r, cy + 0.36, cz + c * r], [cx + s * r, cy + 0.45 - q * 0.008, cz + c * r], 0.052, 0.004); }   // pointed, shaped cutters
+      else for (let q = 0; q < 3; q++) { const r = 0.09 + q * 0.06; b.box(cutter, cx + s * r, cy + 0.375, cz + c * r, 0.05, 0.04, 0.035, false, a); }
+    }
+    if (hybrid) for (let k = 0; k < 3; k++) {   // three roller cones between the blades, leaning in, each with rows of teeth
+      const a = rot + (k + 0.5) * Math.PI * 2 / 3, s = Math.sin(a), c = Math.cos(a);
+      const base: [number, number, number] = [cx + s * 0.2, cy + 0.33, cz + c * 0.2], tip: [number, number, number] = [cx + s * 0.04, cy + 0.47, cz + c * 0.04];
+      lean("steel", base, tip, 0.17, 0.035);
+      for (const [f, rad] of [[0.12, 0.087], [0.5, 0.058]]) for (let q = 0; q < 7; q++) { const an = q * Math.PI * 2 / 7, px = base[0] + (tip[0] - base[0]) * f + Math.cos(an) * rad * c, py = base[1] + (tip[1] - base[1]) * f + Math.sin(an) * rad, pz = base[2] + (tip[2] - base[2]) * f - Math.cos(an) * rad * s; b.box("bit_cut", px, py, pz, 0.022, 0.022, 0.022, false, a); }
+    }
+    if (kind === 0) for (const s of [-1, 1]) { lean("bit_chrome", [cx + s * 0.08, cy + 0.42, cz], [cx + s * 0.25, cy + 0.47, cz], 0.075, 0.05); lean("bit_chrome", [cx + s * 0.25, cy + 0.47, cz], [cx + s * 0.28, cy + 0.62, cz], 0.05, 0.004); }   // the bull's horns
+    if (kind === 0) b.box("bit_red", cx, cy + 0.42, cz, 0.18, 0.09, 0.12, false, 0);
+    if (kind === 1) {   // a decoy mallard sitting on top
+      b.box("bit_tan", cx, cy + 0.44, cz, 0.24, 0.1, 0.13, false, 0); lean("bit_tan", [cx + 0.1, cy + 0.45, cz], [cx + 0.2, cy + 0.49, cz], 0.09, 0.01);
+      lean("bit_green", [cx - 0.08, cy + 0.47, cz], [cx - 0.11, cy + 0.57, cz], 0.055, 0.05); lean("bit_green", [cx - 0.09, cy + 0.59, cz], [cx - 0.15, cy + 0.59, cz], 0.085, 0.07); lean("bit_orange", [cx - 0.15, cy + 0.585, cz], [cx - 0.22, cy + 0.57, cz], 0.04, 0.02);
+    }
+    if (kind === 5) for (let k = 0; k < 7; k++) { const a = k * 2.4, r = 0.04 + (k % 3) * 0.06; b.sphere("bit_clay", cx + Math.sin(a) * r, cy + 0.35 + (k % 2) * 0.03, cz + Math.cos(a) * r, 0.17, 8); }   // gumbo
+  };
+  for (let i = 0; i < 2; i++) for (let j = 0; j < 3; j++) pdc(24.5 + i * 1.1, 0.14, 17.1 + j * 0.9, i + j, i * 3 + j);
   // two big TVs on the east wall: the EDR and the news
   monitor("-x", 33.46, 0.8 + 1.5, 11.6, 1.5, 0.85, "edr", tvScreens);
   monitor("-x", 33.46, 0.8 + 1.5, 15.0, 1.5, 0.85, "news", tvScreens);

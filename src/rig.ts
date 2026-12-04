@@ -334,7 +334,10 @@ export function buildRig(scene: Scene, opts: { bump?: boolean; kit?: Kit | null 
   b.slab("steel", 4.4, F + 3.12, -4.6, 5.8, F + 3.5, -3.4);
   b.slab("white", 6.4, F, 1.0, 6.8, F + 0.9, 1.4, true);
   b.slab("black", 3.0, F + 0.01, 0.8, 3.8, F + 0.03, 1.4);
-  b.label("DRILLER", 4.8, F + 2.6, 1.58, 1.6, 0.4, Math.PI, "#233a52", "#ffd24a", 60);
+  b.label("DRILLER", 3.52, F + 2.6, 1.58, 1.3, 0.4, Math.PI, "#233a52", "#ffd24a", 60);                 // his side is west
+  b.label("DIRECTIONAL", 6.08, F + 2.6, 1.58, 1.3, 0.4, Math.PI, "#5a2a12", "#ffffff", 44);              // the DD's side is east
+  b.label("DRILLER", 3.08, F + 2.86, -3.2, 1.5, 0.24, Math.PI / 2, "#233a52", "#ffd24a", 60);
+  b.label("DIRECTIONAL DRILLER", 6.52, F + 2.86, -3.7, 2.2, 0.24, -Math.PI / 2, "#5a2a12", "#ffffff", 48);
   // company wrap on the outside walls: a dark band with the rig name
   const wrapBg = "#14253a", wrapFg = "#f4c04a";
   void wrapBg; void wrapFg;
@@ -383,6 +386,21 @@ export function buildRig(scene: Scene, opts: { bump?: boolean; kit?: Kit | null 
     }
     bx(0.4, 0.1, 0.5, "black", 0, 0.3, -1.65);                    // hose bundle tray
   }
+  // ---- TIW (full-opening safety) valve on its stand, closing wrench beside it ----
+  b.slab("yellow", -5.55, F, 4.45, -4.85, F + 0.08, 5.15);                                                      // base plate
+  b.cyl("steel", -5.2, F + 0.2, 4.8, 0.2, 0.24, { tess: 14 });                                                 // pin end
+  b.cyl("red", -5.2, F + 0.66, 4.8, 0.42, 0.68, { tess: 16 });                                                 // body
+  b.cyl("steel", -5.2, F + 1.1, 4.8, 0.32, 0.2, { tess: 14 }); b.cyl("black", -5.2, F + 1.21, 4.8, 0.18, 0.03, { tess: 14 });   // box end, bore open
+  b.slab("dsteel", -5.0, F + 0.58, 4.72, -4.97, F + 0.74, 4.88); b.slab("black", -4.97, F + 0.63, 4.77, -4.955, F + 0.69, 4.83);  // the hex socket that closes it
+  for (const s of [-1, 1]) {                                                                                   // lifting handles
+    b.slab("yellow", -5.23, F + 0.84, 4.8 + s * 0.2, -5.17, F + 0.89, 4.8 + s * 0.4); b.slab("yellow", -5.23, F + 0.46, 4.8 + s * 0.2, -5.17, F + 0.51, 4.8 + s * 0.4);
+    b.slab("yellow", -5.23, F + 0.46, 4.8 + s * 0.37, -5.17, F + 0.89, 4.8 + s * 0.43);
+  }
+  b.slab("dsteel", -4.56, F, 4.35, -4.5, F + 0.06, 5.05); b.slab("dsteel", -4.76, F, 4.35, -4.5, F + 0.06, 4.41);  // the wrench
+  b.blocker(-5.55, F, 4.37, -4.85, F + 1.2, 5.23);
+  b.label("TIW VALVE\nKEEP OPEN", -5.2, F + 1.55, 4.8, 0.9, 0.42, Math.PI / 2, "#a31a14", "#ffffff", 34);
+  spots.tiw = v(-5.2, F + 0.9, 4.8);
+
   // ---- setback under the board: racked stands in two blocks either side of the V-door aisle (x -0.7..0.7), tops in the fingers above ----
   b.slab("dsteel", -2.9, F, 2.6, -0.7, F + 0.1, 5.8); b.slab("dsteel", 0.7, F, 2.6, 2.9, F + 0.1, 5.8);
   // (racked stands are solid one by one, only where a stand is actually standing: see setStands below)
@@ -718,7 +736,7 @@ export function buildRig(scene: Scene, opts: { bump?: boolean; kit?: Kit | null 
   spots.catremote = v(2.1, F + 1.25, 3.9);
   b.label("PIPE RACKS", 0, 3.2, 51.5, 3.2, 0.8, 0, "#233a52", "#ffd24a", 80);
   b.rot = 0;
-  for (const k of ["cabin", "doghouse", "coffee", "board", "geronimo", "floorSetback", "drawworks", "tally", "catwalk", "catremote"]) spots[k] = rpos(spots[k]);
+  for (const k of ["cabin", "doghouse", "coffee", "board", "geronimo", "floorSetback", "drawworks", "tally", "catwalk", "catremote", "tiw"]) spots[k] = rpos(spots[k]);
 
   // ---- the catwalk's moving parts ----
   const cwBlack = b.getMat("black"), cwSteel = b.getMat("steel"), cwDark = b.getMat("dsteel"), cwPipe = b.getMat("pipe"), cwRed = b.getMat("red"), cwYellow = b.getMat("yellow");

@@ -3,7 +3,7 @@
 import { Vector3 } from "@babylonjs/core";
 import type { Game } from "./game";
 
-const CELL = 1, MIN = -60, N = 121;   // a one-meter grid over the pad
+const CELL = 1, MIN = -60, N = 121, RUN = 5.2;   // a one-meter grid over the pad
 const NEAR = [
   "Have you seen it, boss? The V-door key?", "Cornbread says Earl has it. Earl says the mud man has it.", "I checked the porta-john. Twice. I regret both visits.",
   "Is it a big key? Nobody will tell me what it looks like.", "Somebody said it's hanging next to the left-handed pipe wrench.", "I asked Tex through the door. The door laughed.",
@@ -23,7 +23,7 @@ export class VDoorKey {
     const g = this.g;
     if (g.flags.vdoorKey) { g.radio("jimbo", NEAR[this.line++ % NEAR.length], 6000); return; }
     g.say("jimbo", "Yeah, boss? I'm ready. Give me something important.", [
-      { label: "Go get me the V-door key", cls: "green", run: () => { g.flags.vdoorKey = true; this.path = []; this.rest = 2; g.gain(0, 3); g.radio("jimbo", "The V-door key. Yes sir. I won't come back without it.", 7000); } },
+      { label: "Go get me the V-door key", cls: "green", run: () => { g.flags.vdoorKey = true; this.path = []; this.rest = 0.6; g.gain(0, 3); g.radio("jimbo", "On it, boss!", 5000); } },
       { label: "Never mind", cls: "alt", run: () => g.radio("jimbo", "Pipe's pipe, boss.", 4000) },
     ]);
   }
@@ -73,12 +73,12 @@ export class VDoorKey {
       this.path = this.route(p, SPOTS[i][0], SPOTS[i][1]);
       if (!this.path.length) { this.rest = 1; return; }
     }
-    const t = this.path[0], dx = t.x - p.x, dz = t.z - p.z, d = Math.hypot(dx, dz), step = 1.35 * Math.min(0.1, dt);
+    const t = this.path[0], dx = t.x - p.x, dz = t.z - p.z, d = Math.hypot(dx, dz), step = RUN * Math.min(0.1, dt);   // he runs everywhere
     if (d <= step) {
       p.x = t.x; p.z = t.z; this.path.shift();
-      if (!this.path.length) { this.rest = 4 + Math.random() * 3; if (Math.hypot(g.player.pos.x - p.x, g.player.pos.z - p.z) < 14) g.radio("jimbo", SPOTS[this.last][2], 4500); }
+      if (!this.path.length) { this.rest = 1.5 + Math.random() * 1.5; if (Math.hypot(g.player.pos.x - p.x, g.player.pos.z - p.z) < 14) g.radio("jimbo", SPOTS[this.last][2], 4500); }
     } else { p.x += (dx / d) * step; p.z += (dz / d) * step; h.root.rotation.y = Math.atan2(dx, dz); }
     p.y += (0 - p.y) * Math.min(1, dt * 4);
-    h.animate(dt, 1.35);
+    h.animate(dt, RUN);
   }
 }

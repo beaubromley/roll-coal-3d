@@ -282,6 +282,13 @@
   #tmenu .trow2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   #tmenu select, #tmenu textarea, #tmenu input { font: 14px system-ui, sans-serif; padding: 9px; background: #0d1520; color: #fff; border: 2px solid #3a4a62; } #tmenu textarea { min-height: 120px; resize: vertical; }
 
+  /* the feedback note on its way to the trash */
+  #tmenu .fbstage { position: relative; height: 270px; overflow: hidden; }
+  #tmenu .fbpaper { position: absolute; left: 6%; top: 30px; width: 60%; height: 200px; padding: 14px; overflow: hidden; background: repeating-linear-gradient(#f6f2e4 0 21px, #b9cbe0 21px 22px); color: #1d2230; font: 14px/22px system-ui, sans-serif; overflow-wrap: anywhere; }
+  #tmenu .fbpaper p { margin: 0; }
+  #tmenu .fbball { position: absolute; left: 0; top: 0; display: none; }
+  #tmenu .fbcan { position: absolute; right: 6%; bottom: 8px; width: 80px; height: 96px; transform-origin: 50% 100%; }
+
   /* ---- Pause screen (matches the retro title) ---- */
   #curvewrap { margin: 10px 0 4px; } #curve { width: 100%; max-width: 560px; aspect-ratio: 560 / 250; display: block; margin: 0 auto; background: rgba(0,0,0,.35); border: 2px solid #2a3550; border-radius: 6px; }
   .pbox { position: relative; z-index: 1; }

@@ -70,10 +70,51 @@ export function openFeedback(version: string) {
     try {
       const r = await fetch("/api/feedback", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kinds: [...d.querySelectorAll<HTMLInputElement>(".checks input:checked")].map((c) => c.value), message: text, name: (d.querySelector("#fbn") as HTMLInputElement).value, version }) });
       if (!r.ok) throw new Error(String(r.status));
-      d.querySelector(".tbox")!.innerHTML = `<div class="ttitle">THANK YOU</div><div class="thint">Got it. We'll read it.</div><button class="tbtn2" id="fbdone">CLOSE</button>`;
-      d.querySelector<HTMLElement>("#fbdone")!.onclick = () => d.remove();
+      fileIt(d, text);   // it is safely in the table; now show what we think of it
     } catch {
       send.disabled = false; st.innerHTML = `Could not send (the feedback box only works on the live site). Your note: <i>${esc(text.slice(0, 80))}${text.length > 80 ? "…" : ""}</i>`;
     }
+  };
+}
+
+/** The note is wadded up and thrown in the trash can. */
+function fileIt(d: HTMLDivElement, text: string) {
+  d.querySelector(".tbox")!.innerHTML = `<div class="ttitle">PROCESSING</div>
+    <div class="fbstage">
+      <div class="fbcan"><svg viewBox="0 0 80 96" width="80" height="96" aria-hidden="true"><ellipse cx="40" cy="16" rx="34" ry="9" fill="#232b36" stroke="#c9d2dc" stroke-width="3"/><path d="M6 16l8 72c0 4 12 7 26 7s26-3 26-7l8-72c-6 6-20 9-34 9S12 22 6 16z" fill="#7d8898" stroke="#0b0e12" stroke-width="2"/><path d="M22 28l3 60M40 30v62M58 28l-3 60" stroke="#566274" stroke-width="4" fill="none"/></svg></div>
+      <div class="fbpaper"><p>${esc(text.slice(0, 220))}${text.length > 220 ? "…" : ""}</p></div>
+      <div class="fbball"><svg viewBox="0 0 60 60" width="58" height="58" aria-hidden="true"><path d="M9 22L17 8l14 3 12-6 10 15 4 13-9 7-3 13-16 3-11-5-12-8 4-11z" fill="#f1ede0" stroke="#0b0e12" stroke-width="2" stroke-linejoin="round"/><path d="M17 8l8 17 18-20M25 25L10 33m15-8l14 14 18-6M39 39l-10 17m10-17l9 1M25 25l-5 23" stroke="#a9a48f" stroke-width="1.6" fill="none"/></svg></div>
+    </div>
+    <div class="thint" id="fbfiled"></div><button class="tbtn2" id="fbdone">CLOSE</button>`;
+  d.querySelector<HTMLElement>("#fbdone")!.onclick = () => d.remove();
+  const q = (s: string) => d.querySelector<HTMLElement>(s)!;
+  const stage = q(".fbstage"), paper = q(".fbpaper"), ball = q(".fbball"), can = q(".fbcan");
+  const filed = () => { if (!d.isConnected) return; paper.style.display = ball.style.display = "none"; q(".ttitle").textContent = "THANK YOU"; q("#fbfiled").textContent = "Your feedback has been filed."; };
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { filed(); return; }
+  // twelve points each, so the sheet can fold from one outline to the next
+  const shape = (p: string) => "polygon(" + p + ")";
+  const flat = shape("0% 0%, 33% 0%, 66% 0%, 100% 0%, 100% 33%, 100% 66%, 100% 100%, 66% 100%, 33% 100%, 0% 100%, 0% 66%, 0% 33%");
+  const bent = shape("8% 12%, 31% 3%, 60% 16%, 94% 5%, 84% 36%, 98% 63%, 88% 92%, 63% 82%, 36% 97%, 6% 86%, 17% 62%, 3% 30%");
+  const wad = shape("22% 24%, 40% 14%, 58% 27%, 79% 18%, 71% 42%, 85% 58%, 74% 80%, 57% 68%, 41% 85%, 20% 73%, 31% 55%, 15% 40%");
+  const crush = paper.animate([
+    { clipPath: flat, transform: "scale(1) rotate(0deg)" },
+    { clipPath: flat, transform: "scale(1) rotate(0deg)", offset: 0.35 },
+    { clipPath: bent, transform: "scale(.7) rotate(-7deg)", offset: 0.62 },
+    { clipPath: wad, transform: "scale(.4) rotate(12deg)", offset: 0.84 },
+    { clipPath: wad, transform: "scale(.2) rotate(40deg)" },
+  ], { duration: 1500, easing: "ease-in", fill: "forwards" });
+  crush.onfinish = () => {
+    if (!d.isConnected) return;
+    // from the middle of where the sheet was (measured while it is still there), up and over into the can
+    const x0 = paper.offsetLeft + paper.offsetWidth / 2 - 29, y0 = paper.offsetTop + paper.offsetHeight / 2 - 29;
+    paper.style.display = "none"; ball.style.display = "block";
+    const x1 = can.offsetLeft + can.offsetWidth / 2 - 29, y1 = can.offsetTop - 10, lift = Math.min(112, stage.clientHeight * 0.42);
+    const arc = Array.from({ length: 13 }, (_, i) => { const u = i / 12; return { opacity: 1, transform: `translate(${x0 + (x1 - x0) * u}px, ${y0 + (y1 - y0) * u - lift * 4 * u * (1 - u)}px) rotate(${u * 640}deg) scale(${1 - 0.3 * u})` }; });
+    const drop = { transform: `translate(${x1}px, ${y1 + 44}px) rotate(700deg) scale(.45)`, opacity: 0 };
+    ball.animate([...arc.map((k, i) => ({ ...k, offset: (i / 12) * 0.85 })), drop], { duration: 1000, easing: "linear", fill: "forwards" }).onfinish = () => {
+      if (!d.isConnected) return;
+      can.animate([0, -9, 7, -4, 2, 0].map((r) => ({ transform: `rotate(${r}deg)` })), { duration: 520 });
+      filed();
+    };
   };
 }

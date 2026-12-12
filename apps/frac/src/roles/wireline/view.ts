@@ -189,5 +189,5 @@ const KEYS: Record<string, number> = { KeyW: 0, KeyE: 1, KeyD: 2, KeyS: 3, KeyA:
 
 /** The job as an overlay on the game: FINISH once `minStage` is reached, QUIT TO PAD at any time. */
 export function playWireline(done: (r: JobStats) => void, quit: (r: JobStats) => void, minStage = 0) {
-  playJob((cv, next, onReach, stats) => mountWireline(cv, next, "FINISH JOB", minStage, onReach, stats), minStage, done, quit);
+  playJob((cv, next, onReach, stats) => mountWireline(cv, next, "FINISH JOB", minStage, onReach, stats), minStage, done, quit, "wireline");
 }

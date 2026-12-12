@@ -7,6 +7,8 @@ export const WELLS = ["RED", "GREEN", "BLUE", "YELLOW"], COLORS = ["#ef4444", "#
 export const STAGES = 200, CELLS = WELLS.length * LEVERS.length;
 export const cellName = (c: number) => `${WELLS[Math.floor(c / LEVERS.length)]} ${LEVERS[c % LEVERS.length]}`;
 
+/** the first stage where the radio can change the plan */
+export const CHANGES_AT = 21;
 export type Mode = "lineup" | "order";
 export const modeAt = (stage: number): Mode => (stage >= 4 && stage % 4 === 0 ? "order" : "lineup");
 /** how many levers there are to remember */
@@ -41,7 +43,7 @@ export class ManifoldRun {
     this.mode = modeAt(this.stage);
     this.show = Array.from({ length: sizeAt(this.stage) }, () => this.pick(free));
     this.answer = [...this.show]; this.change = null;
-    if (this.mode === "lineup" && this.stage >= 6 && this.R() < 0.4) {
+    if (this.mode === "lineup" && this.stage >= CHANGES_AT && this.R() < 0.4) {
       if (this.R() < 0.5) { const c = this.answer[Math.floor(this.R() * this.answer.length)]; this.answer = this.answer.filter((x) => x !== c); this.change = `Change of plans: leave ${cellName(c)} SHUT.`; }
       else { const c = this.pick(free); this.answer.push(c); this.change = `Change of plans: open ${cellName(c)} too.`; }
     }

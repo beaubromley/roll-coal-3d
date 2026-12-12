@@ -1,26 +1,27 @@
 /** PUMP ROW: pick a tool, tap the pump that needs it. */
-import { PumpRun, TOOLS, FIX, STAGES } from "./sim.ts";
+import { PumpRun, TOOLS, FIX, STAGES, SECOND_AT, THIRD_AT } from "./sim.ts";
 import { playJob, type JobStats } from "../shell.ts";
 import { FX } from "../sound.ts";
 import { drawPump, drawTool, drawGuy } from "./art.ts";
 
 const F1 = "'Titan One', 'Bowlby One', 'Arial Black', sans-serif";
 const pick = <T,>(a: T[]) => a[(Math.random() * a.length) | 0];
-/** what the little guys say while they work, and when they are done */
-const WORKING = ["Hand me the, uh, the other wrench.", "Thinking about my day off. Tuesday. Maybe.", "Next week I am sleeping until it is light out.", "I put in for Friday in March.", "When I get a day off I am doing nothing. Professionally.", "My wife says I live here now.", "Is it hot, or is it just this pump?", "Day off. Say it with me. Day. Off.", "I had a whole plan for Sunday. It was a nap."];
-const DONE = ["Eh, it'll frac.", "Eh, it'll frac.", "That's holding. Mostly.", "Good enough for the lease road.", "It'll frac.", "Fixed. Ish. Don't touch it.", "Told you. It'll frac.", "Close enough. Next."];
+/** what the mechanics say while they work, and when they are done */
+const WORKING = ["I watched a video about this. Part of it.", "I know this pump. We have history.", "Percussive maintenance. Stand back.", "I have three certifications. None for this.", "Torqued to spec. The spec is 'tight'.", "If I die, it was already leaking.", "The AI says replace it. The AI can lift it.", "That's not a leak. That's a feature.", "Who tightened this? Oh. Me.", "I'm not lost. The wrench is lost.", "Manual says don't. Boss says now.", "My other truck is also broken."];
+const DONE = ["Fixed. Do not ask how.", "It's running. Nobody look at it.", "Only two bolts left over. Great sign.", "Zip tie. It was always the zip tie.", "Good as new. New was also bad.", "If it breaks again, I was at lunch.", "Eh, it'll frac.", "Warranty starts when I walk away. Walking.", "Night shift's problem now.", "That's a ten out of maybe."];
+const JOINS: Record<number, string> = { 2: "Second mechanic on location. He brought his own wrench and opinions.", 3: "Third mechanic. He is the trainee. Nobody tell the pumps." };
 const TC = ["#f59e0b", "#a16207", "#38bdf8", "#a855f7", "#ef4444", "#22c55e"];
 
 export function mountPumps(cv: HTMLCanvasElement, onNext: (() => void) | null, minStage = 0, onReach?: () => void, stats?: JobStats): () => void {
   const c = cv.getContext("2d")!, q = new URLSearchParams(location.search), stageParam = Number(q.get("stage")) || 0;
   let run: PumpRun | null = null, seed = 1, tool = 0, alive = true, last = performance.now(), reached = 0, notified = false;
-  let guys = new Map<number, { text: string; done: boolean; t: number; skin: string; hat: string }>(), lastJob: { pump: number } | null = null;
+  let guys = new Map<number, { text: string; done: boolean; t: number; skin: string; hat: string }>(), working = new Set<number>(), join = { text: "", t: 0 }, crewSeen = 1;
   let heard = { dead: 0, streak: 0, stage: 0, over: false };
   let tools: { x: number; y: number; w: number; h: number; i: number }[] = [], cells: typeof tools = [];
   const dpr = () => Math.min(2, window.devicePixelRatio || 1);
   const resize = () => { cv.width = innerWidth * dpr(); cv.height = innerHeight * dpr(); };
   addEventListener("resize", resize); resize();
-  const start = () => { run = new PumpRun(seed++); if (stageParam) run.jumpTo(stageParam); };
+  const start = () => { run = new PumpRun(seed++); if (stageParam) run.jumpTo(stageParam); guys.clear(); working.clear(); crewSeen = 1; join.t = 0; };
   const onKey = (e: KeyboardEvent) => {
     if (e.repeat || cv.dataset.paused || e.code === "KeyP" || e.code === "Escape") return;
     if (!run) { start(); return; }
@@ -39,9 +40,11 @@ export function mountPumps(cv: HTMLCanvasElement, onNext: (() => void) | null, m
     const dt = cv.dataset.paused ? 0 : Math.min(0.05, (now - last) / 1000); last = now;
     if (run && !run.over) for (let acc = 0; acc < dt - 1e-9; acc += 0.02) run.step(Math.min(0.02, dt - acc));
     if (run) {
-      // a little guy comes out for each job, and stays a moment to say how it went
-      if (run.job && run.job !== lastJob) { lastJob = run.job; guys.set(run.job.pump, { text: pick(WORKING), done: false, t: 0, skin: pick(["#c68b63", "#e0b48f", "#8d5a3a"]), hat: pick(["#f4f4f4", "#e8b923", "#2457b8", "#ef7d1a"]) }); }
-      else if (!run.job && lastJob) { const g = guys.get(lastJob.pump); if (g) { g.done = true; g.text = pick(DONE); g.t = 2.6; } lastJob = null; }
+      // a mechanic comes out for each job, and stays a moment to say how it went
+      for (const j of run.jobs) if (!working.has(j.pump)) { working.add(j.pump); guys.set(j.pump, { text: pick(WORKING), done: false, t: 0, skin: pick(["#c68b63", "#e0b48f", "#8d5a3a"]), hat: pick(["#f4f4f4", "#e8b923", "#2457b8", "#ef7d1a"]) }); }
+      for (const i of [...working]) if (!run.jobs.some((j) => j.pump === i)) { working.delete(i); const g = guys.get(i); if (g) { g.done = true; g.text = pick(DONE); g.t = 2.6; } }
+      if (run.crew > crewSeen) { crewSeen = run.crew; join = { text: JOINS[run.crew], t: 4.5 }; FX.stage(); }
+      join.t = Math.max(0, join.t - dt);
       for (const [k, g] of guys) { if (g.done) { g.t -= dt; if (g.t <= 0) guys.delete(k); } }
       const dead = run.pumps.filter((p) => p.problem === "dead").length;
       if (dead > heard.dead) FX.alarm();
@@ -62,11 +65,13 @@ export function mountPumps(cv: HTMLCanvasElement, onNext: (() => void) | null, m
   /** the little guy at the pump, with a speech bubble over the cell */
   function crew(small: number, x: number, y: number, pw: number, ph: number, g: { text: string; done: boolean; skin: string; hat: string }) {
     const t = performance.now() / 1000, head = drawGuy(c, x, y + 12, pw, ph - 34, g.skin, g.hat, t, g.done);
-    const size = Math.max(10, Math.min(small * 0.7, ph * 0.13)); c.font = `${size}px ${F1}`;
-    const msg = g.text, tw = Math.min(pw - 8, c.measureText(msg).width + 14), bx = x + 4, by = y + 4, bh = size * 1.7;
-    c.fillStyle = "#f3ecd9"; rrect(bx, by, tw, bh, 4); c.fill(); c.lineWidth = 2; c.strokeStyle = "#14100c"; c.stroke();
-    c.beginPath(); c.moveTo(head.headX - 5, by + bh); c.lineTo(head.headX + 3, by + bh); c.lineTo(head.headX - 1, Math.max(by + bh + 4, head.headY - 3)); c.closePath(); c.fillStyle = "#f3ecd9"; c.fill(); c.stroke();
-    c.fillStyle = "#14100c"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(msg, bx + tw / 2, by + bh / 2 + 1, tw - 8); c.textBaseline = "alphabetic";
+    const size = Math.max(11, Math.min(14, pw * 0.072)); c.font = `${size}px ${F1}`;
+    const lines: string[] = [""];
+    for (const word of g.text.split(" ")) { const next = lines[lines.length - 1] ? lines[lines.length - 1] + " " + word : word; if (c.measureText(next).width > pw - 20 && lines[lines.length - 1]) lines.push(word); else lines[lines.length - 1] = next; }
+    const tw = Math.min(pw - 6, Math.max(...lines.map((l) => c.measureText(l).width)) + 14), bx = x + 3, by = y + 3, bh = lines.length * size * 1.2 + 8;
+    c.fillStyle = "#fffdf4"; rrect(bx, by, tw, bh, 5); c.fill(); c.lineWidth = 2; c.strokeStyle = "#14100c"; c.stroke();
+    c.beginPath(); c.moveTo(head.headX - 5, by + bh); c.lineTo(head.headX + 3, by + bh); c.lineTo(head.headX - 1, Math.max(by + bh + 4, head.headY - 3)); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = "#14100c"; c.textAlign = "center"; c.textBaseline = "middle"; lines.forEach((l, i) => c.fillText(l, bx + tw / 2, by + 5 + size * 0.6 + i * size * 1.2, tw - 8)); c.textBaseline = "alphabetic";
   }
   function rrect(x: number, y: number, w: number, h: number, r: number) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
   function draw() {
@@ -80,7 +85,7 @@ export function mountPumps(cv: HTMLCanvasElement, onNext: (() => void) | null, m
       let y = H * 0.12;
       const say = (l: string, color: string, size = big) => { text(l, W / 2, y, size, color); y += line; };
       say("PUMP ROW", "#ffd24a", Math.max(30, Math.min(64, W * 0.06))); y += big * 0.6;
-      say("Pumps start having problems.", "#ffffff"); say("Pick the matching tool, then tap the pump.", "#ffffff"); y += big * 0.5;
+      say("Pumps start having problems.", "#ffffff"); say(`One mechanic. More at stage ${SECOND_AT} and ${THIRD_AT}. It gets faster.`, "#ffffff"); say("Pick the matching tool, then tap the pump.", "#ffffff"); y += big * 0.5;
       ([["Packing", 0], ["Low oil", 1], ["Hot", 2], ["Fault", 3], ["Fuel", 4], ["Tripped", 5]] as [string, number][]).forEach(([what, i]) => say(`${what}: ${TOOLS[i]}`, i === 1 ? "#e0b15a" : TC[i]));
       y += big * 0.5;
       say("Keep enough pumps running to make rate.", "#ffffff"); say(minStage ? `Reach stage ${minStage}.` : "Go as far as you can.", "#ffd24a");
@@ -94,8 +99,9 @@ export function mountPumps(cv: HTMLCanvasElement, onNext: (() => void) | null, m
     const bar = (y: number, frac: number, color: string, label: string) => { c.fillStyle = "#0b0f1c"; c.fillRect(bx - 3, y - 3, bw + 6, 20); c.fillStyle = color; c.fillRect(bx, y, bw * Math.max(0, Math.min(1, frac)), 14); text(label, bx + 4, y + 12, 11, "#fff", "left"); };
     bar(H * 0.125, run.approval / 100, run.approval > 35 ? "#22c55e" : run.approval > 15 ? "#d97706" : "#dc2626", "APPROVAL");
     bar(H * 0.125 + 24, run.working / run.pumps.length, run.working >= run.need ? "#2563eb" : "#dc2626", `RATE: ${run.working} PUMPS RUNNING, NEED ${run.need}`);
+    text(`MECHANICS ${run.crew - run.jobs.length} FREE OF ${run.crew}`, left, H * 0.125 + 58, Math.max(12, small * 0.75), run.jobs.length < run.crew ? "#86efac" : "#ffb4a2");
     // tools
-    const portrait = W / H < 1.1, per = portrait ? 3 : 6, tw = (W - 8 * (per + 1)) / per, th = Math.min(56, H * 0.07), ty = H * 0.22;
+    const portrait = W / H < 1.1, per = portrait ? 3 : 6, tw = (W - 8 * (per + 1)) / per, th = Math.min(56, H * 0.07), ty = Math.max(H * 0.22, H * 0.125 + 70);
     TOOLS.forEach((name, i) => {
       const x = 8 + (i % per) * (tw + 8), y = ty + Math.floor(i / per) * (th + 8), on = i === tool;
       const tg = c.createLinearGradient(0, y, 0, y + th); tg.addColorStop(0, on ? TC[i] : "#303843"); tg.addColorStop(1, on ? "#1b222b" : "#1a2028");
@@ -110,24 +116,33 @@ export function mountPumps(cv: HTMLCanvasElement, onNext: (() => void) | null, m
     const top = ty + (th + 8) * Math.ceil(6 / per) + 6, n = run.pumps.length, cols = portrait ? (n > 12 ? 4 : 3) : n > 12 ? 5 : n > 8 ? 4 : 3, rows = Math.ceil(n / cols);
     const pw = (W - 8 * (cols + 1)) / cols, ph = Math.min(190, (H - top - 8 * rows) / rows);
     run.pumps.forEach((p, i) => {
-      const x = 8 + (i % cols) * (pw + 8), y = top + Math.floor(i / cols) * (ph + 8), job = run!.job?.pump === i ? run!.job : null;
+      const x = 8 + (i % cols) * (pw + 8), y = top + Math.floor(i / cols) * (ph + 8), job = run!.jobs.find((j) => j.pump === i) ?? null;
       const hot = !!p.problem && p.problem !== "dead" && p.left < 4, tNow = performance.now() / 1000;
       const edge = p.problem === "dead" ? "#ef4444" : p.problem ? (hot ? "#fb923c" : "#fbbf24") : "#22c55e";
       const pg = c.createLinearGradient(0, y, 0, y + ph); pg.addColorStop(0, p.problem === "dead" ? "#3a1a1a" : p.problem ? (hot ? "#4a2a1a" : "#3d3418") : "#1d2a28"); pg.addColorStop(1, "#10151a");
       c.fillStyle = pg; rrect(x, y, pw, ph, 8); c.fill(); c.lineWidth = 3; c.strokeStyle = edge; c.stroke();
       c.fillStyle = "rgba(255,255,255,.18)"; for (const [bx, by] of [[x + 6, y + 6], [x + pw - 6, y + 6], [x + 6, y + ph - 6], [x + pw - 6, y + ph - 6]]) { c.beginPath(); c.arc(bx, by, 1.6, 0, 7); c.fill(); }
-      const titleH = Math.min(18, ph * 0.17), labelH = Math.min(26, ph * 0.26);
-      text(`PUMP ${i + 1}`, x + pw / 2, y + titleH * 0.85, Math.min(small * 0.75, titleH * 0.85), "#9fb3c8");
-      drawPump(c, x + 4, y + titleH, pw - 8, ph - titleH - labelH, p.problem, hot, tNow);
+      const titleH = Math.max(15, Math.min(20, ph * 0.16)), hint = !!p.problem && run!.stage < 16, labelH = Math.max(hint ? 34 : 20, Math.min(hint ? 46 : 28, ph * (hint ? 0.34 : 0.22)));
+      drawPump(c, x + 4, y + titleH + 2, pw - 8, Math.max(20, ph - titleH - labelH - 10), p.problem, hot, tNow);
+      // words go on solid plates, so they read over any pump
+      const plate = (yy: number, hh: number, fill: string, words: string, color: string, size: number) => {
+        c.fillStyle = fill; c.fillRect(x + 3, yy, pw - 6, hh); c.fillStyle = color; c.textAlign = "center"; c.textBaseline = "middle";
+        let s = size; c.font = `${s}px ${F1}`; const wide = c.measureText(words).width; if (wide > pw - 12) { s = Math.max(9, (s * (pw - 12)) / wide); c.font = `${s}px ${F1}`; }
+        c.fillText(words, x + pw / 2, yy + hh / 2 + 1, pw - 10); c.textBaseline = "alphabetic";
+      };
+      plate(y + 3, titleH, "#0b0f16", `PUMP ${i + 1}`, "#dbe6f2", Math.min(13, titleH * 0.72));
+      const ly = y + ph - labelH - 7;
       if (p.problem) {
-        text(FIX[p.problem].label, x + pw / 2, y + ph - labelH * 0.52, Math.min(small * 0.85, pw / 9, labelH * 0.5), "#fff");
-        if (run!.stage < 16) text("use " + TOOLS[FIX[p.problem].tool], x + pw / 2, y + ph - 3, Math.min(small * 0.7, labelH * 0.4), TC[FIX[p.problem].tool]);
-      } else text("RUNNING", x + pw / 2, y + ph - labelH * 0.35, Math.min(small * 0.75, labelH * 0.5), "#86efac");
+        const h1 = hint ? labelH * 0.55 : labelH;
+        plate(ly, h1, edge, FIX[p.problem].label, "#14100c", Math.max(11, Math.min(17, h1 * 0.68)));
+        if (hint) plate(ly + h1, labelH - h1, "#0b0f16", "USE " + TOOLS[FIX[p.problem].tool], "#ffffff", Math.max(10, Math.min(13, (labelH - h1) * 0.75)));
+      } else plate(ly, labelH, "#0f2b1c", "RUNNING", "#86efac", Math.max(10, Math.min(14, labelH * 0.55)));
       if (p.problem && p.problem !== "dead" && !job) { c.fillStyle = "#fbbf24"; c.fillRect(x + 5, y + ph - 5, (pw - 10) * Math.min(1, p.left / 14), 3); }
       if (job) { c.fillStyle = "rgba(10,18,28,.6)"; c.fillRect(x + 5, y + ph - 12, pw - 10, 9); c.fillStyle = "#7fe3ff"; c.fillRect(x + 6, y + ph - 11, (pw - 12) * (1 - job.left / job.total), 7); }
       const gy = guys.get(i); if (gy) crew(small, x, y, pw, ph, gy);
       cells.push({ x, y, w: pw, h: ph, i });
     });
+    if (join.t > 0) { c.globalAlpha = Math.min(1, join.t / 0.5); const s = Math.max(12, Math.min(18, W * 0.018)); c.font = `${s}px ${F1}`; const tw = Math.min(W - 20, c.measureText(join.text).width + 32); c.fillStyle = "#ffd24a"; rrect(W / 2 - tw / 2, H * 0.5, tw, s * 2.6, 8); c.fill(); c.lineWidth = 3; c.strokeStyle = "#14100c"; c.stroke(); c.fillStyle = "#14100c"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(join.text, W / 2, H * 0.5 + s * 1.3, tw - 20); c.textBaseline = "alphabetic"; c.globalAlpha = 1; }
     if (run.note) text(run.note, W / 2, top - 2, small * 0.8, "#ffb4a2");
     if (run.over) {
       c.fillStyle = "rgba(5,7,12,.86)"; c.fillRect(0, 0, W, H);
@@ -142,5 +157,5 @@ export function mountPumps(cv: HTMLCanvasElement, onNext: (() => void) | null, m
 }
 
 export function playPumps(done: (r: JobStats) => void, quit: (r: JobStats) => void, minStage = 0) {
-  playJob((cv, next, onReach, stats) => mountPumps(cv, next, minStage, onReach, stats), minStage, done, quit);
+  playJob((cv, next, onReach, stats) => mountPumps(cv, next, minStage, onReach, stats), minStage, done, quit, "pumps");
 }

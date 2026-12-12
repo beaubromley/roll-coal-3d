@@ -888,4 +888,4 @@ engine.runRenderLoop(() => {
   if (!hole.visible) scene.render();
 });
 if (import.meta.env.DEV) Object.assign(window, { __pp: () => hole.stage, __w: { hump, setDoom, startFinale, finaleBriefing, player, scene, pad, land, hole, cars, sand, side, people, phone, rooms, sandTrouble, incident, uses, use: useNear, state: () => ({ phase, lined, cost, order }) } });
-(window as any).__game = { player, endShift, tutorial };   // a handle for checking the game from the console, as Drilling has
+(window as any).__game = { player, endShift, tutorial, playPumps, playWireline, playManifold };   // a handle for checking the game from the console, as Drilling has

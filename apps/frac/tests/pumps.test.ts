@@ -5,8 +5,8 @@ import { PumpRun, FIX } from "../src/roles/pumps/sim.ts";
 function play(seed: number, think: number) {
   const run = new PumpRun(seed); let clock = 0, ready = 0;
   while (!run.over && clock < 4000) {
-    if (!run.job && clock >= ready) {
-      const bad = run.pumps.map((p, i) => ({ p, i })).filter((x) => x.p.problem && (x.p.problem !== "dead" || run.spares > 0));
+    if (run.jobs.length < run.crew && clock >= ready) {
+      const bad = run.pumps.map((p, i) => ({ p, i })).filter((x) => !run.jobs.some((j) => j.pump === x.i) && x.p.problem && (x.p.problem !== "dead" || run.spares > 0));
       const urgent = run.working < run.need ? bad.find((x) => x.p.problem === "dead") : undefined;
       const pick = urgent ?? bad.filter((x) => x.p.problem !== "dead").sort((a, b) => a.p.left - b.p.left)[0] ?? bad[0];
       if (pick) { run.use(pick.i, FIX[pick.p.problem!].tool); ready = clock + think; }

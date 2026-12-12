@@ -32,7 +32,8 @@ export function generate(seed: number, stage: number): Pattern {
     // neighbors in time are neighbors in space early, and jump around later
     const jump = stage < 6 ? 0 : stage < 16 ? 1 : stage < 31 ? 2 : 3;
     lane = (lane + (jump ? 1 + Math.floor(R() * jump) * (R() < 0.5 ? 1 : -1) : 0) + LANES * 4) % LANES; lanes.add(lane);
-    while (lanes.size < k) lanes.add((lane + 1 + Math.floor(R() * (LANES - 1))) % LANES);
+    // early chords are two keys side by side on the ring (like Q and W); across-the-ring pairs come later
+    while (lanes.size < k) lanes.add(stage < 16 ? (lane + 1) % LANES : (lane + 1 + Math.floor(R() * (LANES - 1))) % LANES);
     clusters.push({ t, shots: [...lanes].sort((a, b) => a - b).map((l) => ({ lane: l, t, hit: null })) });
     const slack = syncopated ? 1 + R() * 0.9 : 1.15 + R() * 0.1;
     t += (gap0 + 0.06 * (k - 1)) * slack;

@@ -156,5 +156,5 @@ export function mountManifold(cv: HTMLCanvasElement, onNext: (() => void) | null
 
 /** The job as an overlay on the game: FINISH once `minStage` is reached, QUIT TO PAD at any time. */
 export function playManifold(done: (r: JobStats) => void, quit: (r: JobStats) => void, minStage = 0) {
-  playJob((cv, next, onReach, stats) => mountManifold(cv, next, { minStage, onReach, stats }), minStage, done, quit);
+  playJob((cv, next, onReach, stats) => mountManifold(cv, next, { minStage, onReach, stats }), minStage, done, quit, "manifold");
 }

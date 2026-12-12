@@ -1,6 +1,6 @@
 /** The things you can wear that are not hats: built to fit the smooth character (root at the feet, facing +z, head at 1.665,
  *  knees at 0.50, hands 0.29 below the elbows). Each item returns its meshes, already parented where they belong. */
-import { Color3, Mesh, MeshBuilder, Scene, StandardMaterial, TransformNode } from "@babylonjs/core";
+import { Color3, Mesh, MeshBuilder, Scene, StandardMaterial, TransformNode, Vector3, VertexData } from "@babylonjs/core";
 
 export interface Anchors { root: TransformNode; kneeL?: TransformNode; kneeR?: TransformNode; elbowL?: TransformNode; elbowR?: TransformNode }
 /** meshes that lick and flicker (the burning boots) */
@@ -26,26 +26,53 @@ export function buildGearItem(id: string, sc: Scene, a: Anchors): Built {
   const straps = (hex: string) => { for (const s of [-1, 1]) { box(0.035, 0.36, 0.014, s * 0.1, 1.27, 0.125, hex).rotation.x = -0.06; box(0.035, 0.02, 0.27, s * 0.1, 1.455, -0.01, hex); } };
   const knees = [a.kneeL, a.kneeR].filter(Boolean) as TransformNode[], elbows = [a.elbowL, a.elbowR].filter(Boolean) as TransformNode[];
 
+  /** a thin rod along a path (glasses frames, chains) */
+  const wire = (path: [number, number, number][], radius: number, hex: string, o = {}) => put(MeshBuilder.CreateTube("g", { path: path.map(([x, y, z]) => new Vector3(x, y, z)), radius, tessellation: 8, cap: Mesh.CAP_ALL }, sc), mat(hex, o), 0, 0, 0);
+  /** how far out the front of the shirt (and bib) is at (x, y): the torso's own profile, squashed as the torso is */
+  const front = (x: number, y: number) => {
+    const P: [number, number][] = [[1.05, 0.118], [1.14, 0.122], [1.26, 0.136], [1.36, 0.146], [1.43, 0.13], [1.47, 0.085], [1.49, 0.06]];
+    let r = P[P.length - 1][1];
+    for (let i = 0; i < P.length - 1; i++) if (y <= P[i + 1][0]) { r = P[i][1] + (P[i + 1][1] - P[i][1]) * Math.max(0, (y - P[i][0]) / (P[i + 1][0] - P[i][0])); break; }
+    return 0.8 * r * Math.sqrt(Math.max(0, 1 - (x / (1.5 * r)) ** 2));
+  };
+
   if (id === "aviators") {
+    // teardrop lenses in a thin gold frame, a double bridge, and arms that run from the frame's corners back over the ears
+    const HY = 1.672, gold = "#d9b54a", shine = { shine: true, glow: 0.35 };
+    const drop: [number, number][] = [[-0.027, 0.018], [-0.008, 0.022], [0.014, 0.023], [0.031, 0.018], [0.036, 0.004], [0.031, -0.018], [0.018, -0.03], [0.002, -0.033], [-0.014, -0.025], [-0.025, -0.01]];
+    const bow = (x: number) => 0.13 - (x / 0.08) * (x / 0.08) * 0.022;   // the frame curves round the face
+    const lensMat = mat("#20343d", { shine: true, glow: 0.45, alpha: 0.9 }); lensMat.backFaceCulling = false;
     for (const s of [-1, 1]) {
-      cyl(0.06, 0.06, 0.008, s * 0.042, 1.668, 0.122, "#1d2b33", a.root, { glow: 0.25 }).rotation.x = Math.PI / 2;
-      torus(0.062, 0.007, s * 0.042, 1.668, 0.126, "#d9b54a", a.root, { shine: true }).rotation.x = Math.PI / 2;
-      box(0.006, 0.008, 0.11, s * 0.1, 1.678, 0.07, "#d9b54a");
+      const rim = drop.map(([u, v]) => { const x = s * (0.044 + u); return [x, HY + v, bow(x)] as [number, number, number]; });
+      wire([...rim, rim[0], rim[1]], 0.0028, gold, shine);
+      const lens = new Mesh("g", sc), mid = [s * 0.046, HY - 0.003, bow(0.046) + 0.002], pos = [...mid], idx: number[] = [], nrm: number[] = [];
+      for (const p of rim) pos.push(p[0], p[1], p[2]);
+      for (let i = 0; i < rim.length; i++) idx.push(0, 1 + i, 1 + ((i + 1) % rim.length));
+      const data = new VertexData(); data.positions = pos; data.indices = idx; VertexData.ComputeNormals(pos, idx, nrm); data.normals = nrm; data.applyToMesh(lens);
+      put(lens, lensMat, 0, 0, 0);
+      const corner = 0.044 + 0.031;
+      wire([[s * corner, HY + 0.018, bow(corner)], [s * 0.096, HY + 0.02, 0.085], [s * 0.108, HY + 0.018, 0.035], [s * 0.11, HY + 0.008, -0.004], [s * 0.107, HY - 0.028, -0.022]], 0.0028, gold, shine);
     }
-    box(0.03, 0.007, 0.007, 0, 1.688, 0.128, "#d9b54a");
+    wire([[-0.03, HY + 0.022, bow(0.03) + 0.001], [0, HY + 0.026, 0.135], [0.03, HY + 0.022, bow(0.03) + 0.001]], 0.0024, gold, shine);
+    wire([[-0.018, HY + 0.008, bow(0.018)], [0, HY + 0.012, 0.14], [0.018, HY + 0.008, bow(0.018)]], 0.0024, gold, shine);
   } else if (id === "chain") {
-    const c = torus(0.24, 0.022, 0, 1.4, 0.035, "#f2c230", a.root, { shine: true, glow: 0.3 }); c.rotation.x = 0.55; c.scaling.z = 0.9;
-    cyl(0.085, 0.085, 0.016, 0, 1.305, 0.14, "#f2c230", a.root, { shine: true, glow: 0.3 }).rotation.x = Math.PI / 2;
+    // round the neck, over the shoulders and down the chest in a V, riding outside the shirt and bib
+    const gold = "#f2c230", shine = { shine: true, glow: 0.3 };
+    const down: [number, number][] = [[0.082, 1.465], [0.066, 1.43], [0.046, 1.39], [0.024, 1.355]];
+    const side = (s: number) => down.map(([x, y]) => [s * x, y, front(x, y) + 0.019] as [number, number, number]);
+    wire([[0, 1.497, -0.085], [0.066, 1.497, -0.058], [0.096, 1.495, 0], ...side(1), [0, 1.34, front(0, 1.34) + 0.02], ...side(-1).reverse(), [-0.096, 1.495, 0], [-0.066, 1.497, -0.058], [0, 1.497, -0.085]], 0.009, gold, shine);
+    cyl(0.082, 0.082, 0.016, 0, 1.296, front(0, 1.296) + 0.024, gold, a.root, shine).rotation.x = Math.PI / 2;
+    cyl(0.02, 0.02, 0.02, 0, 1.338, front(0, 1.338) + 0.022, gold, a.root, shine);
   } else if (id === "neckerchief") {
-    cyl(0.15, 0.17, 0.045, 0, 1.47, 0.004, "#c62828");
-    const flap = cyl(0, 0.19, 0.13, 0, 1.392, 0.105, "#c62828"); flap.rotation.x = Math.PI - 0.12; flap.scaling.z = 0.18;
-    ball(0.04, 0, 1.455, 0.09, "#8e1b1b");
+    cyl(0.16, 0.19, 0.045, 0, 1.47, 0.004, "#c62828");
+    const flap = cyl(0, 0.19, 0.13, 0, 1.392, 0.124, "#c62828"); flap.rotation.x = Math.PI - 0.12; flap.scaling.z = 0.18;
+    ball(0.04, 0, 1.456, 0.108, "#8e1b1b");
   } else if (id === "necktie") {
-    box(0.05, 0.04, 0.03, 0, 1.44, 0.11, "#1f3f8f");
-    box(0.055, 0.24, 0.012, 0, 1.3, 0.132, "#1f3f8f").rotation.x = -0.06;
-    const tip = cyl(0, 0.078, 0.06, 0, 1.152, 0.14, "#1f3f8f"); tip.rotation.x = Math.PI; tip.scaling.z = 0.18;
-    for (const y of [1.26, 1.34]) box(0.056, 0.016, 0.014, 0, y, 0.134, "#e8b923").rotation.z = 0.5;
-    for (const s of [-1, 1]) box(0.07, 0.03, 0.02, s * 0.04, 1.465, 0.095, "#f4f4f4").rotation.z = s * 0.5;   // a collar
+    box(0.05, 0.04, 0.03, 0, 1.44, 0.116, "#1f3f8f");
+    box(0.055, 0.24, 0.012, 0, 1.3, 0.14, "#1f3f8f").rotation.x = -0.06;
+    const tip = cyl(0, 0.078, 0.06, 0, 1.152, 0.148, "#1f3f8f"); tip.rotation.x = Math.PI; tip.scaling.z = 0.18;
+    for (const y of [1.26, 1.34]) box(0.056, 0.016, 0.014, 0, y, 0.142, "#e8b923").rotation.z = 0.5;
+    for (const s of [-1, 1]) box(0.07, 0.03, 0.02, s * 0.04, 1.465, 0.1, "#f4f4f4").rotation.z = s * 0.5;   // a collar
   } else if (id === "cape") {
     // a cape of well log paper: tracks and squiggles on the back
     const hang = new TransformNode("capehang", sc); hang.parent = a.root; hang.position.set(0, 1.42, -0.14); hang.rotation.x = 0.14;
@@ -77,9 +104,9 @@ export function buildGearItem(id: string, sc: Scene, a: Anchors): Built {
     }
     straps("#2a2f36");
   } else if (id === "fanny") {
-    torus(0.29, 0.035, 0, 0.99, 0, "#1c1e22").scaling.z = 0.72;
-    const p = ball(0.19, 0, 0.965, 0.13, "#8e2fbf"); p.scaling.set(1.15, 0.65, 0.55);
-    box(0.15, 0.012, 0.012, 0, 0.985, 0.183, "#26d0ce", a.root, { glow: 0.4 }); ball(0.022, 0.075, 0.985, 0.182, "#f4f4f4");
+    torus(0.405, 0.035, 0, 0.99, 0, "#1c1e22").scaling.z = 0.6;
+    const p = ball(0.19, 0, 0.965, 0.14, "#8e2fbf"); p.scaling.set(1.15, 0.65, 0.55);
+    box(0.15, 0.012, 0.012, 0, 0.985, 0.193, "#26d0ce", a.root, { glow: 0.4 }); ball(0.022, 0.075, 0.985, 0.192, "#f4f4f4");
   } else if (id === "gloves") {
     for (const el of elbows) { const h = ball(0.11, 0, -0.292, 0.006, "#c89a54", el); h.scaling.set(1, 1.2, 0.9); cyl(0.11, 0.092, 0.085, 0, -0.215, 0, "#a5793a", el); torus(0.1, 0.012, 0, -0.175, 0, "#5a3a1a", el); ball(0.045, 0, -0.27, 0.05, "#c89a54", el); }
   } else if (id === "spurboots" || id === "fireboots") {

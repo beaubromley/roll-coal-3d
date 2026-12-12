@@ -679,6 +679,8 @@ export class Human {
   private flickering = false;
   /** the jetpack is pushing: long flames */
   thrusting = false;
+  /** wearing aviators: the safety glasses come off */
+  private shades() { if (this.suitOn) return; for (const x of this.ppe) if (x.name === "lensarc" || x.name === "temple") x.setEnabled(this.ppeOn && !this.worn.has("aviators")); }
   /** is this piece of gear on right now */
   wearing(id: string) { return this.worn.has(id); }
   setGear(ids: string[]) {
@@ -688,6 +690,7 @@ export class Human {
       this.gear.set(id, built);
     }
     for (const [id, b] of this.gear) for (const m of b.meshes) m.setEnabled(this.worn.has(id));
+    this.shades();
     this.whiten();
     if (!this.flickering && [...this.gear.values()].some((b) => b.flames.length)) {
       this.flickering = true; let t = 0;
@@ -702,7 +705,7 @@ export class Human {
       for (const s of this.suitSwap ?? []) s.mesh.material = this.whiteCloth;
     } else for (const s of this.suitSwap ?? []) s.mesh.material = s.orig;
   }
-  setPPE(on: boolean) { this.ppeOn = on; if (this.suitOn) return; this.ppe.forEach((x) => x.setEnabled(on)); this.refreshHat(); /* the hair stays: the hat sits over the top of it and the back still shows below the brim */ }
+  setPPE(on: boolean) { this.ppeOn = on; if (this.suitOn) return; this.ppe.forEach((x) => x.setEnabled(on)); this.shades(); this.refreshHat(); /* the hair stays: the hat sits over the top of it and the back still shows below the brim */ }
   /** wear a different hat: the company hard hat, or one of the unlockables (a cowboy hat, a robot head, a crown...) */
   private hatKind: HatKind = "hardhat"; private hats = new Map<HatKind, Mesh[]>();
   setHat(kind: HatKind) {

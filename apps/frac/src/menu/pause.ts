@@ -80,6 +80,6 @@ export function renderPause(el: HTMLElement, d: PauseData) {
     if (b.dataset.a === "activate") d.activate();
     if (b.dataset.a === "quitsand") d.quitSand?.();
     if (b.dataset.a === "side") d.goSide(b.dataset.id!);
-    if (b.dataset.a === "wear") { wear(b.dataset.g!); d.dress(); renderPause(el, d); }
+    if (b.dataset.a === "wear") { const at = el.querySelector(".tbody")?.scrollTop ?? 0; wear(b.dataset.g!); d.dress(); renderPause(el, d); el.querySelector(".tbody")!.scrollTop = at; }
   };
 }

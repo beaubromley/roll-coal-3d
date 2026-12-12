@@ -16,7 +16,7 @@ export const sizeAt = (stage: number) => (modeAt(stage) === "order" ? Math.min(1
 /** seconds each call is lit for in a call order round */
 export const beatAt = (stage: number) => Math.max(0.42, 0.85 - stage * 0.008);
 /** seconds to study a lineup */
-export const studyAt = (stage: number) => Math.max(2.6, sizeAt(stage) * Math.max(0.35, 1 - stage * 0.012));
+export const studyAt = (stage: number) => Math.max(1.6, sizeAt(stage) * Math.max(0.35, 1 - stage * 0.012) - 1);   // a second less than it used to be
 
 const rng = (seed: number) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 export type Phase = "study" | "recall" | "result";

@@ -1,0 +1,8 @@
+{
+  "name": "@rcmh2/ui",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Screen furniture both games share, in the Drilling game's style: toasts, radio messages, the district banner.",
+  "exports": { "./*.css": "./src/*.css", "./*": "./src/*.ts" }
+}

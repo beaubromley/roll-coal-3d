@@ -1,0 +1,14 @@
+{
+  "name": "@rcmh2/hub",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {},
+  "devDependencies": {
+    "typescript": "~6.0.2",
+    "vite": "^8.2.0"
+  },
+  "dependencies": {
+    "@rcmh2/ui": "*"
+  }
+}

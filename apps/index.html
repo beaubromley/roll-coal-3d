@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#07040b" />
+<title>RCMH 2: Capital InDiscipline</title>
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Orbitron:wght@900&family=Press+Start+2P&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="../packages/ui/src/menus.css" />
+<link rel="stylesheet" href="/hub/src/style.css" />
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<main id="hub">
+  <header>
+    <h1 id="logo" aria-label="Roll Coal, Make Hole 2">
+      <span class="ll" id="l1">ROLL COAL,</span><span class="ll" id="l2">MAKE HOLE</span>
+      <span id="two" aria-hidden="true">2</span>
+    </h1>
+    <p class="sub" aria-label="Capital Indiscipline">CAPITAL <span class="in">IN</span>DISCIPLINE</p>
+  </header>
+  <nav class="cards" aria-label="Pick a game">
+    <a class="card drill" href="/drill/" data-key="1">
+      <canvas class="art" id="artDrill" width="192" height="108" aria-hidden="true"></canvas>
+      <b>DRILLING</b>
+      <small class="blurb">Run the rig as the Company Man: drill the hole, keep the crew safe and keep the AI exec agents happy.</small>
+      <span class="go">PLAY</span>
+      <small class="save" id="saveDrill"></small>
+      <kbd>1</kbd>
+    </a>
+    <a class="card frac" href="/frac/" data-key="2">
+      <canvas class="art" id="artFrac" width="192" height="108" aria-hidden="true"></canvas>
+      <b>COMPLETIONS</b>
+      <small class="blurb">Frac the well as Floyd's crew: sign in, then work the frac job from every seat on location.</small>
+      <span class="go">PLAY</span>
+      <small class="save" id="saveFrac"></small>
+      <kbd>2</kbd>
+    </a>
+  </nav>
+  <div class="tools">
+    <button class="tool main" id="bothBtn" hidden></button>
+    <button class="tool" id="scoresBtn">HIGH SCORES</button>
+    <button class="tool" id="fbBtn">FEEDBACK</button>
+  </div>
+  <div class="badge" id="badge"></div>
+  <footer>prototype</footer>
+</main>
+<script type="module" src="/hub/src/main.ts"></script>
+</body>
+</html>

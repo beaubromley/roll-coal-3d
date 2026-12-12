@@ -1,0 +1,9 @@
+{
+  "name": "@rcmh2/engine",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "The code both games share: scene builder, people and hats, character models, audio, the first-person player.",
+  "exports": { "./*": "./src/*.ts" },
+  "dependencies": { "@babylonjs/core": "^9.38.1", "@babylonjs/loaders": "^9.37.1" }
+}

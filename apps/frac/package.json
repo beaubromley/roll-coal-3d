@@ -1,0 +1,17 @@
+{
+  "name": "@rcmh2/frac",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "test": "node tests/sim.test.ts && node tests/wireline.test.ts && node tests/manifold.test.ts && node tests/pumps.test.ts && node tests/sand.test.ts && node tests/side.test.ts && node tests/hours.test.ts && node tests/volcano.test.ts"
+  },
+  "devDependencies": {
+    "typescript": "~6.0.2",
+    "vite": "^8.2.0"
+  },
+  "dependencies": {
+    "@rcmh2/engine": "*",
+    "@rcmh2/ui": "*"
+  }
+}

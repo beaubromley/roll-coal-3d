@@ -1,0 +1,85 @@
+{
+  "units": "meters. x = east, z = north, origin = the middle well (3H). w is the east-west size, d the north-south size, x and z are the center. The wellheads run north-south, in line with the central iron.",
+  "bounds": { "x0": -66, "x1": 66, "z0": -92, "z1": 102 },
+  "items": [
+    { "id": "1H", "name": "1H", "kind": "well", "color": "#dc2626", "x": 0, "z": -18, "w": 2.4, "d": 2.4, "leg": "A" },
+    { "id": "2H", "name": "2H", "kind": "well", "color": "#16a34a", "x": 0, "z": -9, "w": 2.4, "d": 2.4, "leg": "B" },
+    { "id": "3H", "name": "3H", "kind": "well", "color": "#2563eb", "x": 0, "z": 0, "w": 2.4, "d": 2.4, "leg": "A" },
+    { "id": "4H", "name": "4H", "kind": "well", "color": "#facc15", "x": 0, "z": 9, "w": 2.4, "d": 2.4, "leg": "B" },
+    { "id": "5H", "name": "5H", "kind": "well", "color": "#9333ea", "x": 0, "z": 18, "w": 2.4, "d": 2.4, "leg": "A" },
+
+    { "id": "zipA", "name": "Manifold A", "kind": "iron", "x": 3, "z": 0, "w": 2.2, "d": 42 },
+    { "id": "zipB", "name": "Manifold B", "kind": "iron", "x": 5.8, "z": 0, "w": 2.2, "d": 42 },
+    { "id": "missileA", "name": "Missile A", "kind": "iron", "x": -1.2, "z": 41, "w": 2.2, "d": 34 },
+    { "id": "missileB", "name": "Missile B", "kind": "iron", "x": 1.2, "z": 41, "w": 2.2, "d": 34 },
+    { "id": "pumpsW", "name": "Pumps 1-10", "kind": "pumprow", "x": -10, "z": 41.5, "w": 12, "d": 32.6, "count": 10, "first": 1 },
+    { "id": "pumpsE", "name": "Pumps 11-20", "kind": "pumprow", "x": 10, "z": 41.5, "w": 12, "d": 32.6, "count": 10, "first": 11 },
+
+    { "id": "blender", "name": "Blender", "kind": "blend", "x": -1.5, "z": 64, "w": 11, "d": 4 },
+    { "id": "spare", "name": "Spare blender", "kind": "blend", "x": 11.5, "z": 64, "w": 11, "d": 4, "parked": true },
+    { "id": "boost", "name": "Boost", "kind": "blend", "x": -13, "z": 70, "w": 3, "d": 5 },
+    { "id": "tank", "name": "Water tank", "kind": "tank", "x": -24, "z": 72, "w": 18, "d": 18 },
+    { "id": "frrow", "name": "Friction reducer", "kind": "chemrow", "x": -39.5, "z": 72, "w": 9, "d": 20, "count": 7 },
+    { "id": "totes", "name": "Totes", "kind": "chem", "x": -28, "z": 59, "w": 4, "d": 2 },
+    { "id": "acid", "name": "Acid", "kind": "chem", "x": -24, "z": 85, "w": 10, "d": 3 },
+    { "id": "sandA", "name": "Sand A", "kind": "sandbank", "x": -6, "z": 82, "w": 10, "d": 12 },
+    { "id": "sandB", "name": "Sand B", "kind": "sandbank", "x": 9, "z": 82, "w": 10, "d": 12 },
+    { "id": "sandtrucks", "name": "Sand trucks", "kind": "sand", "x": 23, "z": 82, "w": 10, "d": 10 },
+
+    { "id": "cng", "name": "Big Al gas", "kind": "gasrow", "x": 30, "z": 44, "w": 12, "d": 17.4, "count": 6 },
+    { "id": "gasskid", "name": "Gas skid", "kind": "fuel", "x": 21, "z": 44, "w": 3, "d": 4 },
+    { "id": "diesel", "name": "Diesel", "kind": "fuel", "x": 30, "z": 60, "w": 4, "d": 3 },
+
+    { "id": "datavan", "name": "Data van", "kind": "datavan", "x": 26, "z": 14, "w": 5, "d": 13 },
+    { "id": "drone", "name": "Drone pad", "kind": "control", "x": 33, "z": 2, "w": 3, "d": 3 },
+
+    { "id": "acc12", "name": "Accum. 1+2", "kind": "accum", "x": 13, "z": -13.5, "w": 3, "d": 5, "wells": ["1H", "2H"] },
+    { "id": "acc345", "name": "Accum. 3+4+5", "kind": "accum", "x": 13, "z": 7, "w": 3, "d": 8, "wells": ["3H", "4H", "5H"] },
+    { "id": "crane1", "name": "Crane 1", "kind": "crane", "x": -12.5, "z": 2, "w": 9, "d": 4.5, "boomTo": [-1.2, -8] },
+    { "id": "crane2", "name": "Crane 2", "kind": "crane", "x": 15, "z": -4.5, "w": 9, "d": 4.5, "boomTo": [1.2, 0] },
+    { "id": "lube", "name": "Lubricators", "kind": "wireline", "x": -12, "z": -5, "w": 4, "d": 3 },
+    { "id": "wireline1", "name": "Wireline 1", "kind": "wireline", "x": -9, "z": -36, "w": 3.4, "d": 9 },
+    { "id": "wireline2", "name": "Wireline 2", "kind": "wireline", "x": 9, "z": -36, "w": 3.4, "d": 9 },
+    { "id": "bench", "name": "Tool bench", "kind": "wireline", "x": -17, "z": -36, "w": 4, "d": 6 },
+
+    { "id": "pumpdown", "name": "Pump-down", "kind": "pdrow", "x": -30, "z": -16, "w": 10, "d": 17, "count": 6 },
+    { "id": "pdtanks", "name": "Pump-down tanks", "kind": "water", "x": -30, "z": 4, "w": 12, "d": 14 },
+    { "id": "ironrack", "name": "Iron rack", "kind": "yard", "x": -34, "z": 24, "w": 8, "d": 6 },
+    { "id": "grease", "name": "Grease", "kind": "yard", "x": -22, "z": 18, "w": 2.5, "d": 2.5 },
+
+    { "id": "laydown", "name": "Laydown yard", "kind": "yard", "x": 22, "z": -36, "w": 6, "d": 18 },
+    { "id": "shops", "name": "Shop trailers", "kind": "camp", "x": 31, "z": -36, "w": 6, "d": 15 },
+    { "id": "guns", "name": "Gun trailer", "kind": "explosive", "x": -58, "z": -36, "w": 8, "d": 4 },
+    { "id": "bunk", "name": "Crew trailer", "kind": "camp", "x": -32, "z": -60, "w": 10, "d": 4 },
+    { "id": "yours", "name": "Your trailer", "kind": "camp", "x": -17, "z": -63, "w": 12, "d": 4 },
+    { "id": "safety", "name": "Safety trailer", "kind": "camp", "x": -1, "z": -58, "w": 8, "d": 4 },
+    { "id": "porta", "name": "Porta-johns", "kind": "camp", "x": 9, "z": -65, "w": 4, "d": 2 },
+    { "id": "parking", "name": "Parking", "kind": "parking", "x": -22, "z": -71, "w": 28, "d": 7 },
+    { "id": "gateshack", "name": "Gate (Bernice)", "kind": "camp", "x": 60, "z": -84, "w": 4, "d": 4 },
+    { "id": "musterA", "name": "Muster A", "kind": "muster", "x": 28, "z": -66, "w": 3, "d": 3 },
+    { "id": "musterB", "name": "Muster B", "kind": "muster", "x": -58, "z": 64, "w": 3, "d": 3 },
+
+    { "id": "separator", "name": "Sand separator", "kind": "flowback", "x": 51, "z": -4, "w": 6, "d": 4, "phase": "drillout" },
+    { "id": "fbtanks", "name": "Flowback tanks", "kind": "flowback", "x": 54, "z": 14, "w": 8, "d": 14, "phase": "drillout" },
+    { "id": "flare", "name": "Flare", "kind": "flowback", "x": 54, "z": 86, "w": 3, "d": 3, "phase": "drillout" }
+  ],
+  "pickups": [[-9, -46], [7, -47], [12, -46], [15, -54], [15, -36], [-26, -44], [34, -54], [36, -20], [-40, 34], [-38, 40]],
+  "berm": { "x0": 59, "x1": 62, "z0": -70, "z1": 98 },
+  "lights": [[-42, -50], [38, -50], [-42, 44], [34, 28], [22, 91], [-20, -28]],
+  "road": [[52, -92], [52, -80], [-48, -80], [-48, 96], [40, 96], [40, -80]],
+  "roadWidth": 6,
+  "redZones": [
+    { "id": "iron", "name": "Iron (any pumping)", "x0": -18, "x1": 18, "z0": 22, "z1": 60 },
+    { "id": "zip", "name": "Manifolds (any pumping)", "x0": 1.5, "x1": 8, "z0": -22, "z1": 22 },
+    { "id": "pd", "name": "Pump-down (while pumping down)", "x0": -35, "x1": -22, "z0": -25, "z1": -7 },
+    { "id": "pdline", "name": "Pump-down iron", "x0": -22, "x1": -4, "z0": -15, "z1": -11 }
+  ],
+  "wellZone": { "x0": -4, "x1": 1.5, "halfZ": 3.5 },
+  "offPad": [
+    { "name": "Mrs. Pettibone's old well, 250 m", "side": "east", "at": 40 },
+    { "name": "Zero-ish Completions", "side": "west", "at": 20 },
+    { "name": "Frac pond", "side": "west", "at": 90 },
+    { "name": "Sand mine road", "side": "north", "at": -40 },
+    { "name": "Lease road to gas station", "side": "south", "at": 38 }
+  ]
+}

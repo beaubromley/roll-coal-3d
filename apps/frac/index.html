@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#0b1016" />
+<title>It'll Frac</title>
+<link rel="icon" href="/frac/favicon-32.png" />
+<link rel="apple-touch-icon" href="/frac/apple-touch-icon.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Orbitron:wght@900&family=Bowlby+One&family=Titan+One&family=Press+Start+2P&family=Pixelify+Sans:wght@400;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="../../packages/ui/src/hud.css" />
+<link rel="stylesheet" href="../../packages/ui/src/menus.css" />
+<link rel="stylesheet" href="../../packages/ui/src/keycard.css" />
+<link rel="stylesheet" href="../../packages/ui/src/touch.css" />
+<link rel="stylesheet" href="../../packages/ui/src/report.css" />
+<link rel="stylesheet" href="../../packages/ui/src/tutorial.css" />
+<link rel="stylesheet" href="../../packages/ui/src/pause.css" />
+<link rel="stylesheet" href="../../packages/ui/src/logo.css" />
+<link rel="stylesheet" href="/frac/src/style.css" />
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="flash"></div>
+<div id="toast"></div>
+<div id="phone" hidden><div class="handset"><div class="ph-top"><span id="ph-time"></span><i></i><span>87%</span></div><div id="ph-screen"></div><div class="ph-home"></div></div><div class="handset wide"><div class="ph-top"><span>LIVE</span><i></i><span>Pad</span></div><div id="ph-live"></div><div class="ph-home"></div></div></div>
+
+<div id="hud" hidden>
+  <div id="goal"><small id="g-count"></small><b id="g-title"></b><span id="g-text"></span><em><kbd>ESC</kbd> pause</em></div>
+  <div id="score">
+    <div id="clock-h"></div>
+    <div class="ws"><span>STAGE</span><b id="ws-stage"></b></div><div class="ws"><span>DAY</span><b id="ws-day"></b></div><div class="ws"><span>TROUBLE</span><b id="ws-cost"></b></div>
+    <div class="bar"><span>Crew Morale</span><i><b id="moraleFill"></b></i><em id="moraleVal"></em></div>
+    <div class="bar inc"><span>Incidents</span><i><b id="incFill"></b></i><em id="incVal"></em></div>
+    <div id="mini"></div>
+  </div>
+  <div id="pin"></div>
+  <div id="district"></div>
+  <div id="itembar"></div>
+  <div id="prompt" hidden><kbd>E</kbd><span id="prompt-label"></span></div>
+  <div id="hudradio" class="hud-radio"></div>
+  <div id="touch">
+    <div id="lookzone"></div>
+    <div id="joyzone"><div id="joybase"><div id="joyknob"></div></div></div>
+    <div id="tbhint"></div>
+    <button class="tb" id="tb-use">USE</button>
+    <button class="tb" id="tb-jump">JUMP</button>
+    <button class="tb" id="tb-run">RUN</button>
+    <button class="tb" id="tb-cam">CAM</button>
+    <button id="tb-pause" aria-label="Pause">||</button>
+  </div>
+</div>
+
+<div id="loading"><span class="ln ldtxt" data-t="MOBILIZING FRAC CREW"><i>MOBILIZING FRAC CREW</i></span><div class="road"><svg class="truck" viewBox="0 0 200 84" aria-hidden="true"><g class="body"><rect x="30" y="4" width="7" height="24" fill="#3a3f45"/><rect x="10" y="26" width="132" height="30" fill="#2457b8"/><rect x="10" y="26" width="132" height="6" fill="#3a6fd0"/><rect x="100" y="30" width="34" height="22" fill="#b3231c"/><rect x="144" y="22" width="40" height="34" fill="#eef1f4"/><rect x="154" y="28" width="24" height="15" fill="#9fd3e8"/><rect x="6" y="54" width="184" height="9" fill="#22262c"/><rect x="182" y="46" width="10" height="8" fill="#ffd24a"/></g><g class="wheel" style="transform-origin:40px 68px"><circle cx="40" cy="68" r="13" fill="#0d0d0f"/><circle cx="40" cy="68" r="6" fill="#9aa0a8"/><rect x="38" y="56" width="4" height="24" fill="#4a525b"/></g><g class="wheel" style="transform-origin:72px 68px"><circle cx="72" cy="68" r="13" fill="#0d0d0f"/><circle cx="72" cy="68" r="6" fill="#9aa0a8"/><rect x="70" y="56" width="4" height="24" fill="#4a525b"/></g><g class="wheel" style="transform-origin:156px 68px"><circle cx="156" cy="68" r="13" fill="#0d0d0f"/><circle cx="156" cy="68" r="6" fill="#9aa0a8"/><rect x="154" y="56" width="4" height="24" fill="#4a525b"/></g></svg></div></div>
+<div id="intro" hidden>
+  <div id="shade"></div>
+  <div id="ver">prototype</div>
+  <div id="tui">
+    <h1 id="logo" class="neon-title" aria-label="eh, It'll Frac"><span class="ll" id="l1">eh, IT'LL FRAC</span></h1>
+    <div id="sub" class="neon-sub">no returns</div>
+    <div id="btnrow">
+      <button class="tbtn" id="startBtn">START NEW</button>
+      <button class="tbtn" id="contBtn">CONTINUE</button>
+      <button class="tbtn" id="hsBtn">HIGH SCORES</button>
+      <button class="tbtn" id="fbBtn">SUBMIT FEEDBACK</button>
+      <button class="tbtn" id="hubBtn">MAIN TITLE</button>
+    </div>
+    <div id="pressstart">PRESS ENTER</div>
+  </div>
+</div>
+
+<div id="story" hidden><div class="frame"><canvas id="storyCv"></canvas><div id="storyCap"></div><div id="storyBar"><button class="alt" id="storySkip">SKIP</button><div id="storyDots"></div><button id="storyNext">NEXT</button></div></div></div>
+
+<div id="tut" style="display:none"><div class="ts"></div><div class="tt"></div><button id="tutSkip">SKIP (K)</button></div>
+<div id="pause" hidden>
+  <div class="pbox">
+    <div class="ptitle2">PAUSED</div>
+    <div class="pstat" id="pstat"></div>
+    <div class="pjob" id="pjob"></div>
+    <div id="tallybook"><div id="pbody"></div></div>
+    <div class="pbtns">
+      <button class="pbtn" id="pResume">RESUME</button>
+      <button class="pbtn" id="pSound">SOUND: ON</button>
+      <button class="pbtn" id="pSwitch" hidden>PLAY DRILLING</button>
+      <button class="pbtn red" id="pQuit">QUIT TO TITLE</button>
+    </div>
+  </div>
+</div>
+
+<div id="redbadge" hidden>PUMPING · RED ZONE LIVE</div>
+<div id="panel" hidden><div class="pbox"><p id="p-eyebrow"></p><h2 id="p-title"></h2><div id="p-body"></div><div id="p-row"></div></div></div>
+
+<main id="job" class="screen" hidden>
+  <header><b>Hole<span>Truth</span></b><span id="ticket"></span><span id="clock"></span><button id="vanbtn">SCREENS</button><button id="quit">QUIT TO PAD</button></header>
+  <div id="radio" role="status"></div>
+  <canvas id="feed" hidden></canvas>
+  <section id="design"></section>
+  <section id="plots"></section>
+  <section id="controls">
+    <div id="extras"></div>
+    <div id="sandRow">
+      <div class="knob" id="kSand"><span class="kn">SAND</span><button class="kd" data-k="sand" data-d="-0.25" aria-label="sand down">-</button><input id="sand" type="range" min="0" max="3" step="0.25" value="0" /><button class="ku" data-k="sand" data-d="0.25" aria-label="sand up">+</button><output id="sandOut">0.00 ppa</output><button class="b amber" id="cut" title="Cut the sand (space)">CUT SAND</button><em id="sandNote"></em></div>
+      <div class="knob" id="kFr"><span class="kn">FR</span><button class="kd" data-k="fr" data-d="-0.1" aria-label="friction reducer down">-</button><input id="fr" type="range" min="0" max="1.6" step="0.1" value="1" /><button class="ku" data-k="fr" data-d="0.1" aria-label="friction reducer up">+</button><output id="frOut">1.0 gpt</output><em id="frNote"></em><button class="b red" id="frSwap" hidden>Swap FR pump</button></div>
+      <div class="knob" id="kPump"><span class="kn">PUMPS</span><span class="pips" id="pumpPips"></span><button class="ku" id="pumpUp" aria-label="bring the standby pump online">+</button><output id="pumpOut">10 of 10</output><em id="pumpNote"></em></div>
+      <div class="knob" id="kDiv"><span class="kn">DIVERTER</span><button class="kd" data-k="div" data-d="-5" aria-label="diverter down">-</button><input id="div" type="range" min="0" max="60" step="5" value="0" /><button class="ku" data-k="div" data-d="5" aria-label="diverter up">+</button><output id="divOut">0 lb/min</output><em id="divNote"></em></div>
+    </div>
+    <div id="rates"></div>
+    <div id="big"><div id="shut"></div></div>
+  </section>
+</main>
+<script type="module" src="/frac/src/main.ts"></script>
+</body>
+</html>

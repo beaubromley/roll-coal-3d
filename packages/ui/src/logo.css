@@ -1,0 +1,9 @@
+/* The neon title lettering from the Drilling title screen, shared: a heavy condensed face with a dark navy fill, a light-blue edge and a
+ * blue glow, each letter flickering on its own (see logo.ts), and a wide white-outlined subtitle under it. */
+.neon-title { position: relative; display: inline-block; margin: 0; text-align: center; font-family: Impact, "Anton", "Haettenschweiler", "Arial Black", sans-serif; font-weight: 400; line-height: .98; font-size: clamp(40px, 12vw, 120px); letter-spacing: .01em; }
+.neon-title .ll { display: block; white-space: nowrap; }
+.neon-title .lt { display: inline-block; color: #0b1a34; -webkit-text-stroke: .045em #c9ebff; paint-order: stroke fill;
+  text-shadow: 0 0 .1em #5db7ff, 0 0 .3em #3a8dff, 0 0 .7em #1f5fe0; animation: neon 5s linear infinite; }
+.neon-title .lt:nth-child(3n) { animation-delay: -1.3s; } .neon-title .lt:nth-child(5n) { animation-delay: -3.1s; }
+@keyframes neon { 0%, 18%, 22%, 62%, 100% { opacity: 1; } 20% { opacity: .5; } 63% { opacity: .75; } 64% { opacity: 1; } 86% { opacity: .6; } 87% { opacity: 1; } }
+.neon-sub { font-family: "Orbitron", "Arial Black", Impact, sans-serif; font-weight: 900; font-size: clamp(16px, 4vw, 40px); letter-spacing: .1em; text-transform: uppercase; color: #05060a; -webkit-text-stroke: .06em #fff; paint-order: stroke fill; text-shadow: 0 0 .5em rgba(255,255,255,.55); text-align: center; }

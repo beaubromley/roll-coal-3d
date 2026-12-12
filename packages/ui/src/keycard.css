@@ -1,0 +1,9 @@
+/* The key card (keycard.ts): the Drilling game's look, shared. The page can set --gold and --display. */
+#keycard { position: fixed; left: 18px; bottom: 18px; z-index: 6; display: none; width: 214px; max-height: calc(100vh - 230px); overflow: hidden; box-sizing: border-box; padding: 8px 10px 9px; background: rgba(8,13,20,.74); border: 2px solid var(--gold, #f4c04a); border-radius: 8px; color: #fff; font-family: var(--display, Impact, "Arial Black", sans-serif); letter-spacing: .8px; pointer-events: none; }
+#keycard.min { width: auto; font-size: 12px; padding: 5px 9px; }
+#keycard .kc-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 14px; text-transform: uppercase; color: var(--gold, #f4c04a); } #keycard .kc-head b { font-weight: normal; } #keycard .kc-head span { font-size: 10px; color: #9fb0c0; }
+#keycard small { display: block; margin: 6px 0 2px; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: #8fa0b2; border-bottom: 1px solid rgba(255,255,255,.14); }
+#keycard .kc-keys.wasd { display: grid; grid-template-columns: repeat(3, 21px); grid-auto-rows: 17px; gap: 3px 2px; }
+#keycard .wasd kbd { grid-row: 2; } #keycard .wasd .kW { grid-row: 1; grid-column: 2; } #keycard .wasd .kA { grid-column: 1; } #keycard .wasd .kS { grid-column: 2; } #keycard .wasd .kD { grid-column: 3; }
+#keycard .kc-row { display: flex; align-items: center; gap: 8px; margin-top: 3px; } #keycard .kc-keys { display: flex; gap: 2px; flex: none; min-width: 74px; } #keycard em { font-style: normal; font-size: 12px; line-height: 1.15; }
+#keycard kbd { display: inline-block; min-width: 11px; padding: 1px 4px; text-align: center; font-family: var(--display, Impact, "Arial Black", sans-serif); font-size: 11px; color: #111; background: #f2ead2; border-radius: 3px; box-shadow: 0 2px 0 #8a6a1a; }

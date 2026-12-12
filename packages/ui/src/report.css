@@ -1,0 +1,8 @@
+.rcard { background: #f6f2e6; color: #1d2230; border-radius: 10px; padding: 14px 16px; text-align: left; font: 14px/1.35 system-ui, sans-serif; width: min(460px, 100%); margin: 0 auto; box-sizing: border-box; text-shadow: none; }
+.rhead { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-bottom: 3px solid #1d2230; padding-bottom: 8px; }
+.rhead small, .rnote small { display: block; font-size: 10px; font-weight: 800; letter-spacing: 1.5px; color: #7a6f52; } .rhead b { display: block; font-size: 15px; } .rhead span { font-size: 12px; color: #55597a; }
+.rcard i { font-style: normal; font-weight: 900; text-align: center; } .rgrade { font-size: 54px; line-height: 1; min-width: 56px; }
+.rline { font-weight: 900; font-size: 16px; margin: 8px 0; text-align: center; }
+.rrow { display: grid; grid-template-columns: 96px 1fr 24px; align-items: center; gap: 8px; padding: 3px 0; border-bottom: 1px solid #d8d1bc; } .rrow span { font-weight: 700; } .rrow em { font-style: normal; color: #55597a; font-size: 12px; } .rrow i { font-size: 18px; }
+.rcard .gA { color: #1f8a45; } .rcard .gB { color: #3a6fb0; } .rcard .gC { color: #a87a10; } .rcard .gD { color: #c2601a; } .rcard .gF { color: #c4331c; }
+.rnote { margin-top: 8px; } .rquote { margin-top: 10px; font-style: italic; } .rquote span { font-style: normal; font-size: 11px; color: #7a6f52; }

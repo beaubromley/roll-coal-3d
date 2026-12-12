@@ -1,0 +1,4 @@
+#tut { position: fixed; z-index: 7; left: 50%; transform: translateX(-50%); top: 112px; max-width: min(92vw, 560px); padding: 10px 16px 12px; background: rgba(10,16,24,.88); border: 2px solid var(--gold); border-radius: 12px; color: #fff; text-align: center; pointer-events: none; box-shadow: 0 6px 24px rgba(0,0,0,.5); }
+#tut .ts { font-family: var(--display); font-size: 11px; letter-spacing: 2px; color: var(--gold); margin-bottom: 4px; }
+#tut .tt { font-family: var(--display); font-size: 20px; letter-spacing: .5px; line-height: 1.25; }
+#tut button { pointer-events: auto; margin-top: 8px; font-family: var(--display); font-size: 12px; letter-spacing: 1px; background: transparent; color: #aab6c3; border: 1px solid #55697e; border-radius: 6px; padding: 5px 14px; }

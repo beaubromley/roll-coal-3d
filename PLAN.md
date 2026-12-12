@@ -149,3 +149,8 @@ Things Completions does that Drilling does not: pixel-art title scene, story car
 - **Shared achievements:** one achievement set across both games (ids do not collide), each pause screen lists both, and either game can unlock either.
 - **Shared save slots:** slot N holds one character's run through both halves (to be designed with the owner).
 - **Scores at the end (DONE, not yet deployed):** the board pop-up moved into `packages/ui/src/boards.ts`; both end screens have ALL HIGH SCORES and, when a well and a shift are both recorded, POST COMBINED SCORE. The old text:  each end screen shows all three boards (Drilling, Completions, Both) with the combined-score button when both runs are in.
+
+## Completions changes (2026-12-11, after launch)
+
+- The data van shift is now two stages: stage 1 is the zipper on Side A (1H), stage 2 is the simulfrac (3H and 4H), then the finale. Old saves that were in the third stage finish stage 2 instead.
+- New achievement Sand Wedge (launch the pickup off a sand pile, in the air at least 0.6 s) unlocks the Sand Hard Hat.

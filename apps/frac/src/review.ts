@@ -33,7 +33,7 @@ export function shiftReview(d: ShiftInput): ReportSheet {
     : d.incidents ? "An incident. There was a stand-down. There were donuts."
     : !d.signed ? "Started work without signing in. The line is still on the form." : "Nothing, which the office finds suspicious.";
   const best = d.finale ? "Dealt with the mountain, and did not say it was a volcano until it was one."
-    : d.incidents === 0 && d.stages >= 3 ? "Sent everybody home the way they came."
+    : d.incidents === 0 && d.stages >= 2 ? "Sent everybody home the way they came."
     : d.sides >= 3 ? "Took on a lot of things that were not in the scope of work."
     : d.mains >= 5 ? "Got through the main jobs without being asked twice." : "Showed up, which is most of it.";
   const headline = d.incidents >= 3 ? "LOCATION SIGN WORN OUT FROM FLIPPING"

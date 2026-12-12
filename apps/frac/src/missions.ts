@@ -20,7 +20,7 @@ export const MISSIONS: Mission[] = [
     how: "Drive your pickup to the markers, get out, press E. Tow the stuck ones from the cab; get out for the rest. Back to the pad whenever you are done." },
   { id: "pump", n: 6, title: "The Data Van", who: "Preston, frac engineer", goal: 0,
     brief: "Sit in the chair and run the stage: rate and sand without screening out, call the flush, and pick the ISIP.",
-    how: "Walk into the data van and sit down at HoleTruth. Three stages finishes the shift." },
+    how: "Walk into the data van and sit down at HoleTruth. Two stages finishes the shift." },
 ];
 export const mission = (id: MissionId) => MISSIONS.find((m) => m.id === id)!;
 
@@ -48,6 +48,7 @@ export const ACHIEVEMENTS: { id: string; name: string; desc: string }[] = [
   { id: "tourist", name: "Sightseer", desc: "Play all seven side missions" },
   { id: "volcano", name: "Saved West Texas", desc: "Keep Mount Pettibone from blowing" },
   { id: "belt", name: "Holds The Belt", desc: "Beat Fleet 7's 24.3 pumping hours (their daylight savings day) with a bigger one" },
+  { id: "ramp", name: "Sand Wedge", desc: "Launch your pickup off a sand pile" },
   { id: "lava", name: "Lava Lamp", desc: "Fly the drone down into the crater of Mount Pettibone, 800 ft up" },
   { id: "legal", name: "Reviewed By Legal", desc: "Recalculate pumping hours until they mean nothing at all" },
 ];

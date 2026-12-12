@@ -34,6 +34,7 @@ export const GEAR: GearItem[] = [
   { id: "gold", name: "Gold Hard Hat", hat: "hardhat", style: { shell: "#e8b923", ridge: "#ffe08a", band: "#7a5a08", shine: true }, via: [F("depth", "On Depth")] },
   { id: "red", name: "Red's Red Hard Hat", hat: "hardhat", style: { shell: "#c62828", ridge: "#e35a4f", band: "#2a0d0d" }, via: [F("valves", "Close First")] },
   { id: "chrome", name: "Chrome Hard Hat", hat: "hardhat", style: { shell: "#c9d2dc", ridge: "#ffffff", band: "#5a6470", shine: true }, via: [F("clean", "Clean Stage")] },
+  { id: "sand", name: "Sand Hard Hat", hat: "hardhat", style: { shell: "#d9c08a", ridge: "#efe0b4", band: "#7a6636" }, via: [F("ramp", "Sand Wedge")] },
   { id: "lava", name: "Lava Hard Hat", hat: "hardhat", style: { shell: "#2a0d05", ridge: "#ff7a1a", band: "#ff3d00", glow: true }, via: [F("lava", "Lava Lamp")] },
   { id: "belt", name: "The Championship Belt", belt: true, via: [F("belt", "Holds The Belt")] },
 ];

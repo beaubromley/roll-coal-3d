@@ -14,7 +14,7 @@ export function saves(game: GameId): SaveInfo[] {
       out.push({ slot: n, at: d.at ?? 0, beaten: !!d.beaten, line: `Day ${day} · ${ft.toLocaleString("en-US")} ft` });
     } else {
       const d = readJson("pp.slot" + n); if (!d) continue;
-      out.push({ slot: n, at: d.at ?? 0, beaten: false, line: `Stage ${Math.min(d.stageNo ?? 1, 3)} of 3` });
+      out.push({ slot: n, at: d.at ?? 0, beaten: false, line: `Stage ${Math.min(d.stageNo ?? 1, 2)} of 2` });
     }
   }
   return out.sort((a, b) => b.at - a.at);

@@ -143,7 +143,8 @@ const bestOf = (a: Stat | null, b: Stat): Stat => (!a || b.score >= a.score ? b 
 let star = false;   // finished the finale: the save keeps a star
 let phase: Phase = "sign", order: Order | null = null, stageNo = 1, cost = 0, redHits = 0;
 let lined: Record<"A" | "B", string> = { A: "", B: "" };
-const SHIFT_STAGES = 3;              // how long a shift is in this build
+let wasAir = false, airOnPile = false, airFor = 0;   // the pickup in the air: did it leave from a sand pile, and for how long
+const SHIFT_STAGES = 2;              // how long a shift is in this build
 let slot = 1, sig = "", paused = false, started = false, over = false;
 let troubles: number[] = [];     // trouble money from each stage pair pumped, for HoleTruth's job page
 let jobMin = 0, incidents = 0, lastIncDay = 0, morale = 62, log: string[] = [];
@@ -248,8 +249,8 @@ function suitUp(line: string) {
   award("signed"); setTimeout(introduce, 7500);
 }
 
-/** the shift: a zipper on one side (stage 1), a zipper on the other (stage 2), then both sides at once, a simulfrac (stage 3) */
-const pairFor = (n: number) => (n === 1 ? ["1H"] : n === 2 ? ["2H"] : ["3H", "4H"]);
+/** the shift: a zipper on one side (stage 1), then both sides at once, a simulfrac (stage 2, the last) */
+const pairFor = (n: number) => (n === 1 ? ["1H"] : ["3H", "4H"]);
 function startPump(line: string) {
   phase = "pump"; hole.start(pairFor(stageNo), stageNo); save();
   setTimeout(() => say("Buck", line, false, 7), 2200);
@@ -293,7 +294,7 @@ function report(rows: StageRows, lineup: string[], fin?: FinaleResult) {
       + row("Fluid pumped", `${fmt(r.fluid)} of ${fmt(r.fluidDesign)} bbl (${Math.round(r.fluidPct * 100)}%)`) + (r.fluidExtra ? row("Extra fluid cost", `$${fmt(r.fluidExtra)}`) : r.npvFluid ? row("Fluid short: NPV loss", `$${fmt(r.npvFluid)}`) : row("Fluid vs design", "On design"))
       + row("Flush", flush) + row("Your ISIP", r.isipErr === null ? "None" : r.isipErr === 0 ? "Dead on" : `${fmt(Math.abs(r.isipErr))} psi ${r.isipErr > 0 ? "high" : "low"}`) + row("Kickouts", String(r.kickouts)) + row("FR / diverter", `${fmt(r.frGal)} gal · ${fmt(r.diverterLb)} lb`) + `</article>`;
   }).join("") + `<p class="dim">Houston office: ${trouble === 0 ? "\"Clean stage. Why can't they all be like that?\"" : trouble > 200_000 ? "\"We have summarized your trouble as a learning.\"" : "\"Have you considered doing it again, but cheaper?\""}</p>`;
-  panel("Stage report", `Stage ${stageNo}: $${fmt(trouble)} of trouble`, body, [{ label: stageNo >= SHIFT_STAGES ? "End of shift" : "Next stage", cls: "green", run: () => { stageNo++; save(); announce(true); if (stageNo > SHIFT_STAGES) startFinale(); else startPump(stageNo === 2 ? "Now the other side. Zipper again: Side B only." : "Both sides this time: a simulfrac. Back in the chair."); } }]);
+  panel("Stage report", `Stage ${stageNo}: $${fmt(trouble)} of trouble`, body, [{ label: stageNo >= SHIFT_STAGES ? "End of shift" : "Next stage", cls: "green", run: () => { stageNo++; save(); announce(true); if (stageNo > SHIFT_STAGES) startFinale(); else startPump("Both sides this time: a simulfrac. Back in the chair."); } }]);
   save();
 }
 
@@ -718,6 +719,7 @@ function begin(n: number, cont: boolean) {
   title.stop(); $("intro").hidden = true; $("hud").hidden = false; document.body.classList.add("playing"); started = true; phone!.repaint(); rooms.setDays(incidents ? day() - lastIncDay : daysSafe()); freeze(false); if (!isTouch) player.lock();
   if (!s) { save(); tutorial.start(); }
   setTimeout(introduce, 1600);
+  if (stageNo > SHIFT_STAGES && phase === "pump") stageNo = SHIFT_STAGES;   // a save from when the shift had a third stage: finish the last one
   if (phase === "volcano" || (stageNo > SHIFT_STAGES && phase !== "after")) { resumeFinale(); return; }
   if (phase === "after") { mountain(false, true); say("Radio", "Welcome back. Mount Pettibone is quiet. Side missions are open, and you can replay the finale from the data van.", false, 7); return; }
   say("Radio", s?.signed ? "Welcome back to the pad." : isTouch ? "Left thumb walks, right thumb looks. Walk up to the gate shack." : "WASD to walk, mouse to look, E to use. Walk up to the gate shack.");
@@ -865,6 +867,7 @@ engine.runRenderLoop(() => {
   clock += dt;
   if (!paused) { if (!title.running) { player.update(dt); cars.update(dt); if (started) jobMin += dt; } if (!standing) { hole.update(dt); if (started) sandTrouble(dt); if (sand.active) sand.update(dt, ...where()); if (side.active) side.update(dt); } if (drone.active) drone.update(dt, cars.active ? { x: cars.active.x, z: cars.active.z } : null); }
   title.update(dt); tutorial.update(dt);
+  { const c = cars.active; if (c && c.kind === "truck") { if (c.air && !wasAir) { airOnPile = pileHeight(c.x, c.z) > 0.4; airFor = 0; } if (c.air) airFor += dt; if (!c.air && wasAir && airOnPile && airFor >= 0.6) award("ramp"); wasAir = c.air; } else wasAir = false; }   // off the top of a sand pile and back down
   { const c = cars.active; if (c && c.kind === "drone" && c.alt * 3.281 >= 800 && Math.hypot(c.x - HUMP.x, c.z - HUMP.z) < HUMP.top / 2) { award("lava"); toast("DRONE IN THE LAVA", "It lasted about a second. You are out of it, and it flies itself home."); cars.exit(); } }   // over the lava lake, 800 ft up
   if (shakeT > 0 && !paused) { shakeT -= dt; const k = shakeAmp * Math.min(1, shakeT); player.cam.position.x += (Math.random() - 0.5) * k; player.cam.position.y += (Math.random() - 0.5) * k * 0.7; } else if (shakeT <= 0) shakeAmp = 0;
   // early clues: from the pump row on, the ground now and then moves, and nobody wants to talk about it

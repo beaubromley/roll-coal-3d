@@ -1,3 +1,4 @@
+import { loadStep, paint } from "@rcmh2/ui/loadbar";
 import { openSlotPicker, openFeedback, openHighScores } from "./titlemenus";
 import {
   Engine, Scene, Color4, Color3, Vector3, HemisphericLight, DirectionalLight, ShadowGenerator, GlowLayer, Mesh,
@@ -25,15 +26,8 @@ const engine = new Engine(canvas, true, { preserveDrawingBuffer: false, stencil:
 
 /** Inside the hub's background preloader this page loads like normal, then sits still (no drawing) until the hub reveals it. */
 const ASSETS = import.meta.env.BASE_URL + "drill/";   // this game's files (models and the rest) live under /drill/
-const framed = window.parent !== window;
-let asleep = framed;
-addEventListener("message", (e) => {
-  if (e.origin !== location.origin) return;
-  if (e.data?.type === "rcmh2:wake") { asleep = false; engine.resize(); }
-  else if (e.data?.type === "rcmh2:sleep") asleep = true;
-});
-const tellHub = (type: string) => { if (framed) parent.postMessage({ type, game: "drill" }, location.origin); };
-// Phones: render at roughly 1.3x CSS pixels instead of the full device ratio.
+// a page left open across a new deploy asks for files that are gone: reload once for the current ones
+addEventListener("vite:preloadError", () => { if (!sessionStorage.getItem("rcmh2.reloaded")) { sessionStorage.setItem("rcmh2.reloaded", "1"); location.reload(); } });
 engine.setHardwareScalingLevel(isTouch ? Math.max(1.2, window.devicePixelRatio / 1.3) : Math.max(1, window.devicePixelRatio > 1.5 ? 1.25 : 1));
 const scene = new Scene(engine);
 scene.clearColor = new Color4(0.5, 0.7, 0.9, 1);
@@ -51,7 +45,9 @@ sun.shadowMinZ = 1; sun.shadowMaxZ = 400;
 
 // Blender-authored props and jointed crew (falls back to procedural geometry if the models can't load)
 // the people and props models download together, not one after the other
-const [kit, charKit] = await Promise.all([Kit.load(scene, ASSETS + "models/"), CharKit.load(scene, new URLSearchParams(location.search).get("char") ?? "worker.glb", ASSETS + "models/chars/")]);
+loadStep(45);   // the code is here; now the models
+const [kit, charKit] = await Promise.all([Kit.load(scene, ASSETS + "models/", undefined, (done, of) => loadStep(45 + (done / of) * 30)), CharKit.load(scene, new URLSearchParams(location.search).get("char") ?? "worker.glb", ASSETS + "models/chars/")]);
+loadStep(80); await paint();   // building the location is one long step, so show where we are first
 Human.kit = kit;
 Human.smooth = new URLSearchParams(location.search).get("rigged") === null;
 Human.char = charKit;
@@ -114,9 +110,10 @@ if (isTouch) {
 
 // ---- start / intro ----
 $("buildid").textContent = (import.meta.env.VITE_BUILD ?? "dev");
+loadStep(100);
 $("loading").style.display = "none";
 $("intro").style.display = "grid";
-tellHub("rcmh2:ready");
+
 // the title is the real rig in a lightning storm, rendered at chunky pixel resolution
 const fx = new TitleScene(scene, engine, rig, hemi, sun, player.cam, isTouch);
 fx.onThunder = (delay) => { setTimeout(() => sfx.thunder(), delay * 1000); };
@@ -147,9 +144,8 @@ const begin = (cont: boolean, slot = 1) => {
 };
 $("startBtn").addEventListener("click", () => { sfx.init(); sfx.click(); openSlotPicker(game, "new", (slot) => { $("intro").style.display = "none"; fx.stop(); story.play(() => begin(false, slot)); }); });
 $("contBtn").addEventListener("click", () => { sfx.init(); sfx.click(); if (!($("contBtn") as HTMLButtonElement).disabled) openSlotPicker(game, "continue", (slot) => begin(true, slot), (slot) => { $("intro").style.display = "none"; fx.stop(); story.play(() => begin(false, slot)); }); });
-for (const id of ["pSwitch", "againswitch"]) { const b = $(id); b.hidden = !framed; b.addEventListener("click", () => { sfx.init(); sfx.click(); tellHub("rcmh2:switch"); }); }   // only inside the hub: hand over to the other half
-addEventListener("message", (e) => { if (e.origin === location.origin && e.data?.type === "rcmh2:continue" && !game.started && game.hasSave(e.data.slot)) begin(true, e.data.slot); });   // the hub's Continue button
-$("hubBtn").addEventListener("click", () => { sfx.init(); sfx.click(); if (framed) tellHub("rcmh2:hub"); else location.href = "../"; });   // back to the RCMH 2 title (the site root)
+$("pSwitch").addEventListener("click", () => { sfx.init(); sfx.click(); game.save(); location.href = "../frac/"; });   // over to the other half (this run is saved first)
+$("hubBtn").addEventListener("click", () => { sfx.init(); sfx.click(); location.href = "../"; });   // back to the RCMH 2 title (the site root)
 $("fbBtn").addEventListener("click", () => { sfx.init(); sfx.click(); openFeedback(String(import.meta.env.VITE_BUILD ?? "dev")); });
 player.onLockFailed = () => ui.toast("MOUSE CAPTURE UNAVAILABLE", "Click and drag to look around");
 canvas.addEventListener("click", () => { if (game.started && !ui.panelOpen && !game.paused) player.lock(); });
@@ -178,7 +174,6 @@ window.addEventListener("resize", () => engine.resize());
 // ---- main loop ----
 let clock = 0;
 engine.runRenderLoop(() => {
-  if (asleep) return;
   const dt = Math.min(0.05, engine.getDeltaTime() / 1000);
   clock += dt;
   player.update(dt);

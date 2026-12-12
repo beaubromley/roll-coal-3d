@@ -37,6 +37,9 @@ export interface Land {
   b: Builder;
   merged: Mesh[];
   animate(t: number, dt: number, px: number, pz: number): void;
+  /** is the flamingo still on the pond, and take it off for good */
+  flamingoHere(): boolean;
+  catchFlamingo(): void;
   /** fire the coil now */
   strike(): void;
   /** the coil fired: how far away the listener is */
@@ -116,8 +119,10 @@ export function buildLand(scene: Scene): Land {
     for (const [bx, bz, bw, bd] of [[x, z - d / 2 - 2, w + 8, 4], [x, z + d / 2 + 2, w + 8, 4], [x - w / 2 - 2, z, 4, d], [x + w / 2 + 2, z, 4, d]]) { box("berm", bx, 0, bz, bw, 0.9, bd); b.blocker(bx - bw / 2, 0, bz - bd / 2, bx + bw / 2, 0.9, bz + bd / 2); /* low enough to jump up on and fish from */ }
     post("FRAC POND\nNO SWIMMING. NO FISHING.\nNO IDEA WHAT IS IN IT.", x, z - d / 2 - 6, 6, 0, undefined, undefined, 1.8);
   }
-  // an inflatable flamingo, loose on the pond
+  // an inflatable flamingo, loose on the pond (once you have caught it, it is gone for good)
   const flamingo = new TransformNode("flamingo", scene);
+  let flamingoGone = false; try { flamingoGone = localStorage.getItem("pp.flamingo") === "1"; } catch { /* storage off */ }
+  flamingo.setEnabled(!flamingoGone);
   { const pm = own("flamingom", "#ff6fae", 0.15), bm = own("beakm", "#222222");
     const ring = MeshBuilder.CreateTorus("float", { diameter: 2.4, thickness: 0.8, tessellation: 20 }, scene); part(ring, pm, 0, 0, 0, flamingo);
     const neck = MeshBuilder.CreateCylinder("neck", { diameter: 0.4, height: 1.8, tessellation: 8 }, scene); part(neck, pm, 0, 0.9, 1.1, flamingo); neck.rotation.x = 0.2;
@@ -276,6 +281,9 @@ export function buildLand(scene: Scene): Land {
     b, merged,
     onStrike: () => {},
     strike() { if (firing > 0) return; firing = 1.1; redraw = 0; wait = 10 + Math.random() * 7; land.onStrike(Math.hypot(px - cx, pz - cz)); },
+    flamingoHere: () => !flamingoGone,
+    /** take the flamingo out of the pond for good */
+    catchFlamingo() { flamingoGone = true; flamingo.setEnabled(false); try { localStorage.setItem("pp.flamingo", "1"); } catch { /* storage off */ } },
     animate(t, dt, x, z) {
       px = x; pz = z;
             for (const j of jacks) j.beam.rotation.z = Math.sin(t * 1.2 + j.ph) * 0.22;

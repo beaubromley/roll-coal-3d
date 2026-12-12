@@ -20,10 +20,11 @@ export class Kit {
 
   private constructor(private scene: Scene) {}
 
-  static async load(scene: Scene, base: string, files: string[] = ["human_parts", "bop", "pump", "genset", "lighttower", "trailer", "pipe"]): Promise<Kit | null> {
+  static async load(scene: Scene, base: string, files: string[] = ["human_parts", "bop", "pump", "genset", "lighttower", "trailer", "pipe"], onFile?: (done: number, of: number) => void): Promise<Kit | null> {
     const kit = new Kit(scene);
     try {
-      const boxes = await Promise.all(files.map((f) => LoadAssetContainerAsync(base + f + ".glb", scene)));
+      let done = 0;
+      const boxes = await Promise.all(files.map(async (f) => { const c = await LoadAssetContainerAsync(base + f + ".glb", scene); onFile?.(++done, files.length); return c; }));
       const fix = Matrix.Scaling(-1, 1, 1);
       for (const c of boxes) {
         for (const m of c.meshes) {

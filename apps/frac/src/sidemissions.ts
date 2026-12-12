@@ -18,7 +18,7 @@ export const SIDE_MISSIONS: SideMission[] = [
   { id: "jacks", at: 6, who: "Mrs. Pettibone", call: "Your frac is in my well and my rods are in the sky. Come get them.", site: "The offset pumpjacks", title: "Rod Launch", x: SPOTS.jacks.x - 5, z: SPOTS.jacks.z + 6, r: 7,
     blurb: "An offset well takes the hit and its whole rod string leaves the ground. Cap it before it clears the goats. Mrs. Pettibone is grading the arc." },
   { id: "drone", at: 5, who: "Buck", call: "We lost a sand truck. Put the drone up and find it.", site: "The drone", title: "Eyes In The Sky", x: 36, z: 4, r: 3,
-    blurb: "Fly the drone off location and find what everyone is arguing about: the lost sand truck, what is really powering Zero-ish, and who left the flamingo on the pond. Bring it back before the battery says three percent." },
+    blurb: "Fly the drone off location and find what everyone is arguing about: the lost sand truck, what is really powering Zero-ish, and where Mrs. Pettibone's goats got to. Bring it back before the battery says three percent." },
   { id: "store", at: 2, who: "Cashier", call: "Your crew called in fourteen burritos. Somebody has to come get them.", site: "The gas station", title: "Fourteen Burritos", x: SPOTS.store.x - 2, z: SPOTS.store.z + 6, r: 6,
     blurb: "The whole crew gave you an order: fourteen people, fourteen different burritos, one roller grill, and the cashier says everything is steak. Get them all back to location before the data van goes cold." },
 ];

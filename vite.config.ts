@@ -30,6 +30,9 @@ export default defineConfig(({ command }) => ({
     outDir: "../dist",
     emptyOutDir: true,
     rollupOptions: {
+      // Babylon goes in one file. Left to itself the bundler cut it into several hundred tiny ones, so opening a game made 550 requests:
+      // slow to start, and any one of them failing (or going missing after a new deploy) broke the load.
+      output: { codeSplitting: { groups: [{ name: "babylon", test: /node_modules[\\/]@babylonjs[\\/]/ }] } },
       input: {
         hub: at("apps/index.html"),
         drill: at("apps/drill/index.html"),

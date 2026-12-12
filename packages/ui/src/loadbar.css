@@ -1,0 +1,6 @@
+/* the loading bar both games show. It creeps on its own while the code is still downloading (no script is running yet),
+   then loadbar.ts takes over and moves it as each real step finishes. */
+.ldbar { width: min(72vw, 420px); height: 16px; border: 3px solid var(--gold, #f4c04a); border-radius: 4px; background: #0b1016; overflow: hidden; flex: none; }
+.ldbar i { display: block; height: 100%; width: 40%; background: repeating-linear-gradient(90deg, #7ac142 0 10px, #5f9a30 10px 14px); transition: width .25s ease-out; animation: ldcreep 14s cubic-bezier(.15, .7, .3, 1) both; }
+.ldbar i.live { animation: none; }
+@keyframes ldcreep { from { width: 3%; } to { width: 40%; } }

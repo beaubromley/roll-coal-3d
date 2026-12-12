@@ -704,6 +704,23 @@ export class Human {
     this.beltParts?.forEach((x) => x.setEnabled(on));
   }
 
+  /** the pink flamingo pool float: a ring round the waist with the neck and head sticking up in front */
+  private floatParts: Mesh[] | null = null;
+  setFloat(on: boolean) {
+    if (!this.floatParts && on) {
+      const sc = this.scene, parts: Mesh[] = [];
+      const mat = (hex: string) => { const x = new StandardMaterial("fltm" + hex, sc); x.diffuseColor = Color3.FromHexString(hex); x.emissiveColor = x.diffuseColor.scale(0.15); x.specularColor = Color3.Black(); return x; };
+      const pink = mat("#ff6fae"), dark = mat("#222222");
+      const add = (mesh: Mesh, material: StandardMaterial, x: number, y: number, z: number) => { mesh.material = material; mesh.parent = this.root; mesh.position.set(x, y, z); mesh.isPickable = false; parts.push(mesh); return mesh; };
+      add(MeshBuilder.CreateTorus("flt", { diameter: 0.66, thickness: 0.17, tessellation: 24 }, sc), pink, 0, 0.98, 0);
+      add(MeshBuilder.CreateCylinder("fltn", { diameter: 0.07, height: 0.34, tessellation: 8 }, sc), pink, 0, 1.18, 0.33).rotation.x = 0.25;
+      add(MeshBuilder.CreateSphere("fltd", { diameter: 0.13, segments: 8 }, sc), pink, 0, 1.37, 0.37);
+      add(MeshBuilder.CreateBox("fltb", { width: 0.03, height: 0.03, depth: 0.1 }, sc), dark, 0, 1.35, 0.46);
+      this.floatParts = parts;
+    }
+    this.floatParts?.forEach((x) => x.setEnabled(on));
+  }
+
   /** Extra face, clothing and gear detail. Parts hang off the root or the arm pivots so they work with both body builds. */
   private addDetail(o: HumanOpts) {
     if (!o.detail) return;

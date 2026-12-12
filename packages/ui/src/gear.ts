@@ -8,7 +8,7 @@ export const GAME_NAME: Record<GameId, string> = { drill: "Drilling", frac: "Com
 /** an achievement that unlocks an item */
 export interface Via { game: GameId; ach: string; name: string }
 export interface HatStyle { shell: string; ridge: string; band: string; shine?: boolean; glow?: boolean }
-export interface GearItem { id: string; name: string; hat?: HatKind; style?: HatStyle; belt?: boolean; /** empty: always yours */ via: Via[] }
+export interface GearItem { id: string; name: string; hat?: HatKind; style?: HatStyle; belt?: boolean; /** the flamingo pool float, worn round the waist instead of the belt */ float?: boolean; /** empty: always yours */ via: Via[] }
 
 const WHITE: HatStyle = { shell: "#f4f4f4", ridge: "#dfe3e6", band: "#3a4250" };
 const D = (ach: string, name: string): Via => ({ game: "drill", ach, name });
@@ -36,6 +36,7 @@ export const GEAR: GearItem[] = [
   { id: "chrome", name: "Chrome Hard Hat", hat: "hardhat", style: { shell: "#c9d2dc", ridge: "#ffffff", band: "#5a6470", shine: true }, via: [F("clean", "Clean Stage")] },
   { id: "sand", name: "Sand Hard Hat", hat: "hardhat", style: { shell: "#d9c08a", ridge: "#efe0b4", band: "#7a6636" }, via: [F("ramp", "Sand Wedge")] },
   { id: "lava", name: "Lava Hard Hat", hat: "hardhat", style: { shell: "#2a0d05", ridge: "#ff7a1a", band: "#ff3d00", glow: true }, via: [F("lava", "Lava Lamp")] },
+  { id: "flamingo", name: "Flamingo Float", float: true, via: [F("flamingo", "Pink Float")] },
   { id: "belt", name: "The Championship Belt", belt: true, via: [F("belt", "Holds The Belt")] },
 ];
 export const gearItem = (id: string) => GEAR.find((g) => g.id === id);
@@ -59,18 +60,19 @@ export function unlockLine(item: GearItem, here: GameId): string {
   return "Unlock: " + [...mine, ...other.map((v) => `${v.name} (in ${GAME_NAME[v.game]})`)].join(", or ");
 }
 
-interface Wearer { setHat(k: HatKind): void; setHatStyle(s: HatStyle): void; setBelt(on: boolean): void }
+interface Wearer { setHat(k: HatKind): void; setHatStyle(s: HatStyle): void; setBelt(on: boolean): void; setFloat(on: boolean): void }
 /** put a body in the hat (and belt) it is meant to wear; an item that is not yours is ignored for the company hard hat */
-export function dressBody(body: Wearer, headId: string, belt: boolean, extra?: Partial<Record<GameId, Iterable<string>>>) {
+export function dressBody(body: Wearer, headId: string, belt: boolean, extra?: Partial<Record<GameId, Iterable<string>>>, float = false) {
   const item = gearItem(headId), head = item && item.hat && owns(item, extra) ? item : GEAR[0];
   body.setHat(head.hat!); body.setHatStyle(head.style ?? WHITE);
-  const b = gearItem("belt")!; body.setBelt(belt && owns(b, extra));
+  const b = gearItem("belt")!, f = gearItem("flamingo")!, wf = float && owns(f, extra);
+  body.setBelt(belt && !wf && owns(b, extra)); body.setFloat(wf);   // one thing round the waist at a time
 }
 /** the ids this game used to save, mapped to the catalog's */
 export const LEGACY_IDS: Record<string, string> = { white: "hardhat", ash: "helmet" };
 
 /** The shared character: one worn hat, belt and name for both games, in `rcmh2.profile`. The first time it is read it starts from what the game played last was wearing, so nobody loses their hat. */
-export interface Profile { linked: boolean; head: string; belt: boolean; name: string }
+export interface Profile { linked: boolean; head: string; belt: boolean; float: boolean; name: string }
 const PKEY = "rcmh2.profile";
 const rawProfile = (): Partial<Profile> => { try { return JSON.parse(localStorage.getItem(PKEY) ?? "{}") || {}; } catch { return {}; } };
 const saveProfile = (p: Partial<Profile>) => { try { localStorage.setItem(PKEY, JSON.stringify(p)); } catch { /* storage off */ } };
@@ -84,7 +86,7 @@ export const profile = {
       const o = ownWorn(last), other = ownWorn(last === "drill" ? "frac" : "drill");
       p = { head: o.head, belt: o.belt || other.belt, name: o.name || other.name }; saveProfile(p);
     }
-    return { linked: true, head: LEGACY_IDS[p.head ?? ""] ?? p.head ?? "hardhat", belt: !!p.belt, name: p.name ?? "" };
+    return { linked: true, head: LEGACY_IDS[p.head ?? ""] ?? p.head ?? "hardhat", belt: !!p.belt, float: !!(p as { float?: boolean }).float, name: p.name ?? "" };
   },
   write: (patch: Partial<Profile>) => { profile.read(); saveProfile({ ...rawProfile(), ...patch }); },
 };

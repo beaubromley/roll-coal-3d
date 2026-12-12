@@ -56,84 +56,6 @@ function floyd(c: Ctx, x: number, y: number, s: number, o: { hat?: "cap" | "hard
 }
 const caption = (c: Ctx, s: string, y = 520) => { T(c, s, 480, y, "rgba(255,244,214,.85)", 13); };
 
-/** 1. Tulsa, 1947 */
-function tulsa(c: Ctx) {
-  R(c, grad(c, 0, 360, ["#2a2d52", "#7a5f7c", "#e9a46c", "#f7c98a"]), 0, 0, W, 360);
-  R(c, "#2d2620", 0, 400, W, 140); R(c, "#4a4034", 0, 396, W, 10);
-  // a derrick in the haze
-  for (let i = 0; i < 150; i++) { const hw = 3 + (150 - i) * 0.28; R(c, "#3a3040", 90 - hw, 330 - i, 3, 1.5); R(c, "#3a3040", 90 + hw - 3, 330 - i, 3, 1.5); if (i % 14 === 0) R(c, "#3a3040", 90 - hw, 330 - i, hw * 2, 2); }
-  // the lab
-  R(c, "#8a4a3a", 190, 190, 600, 214); R(c, "#6e3a2e", 190, 180, 600, 14); R(c, "#a05a48", 190, 194, 600, 6);
-  for (let row = 0; row < 3; row++) for (let col = 0; col < 9; col++) { const lit = (row * 5 + col * 3) % 4 !== 0; R(c, lit ? "#ffd77a" : "#3a2a24", 214 + col * 62, 270 + row * 42, 34, 28); R(c, "#4a2a22", 214 + col * 62, 283 + row * 42, 34, 2); }
-  R(c, "#1b2433", 190, 206, 600, 50); R(c, "#c9a15a", 190, 204, 600, 4); R(c, "#c9a15a", 190, 254, 600, 4);
-  T(c, "STANOLIND OIL AND GAS CO.", 490, 242, "#f4d98a", 30);
-  R(c, "#2a1810", 456, 340, 68, 64, 4); R(c, "#ffd77a", 462, 346, 24, 30); R(c, "#ffd77a", 494, 346, 24, 30);
-  R(c, "#6e3a2e", 770, 90, 36, 100); R(c, "#7a4234", 764, 84, 48, 10);
-  c.fillStyle = "rgba(210,200,200,.55)"; for (let k = 0; k < 5; k++) { c.beginPath(); c.arc(790 + k * 14, 70 - k * 22, 18 + k * 7, 0, 7); c.fill(); }
-  // a 1947 car
-  R(c, "#20523a", 580, 410, 210, 40, 14); R(c, "#20523a", 626, 380, 110, 40, 16); R(c, "#9fd3e8", 636, 388, 38, 26, 5); R(c, "#9fd3e8", 682, 388, 44, 26, 5); R(c, "#c9cfd6", 580, 440, 210, 8);
-  for (const x of [624, 746]) { O(c, "#0d0d0f", x, 454, 22); O(c, "#c9cfd6", x, 454, 9); }
-  // street lamp
-  R(c, "#1b1d22", 120, 300, 8, 106); O(c, "#ffe9a8", 124, 296, 14);
-  T(c, "TULSA, OKLAHOMA  1947", 480, 110, "#fff1c8", 34);
-  caption(c, "BASED ON REAL EVENTS. THE REST IS MADE UP.");
-}
-
-/** 2. Floyd at the blackboard */
-function floydBoard(c: Ctx) {
-  R(c, "#3e5444", 0, 0, W, H); for (let y = 0; y < 360; y += 36) R(c, "#37503f", 0, y, W, 2);
-  R(c, "#5a3d24", 0, 430, W, 110); R(c, "#46301b", 0, 424, W, 12);
-  R(c, "#6e4a28", 208, 56, 540, 300, 6); R(c, "#1e2a24", 222, 70, 512, 272, 3); R(c, "#8a6a40", 222, 336, 512, 8);
-  T(c, "PRESSURE  >  ROCK", 480, 128, "#e8efe4", 32); T(c, "ROCK BREAKS.", 480, 172, "#ffd24a", 38);
-  // rock layers with a crack propped open with dots of sand
-  for (let i = 0; i < 4; i++) R(c, ["#6a5a46", "#8a7458", "#5a4a3a", "#7a6850"][i], 280, 214 + i * 24, 400, 24);
-  L(c, "#1e2a24", 8, [[480, 214], [468, 240], [494, 262], [478, 290], [486, 312]]); for (let i = 0; i < 9; i++) O(c, "#f2e6b8", 476 + (i % 3) * 7, 222 + i * 10, 2.4);
-  L(c, "#e8efe4", 4, [[300, 202], [300, 240]]); P(c, "#e8efe4", [[300, 252], [292, 238], [308, 238]]); T(c, "PSI", 336, 228, "#e8efe4", 20);
-  // the wall gauge
-  O(c, "#2a2f36", 830, 150, 70); O(c, "#f2ead2", 830, 150, 60); for (let a = -2.3; a <= 2.3; a += 0.4) L(c, "#222", 3, [[830 + Math.sin(a) * 48, 150 - Math.cos(a) * 48], [830 + Math.sin(a) * 58, 150 - Math.cos(a) * 58]]);
-  L(c, "#b3231c", 5, [[830, 150], [830 + Math.sin(1.1) * 46, 150 - Math.cos(1.1) * 46]]); O(c, "#222", 830, 150, 6);
-  // desk
-  R(c, "#6e4a28", 90, 392, 780, 42, 6); R(c, "#4a3018", 120, 434, 28, 96); R(c, "#4a3018", 812, 434, 28, 96);
-  R(c, "#f4efe1", 160, 380, 90, 14, 2); R(c, "#e8dcc0", 590, 376, 70, 18, 2); R(c, "#1f6b3a", 702, 340, 24, 52, 4); R(c, "#e8c34a", 692, 330, 44, 16, 6); R(c, "#c9a15a", 380, 396, 130, 22, 4); T(c, "R. F. FARRIS", 445, 413, "#241708", 14);
-  floyd(c, 150, 510, 1.55, { hat: null, glasses: true, mouth: "flat", brow: -1, arm: "up" });
-}
-
-/** 3. Klepper No. 1 */
-function klepper(c: Ctx) {
-  R(c, grad(c, 0, 300, ["#7aa8d0", "#aac8e0", "#efe0b0"]), 0, 0, W, 300);
-  for (const [x, y, w] of [[120, 70, 150], [560, 110, 190], [780, 60, 120]] as [number, number, number][]) { R(c, "rgba(255,255,255,.8)", x, y, w, 16, 8); R(c, "rgba(255,255,255,.8)", x + 18, y - 10, w * 0.6, 16, 8); }
-  R(c, grad(c, 296, H, ["#d6b45a", "#b8903e", "#8a6a2c"]), 0, 296, W, H - 296);
-  for (let i = 0; i < 12; i++) L(c, "rgba(120,86,30,.5)", 3, [[0, 330 + i * 22], [W, 330 + i * 22 - i * 3]]);
-  // wellhead
-  R(c, "#b3231c", 690, 330, 30, 120); R(c, "#b3231c", 668, 372, 74, 20); R(c, "#b3231c", 664, 410, 82, 16); O(c, "#2a2f36", 706, 346, 14); O(c, "#f2ead2", 706, 346, 9);
-  // sign
-  R(c, "#5a3d24", 736, 340, 10, 110); R(c, "#e8dcc0", 744, 340, 168, 62, 4); T(c, "KLEPPER NO. 1", 828, 368, "#241708", 20); T(c, "HUGOTON, KANSAS", 828, 392, "#5a3d24", 14);
-  // tank truck
-  R(c, "#6a737d", 90, 350, 310, 80, 30); R(c, "#9aa4ad", 90, 350, 310, 24, 12); T(c, "1,000 GAL", 245, 405, "#14171c", 26);
-  R(c, "#3a5a7a", 400, 366, 100, 70, 8); R(c, "#9fd3e8", 440, 374, 50, 34, 4); R(c, "#22262c", 80, 424, 430, 22);
-  for (const x of [150, 330, 440]) { O(c, "#0d0d0f", x, 448, 28); O(c, "#9aa0a8", x, 448, 11); }
-  L(c, "#3a3f45", 10, [[110, 370], [60, 420], [100, 470], [690, 470]]);
-  // the team
-  person(c, 560, 520, 1.0, "#6b5a46", "#4a3a2a", { brow: 0 }); person(c, 620, 530, 0.95, "#3a4a5a", "#54463a", { glasses: true }); person(c, 520, 540, 0.9, "#8a6a4a", "#3a2a1a", {});
-  floyd(c, 420, 536, 1.2, { hat: "cap", glasses: true, mouth: "grin" });
-  caption(c, "JULY 1947", 60);
-}
-
-/** 4. The gauge goes past the stops */
-function gauge(c: Ctx) {
-  R(c, "#0a0620", 0, 0, W, H);
-  for (let i = 12; i > 0; i--) { c.strokeStyle = i % 2 ? "#4fd6ff" : "#d946ef"; c.lineWidth = 8; c.globalAlpha = 0.18 + (12 - i) * 0.05; c.beginPath(); c.ellipse(480, 270, 60 + i * 44, 40 + i * 28, i * 0.12, 0, Math.PI * 2); c.stroke(); }
-  c.globalAlpha = 1; const r = rnd(9); for (let i = 0; i < 90; i++) O(c, "#fff", r() * W, r() * H, r() * 1.8 + 0.5);
-  O(c, "#2a2f36", 480, 270, 190); O(c, "#c9cfd6", 480, 270, 178); O(c, "#f2ead2", 480, 270, 164);
-  for (let a = -2.4; a <= 2.4; a += 0.2) { const red = a > 1.4; L(c, red ? "#b3231c" : "#222", red ? 6 : 4, [[480 + Math.sin(a) * 134, 270 - Math.cos(a) * 134], [480 + Math.sin(a) * 158, 270 - Math.cos(a) * 158]]); }
-  c.strokeStyle = "#b3231c"; c.lineWidth = 12; c.beginPath(); c.arc(480, 270, 120, 1.4 - Math.PI / 2, 2.4 - Math.PI / 2); c.stroke();
-  R(c, "#2a2f36", 520, 262, 20, 20, 2);
-  T(c, "PSI", 480, 330, "#222", 36); T(c, "1947", 408, 232, "#241708", 22); T(c, "2026", 552, 232, "#b3231c", 22);
-  L(c, "#14171c", 9, [[480, 270], [480 + Math.sin(2.75) * 140, 270 - Math.cos(2.75) * 140]]); O(c, "#14171c", 480, 270, 14); O(c, "#c9cfd6", 480, 270, 5);
-  c.strokeStyle = "#4fd6ff"; c.lineWidth = 3; c.globalAlpha = 0.6; for (let k = 0; k < 6; k++) { c.beginPath(); c.arc(480, 270, 200 + k * 16, 0.2 + k, 0.9 + k); c.stroke(); } c.globalAlpha = 1;
-  floyd(c, 150, 520, 1.3, { hat: "cap", glasses: true, mouth: "open", brow: -3, arm: "up" });
-}
-
 /** 5. 2026, the gate */
 function gate(c: Ctx) {
   R(c, grad(c, 0, 330, ["#4a5a9a", "#c27aa0", "#f29a62", "#ffd08a"]), 0, 0, W, 330);
@@ -187,12 +109,8 @@ function hire(c: Ctx) {
 }
 
 const SLIDES: { draw: (c: Ctx) => void; text: string }[] = [
-  { draw: tulsa, text: "Tulsa, Oklahoma, 1947. Stanolind Oil and Gas Company. A lab full of engineers with one problem: tight rock that will not give up its gas." },
-  { draw: floydBoard, text: "Riley Floyd Farris, research engineer. Everybody calls him Floyd. He noticed that if you push on rock hard enough, it breaks. Everybody else called that a problem." },
-  { draw: klepper, text: "July 1947. Klepper No. 1, Kansas. Floyd and the team pump 1,000 gallons of gelled gasoline and sand into the ground. It works. Lloyd Elkins signs the checks." },
-  { draw: gauge, text: "But a squeeze job went haywire. Pressure started climbing too high and opened a wormhole. Floyd fell in and landed in 2026." },
-  { draw: gate, text: "2026. A pad in West Texas. A woman named Bernice hands Floyd a hard hat. \"Sign here. Initial here. In the box, not near the box.\"" },
-  { draw: number, text: "Floyd's test pumped 1,000 gallons. Out here, one stage is 378,000. There are 200 stages. \"Per stage? My zipper is what?\"" },
+  { draw: gate, text: "A pad in West Texas. A woman named Bernice hands you a hard hat. \"Sign here. Initial here. In the box, not near the box.\"" },
+  { draw: number, text: "A stage is 378,000 gallons. There are 200 stages. \"Per stage? My zipper is what?\"" },
   { draw: hire, text: "Buck runs the frac. \"You know fracking?\" \"I invented it.\" \"...right. Start on wireline. Boomer will show you the truck.\"" },
 ];
 

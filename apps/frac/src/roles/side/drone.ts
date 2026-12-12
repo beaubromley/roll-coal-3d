@@ -16,13 +16,13 @@ export class DroneJob {
   private say: (text: string) => void;
   private ding: () => void;
 
-  constructor(scene: Scene, flamingo: () => [number, number], say: (text: string) => void, ding: () => void, makeTruck: () => TransformNode) {
+  constructor(scene: Scene, goats: () => [number, number], say: (text: string) => void, ding: () => void, makeTruck: () => TransformNode) {
     this.scene = scene; this.say = say; this.ding = ding;
     const lost: [number, number] = [-112, -122];
     this.spots = [
       { name: "The lost sand truck", x: 0, z: 0, found: false, where: () => lost },
       { name: "What powers Zero-ish", x: 0, z: 0, found: false, where: () => [ARC.bale.x, ARC.bale.z - 4] },
-      { name: "Who is on the pond", x: 0, z: 0, found: false, where: flamingo },
+      { name: "Where the goats went", x: 0, z: 0, found: false, where: goats },
     ];
     this.truck = makeTruck();
     this.truck.position.set(lost[0], 0, lost[1]); this.truck.rotation.y = 0.8; this.truck.setEnabled(false);

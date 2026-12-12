@@ -29,5 +29,7 @@ const ART: Record<HatKind, string> = {
 export const hatIcon = (id: HatKind, tint?: { shell: string; ridge: string }) => `<svg viewBox="0 0 64 64" width="34" height="34" aria-hidden="true">${tint && id === "hardhat" ? ART[id].split("#f4f4f4").join(tint.shell).split("#dfe3e6").join(tint.ridge) : ART[id]}</svg>`;
 /** the championship belt: a dark strap with a gold plate */
 export const beltIcon = `<svg viewBox="0 0 64 64" width="34" height="34" aria-hidden="true"><rect x="4" y="24" width="56" height="16" rx="3" fill="#1c1410" stroke="#0b0e12" stroke-width="1.6"/><ellipse cx="32" cy="32" rx="15" ry="13" fill="#f4c04a" stroke="#0b0e12" stroke-width="1.6"/><ellipse cx="32" cy="32" rx="10" ry="8.5" fill="#c8951e"/><circle cx="32" cy="32" r="3.6" fill="#d62839"/></svg>`;
+/** the flamingo pool float: a pink ring with a neck and a head */
+export const floatIcon = `<svg viewBox="0 0 64 64" width="34" height="34" aria-hidden="true"><ellipse cx="32" cy="42" rx="24" ry="10" fill="none" stroke="#ff6fae" stroke-width="9"/><rect x="40" y="14" width="6" height="22" rx="3" fill="#ff6fae" transform="rotate(14 43 25)"/><circle cx="47" cy="14" r="6" fill="#ff6fae"/><rect x="50" y="13" width="9" height="3" fill="#222"/></svg>`
 /** the locked slot */
 export const hatLocked = `<svg viewBox="0 0 64 64" width="34" height="34" aria-hidden="true"><rect x="16" y="29" width="32" height="25" rx="4" fill="#6a7688"/><path d="M23 29v-7a9 9 0 0 1 18 0v7" fill="none" stroke="#6a7688" stroke-width="5"/><circle cx="32" cy="41" r="4" fill="#141a24"/></svg>`;

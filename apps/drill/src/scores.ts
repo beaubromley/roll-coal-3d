@@ -43,8 +43,10 @@ export async function setupBoard(run: ScorePost) {
   // every board from the end screen, and the combined score once both a well and a shift are in
   el("allboards").onclick = () => openBoards("drill");
   const both = el("bothpost"); both.hidden = !readyPair(); both.onclick = () => postCombined(() => { both.hidden = true; });
-  el("again").onclick = () => { if (posted) location.reload(); else ask(true); };
-  el("againgo").onclick = () => location.reload();
+  let leave = () => location.reload();   // where "Leave anyway" goes
+  el("again").onclick = () => { leave = () => location.reload(); if (posted) leave(); else ask(true); };
+  el("againswitch").onclick = () => { leave = () => { location.href = "../frac/"; }; if (posted) leave(); else ask(true); };
+  el("againgo").onclick = () => leave();
   el("againback").onclick = () => { ask(false); form.scrollIntoView({ block: "center" }); if (name.value.trim()) send.click(); else name.focus(); };   // no name yet: put them in the box
   const rows = await fetchScores(); if (!rows) return;   // not set up: no board
   box.style.display = "block"; renderScores(top, rows);

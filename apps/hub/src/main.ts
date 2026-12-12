@@ -4,7 +4,7 @@ import { saves } from "@rcmh2/ui/saves";
 import { readyPair } from "@rcmh2/ui/campaign";
 import { openBoards, postCombined } from "@rcmh2/ui/boards";
 import { profile, gearItem, GAME_NAME } from "@rcmh2/ui/gear";
-import { hatIcon, beltIcon } from "@rcmh2/ui/haticons";
+import { hatIcon, beltIcon, floatIcon } from "@rcmh2/ui/haticons";
 import { openFeedback } from "@rcmh2/ui/feedback";
 
 /** The hub: two cards, Drilling and Completions. Keys 1 and 2 (or the arrows and Enter) pick one. */
@@ -15,52 +15,29 @@ for (const id of ["l1", "l2"]) {
   [...text].forEach((ch) => { const sp = document.createElement("span"); sp.className = "lt"; sp.textContent = ch === " " ? "\u00a0" : ch; el.appendChild(sp); });
 }
 type GameId = "drill" | "frac";
-const origin = location.origin, LAST = "rcmh2.lastgame";
+const LAST = "rcmh2.lastgame";
 const idOf = (c: HTMLElement): GameId => (c.classList.contains("frac") ? "frac" : "drill");
-const frames = new Map<GameId, HTMLIFrameElement>(), ready = new Set<GameId>();
-let active: GameId | null = null;
-const label = (id: GameId, text: string) => { const go = document.querySelector<HTMLElement>(".card." + id + " .go"); if (go) go.textContent = text; };
+const urlOf = (id: GameId) => (id === "drill" ? "/drill/" : "/frac/") + location.search;
+const remember = (id: GameId) => { try { localStorage.setItem(LAST, id); } catch { /* private mode */ } };
 
-/** Load a game in the background: its page is opened in a hidden frame that sits still once it is ready. */
-function startLoading(id: GameId) {
-  if (frames.has(id)) return;
-  const f = document.createElement("iframe");
-  f.className = "gameframe"; f.title = id === "drill" ? "Drilling" : "Completions"; f.allow = "fullscreen; autoplay"; f.setAttribute("allowfullscreen", "");
-  f.src = (id === "drill" ? "/drill/" : "/frac/") + location.search;
-  document.body.appendChild(f); frames.set(id, f); label(id, "LOADING");
+/** A head start, and nothing more: ask the browser to fetch a game's files into its cache while you are on this page. Nothing runs and nothing
+ *  waits on it. (The games used to be opened in hidden frames; two of them in one page ran out of memory and stuck on LOADING.) */
+const warmed = new Set<GameId>();
+const nav = navigator as Navigator & { connection?: { saveData?: boolean } };
+async function warm(id: GameId) {
+  if (warmed.has(id) || nav.connection?.saveData) return; warmed.add(id);
+  try {
+    const html = await (await fetch(urlOf(id))).text();
+    const files = [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+\.(?:js|css))"/g)].map((m) => m[1]);
+    const base = "/" + id + "/models/";
+    for (const href of [...files, base + "human_parts.glb", base + "trailer.glb", base + "pump.glb", base + "lighttower.glb", base + "chars/worker.glb"]) {
+      const l = document.createElement("link"); l.rel = "prefetch"; l.href = href; document.head.appendChild(l);
+    }
+  } catch { /* no head start: the game loads when you open it */ }
 }
-/** Show a game. If it is still loading, its own loading screen is what you see. */
-function openGame(id: GameId) {
-  startLoading(id);
-  const f = frames.get(id)!; active = id;
-  try { localStorage.setItem(LAST, id); } catch { /* private mode */ }
-  document.body.classList.add("ingame"); f.classList.add("on");
-  if (ready.has(id)) f.contentWindow?.postMessage({ type: "rcmh2:wake" }, origin);
-  f.contentWindow?.focus();
-}
-function backToHub() {
-  const f = active && frames.get(active); if (!f) return;
-  f.classList.remove("on"); f.contentWindow?.postMessage({ type: "rcmh2:sleep" }, origin);
-  document.body.classList.remove("ingame"); document.querySelector<HTMLElement>(".card." + active)?.focus(); active = null; refresh();
-}
-addEventListener("message", (e) => {
-  if (e.origin !== origin) return;
-  const d = e.data as { type?: string; game?: GameId } | null; if (!d?.game) return;
-  if (d.type === "rcmh2:ready") {
-    ready.add(d.game); label(d.game, "PLAY");
-    if (active === d.game) { frames.get(d.game)?.contentWindow?.postMessage({ type: "rcmh2:wake" }, origin); }   // it was opened before it finished loading
-    else if (!coarse) setTimeout(() => startLoading(d.game === "drill" ? "frac" : "drill"), 800);          // then the other one, quietly
-  } else if (d.type === "rcmh2:hub" && active === d.game) backToHub();
-  else if (d.type === "rcmh2:switch" && active === d.game) { const other: GameId = d.game === "drill" ? "frac" : "drill"; backToHub(); openGame(other); }   // "play the other half" from a pause menu or an end screen
-});
-
-// ---- what to load, and when ----
-const coarse = matchMedia("(pointer: coarse)").matches;
-const nav = navigator as Navigator & { connection?: { saveData?: boolean }; deviceMemory?: number };
-const frugal = !!nav.connection?.saveData || (nav.deviceMemory !== undefined && nav.deviceMemory <= 2);
 let first: GameId = "drill"; try { if (localStorage.getItem(LAST) === "frac") first = "frac"; } catch { /* private mode */ }
-// when the browser has a moment: the game you played last (on a phone, only that one; a desktop goes on to the other)
-if (!frugal) { const go = () => startLoading(first); "requestIdleCallback" in window ? requestIdleCallback(go, { timeout: 2500 }) : setTimeout(go, 1200); }
+{ const go = () => void warm(first); "requestIdleCallback" in window ? requestIdleCallback(go, { timeout: 3000 }) : setTimeout(go, 1500); }
+function openGame(id: GameId) { remember(id); location.href = urlOf(id); }
 
 const cards = [...document.querySelectorAll<HTMLAnchorElement>(".card")];
 addEventListener("keydown", (e) => {
@@ -75,8 +52,9 @@ addEventListener("keydown", (e) => {
 });
 for (const c of cards) {
   const id = idOf(c);
-  c.addEventListener("click", (e) => { if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); openGame(id); });
-  for (const t of ["pointerenter", "focus", "pointerdown"]) c.addEventListener(t, () => { if (!frugal) startLoading(id); }, { passive: true });
+  c.href = urlOf(id);
+  c.addEventListener("click", () => remember(id));
+  for (const ev of ["pointerenter", "focus"]) c.addEventListener(ev, () => void warm(id), { passive: true });
 }
 cards[0].focus({ preventScroll: true });
 
@@ -91,7 +69,7 @@ drawScene(document.getElementById("artFrac") as HTMLCanvasElement, fracTruckScen
   const draw = (t: number) => cometSky(c, cv.width, cv.height, t);
   size(); draw(0);
   addEventListener("resize", () => { size(); draw(0); });
-  if (!still) { const t0 = performance.now(); const tick = () => { if (!document.hidden && !document.body.classList.contains("ingame")) draw((performance.now() - t0) / 1000); setTimeout(tick, 110); }; tick(); }
+  if (!still) { const t0 = performance.now(); const tick = () => { if (!document.hidden) draw((performance.now() - t0) / 1000); setTimeout(tick, 110); }; tick(); }
 }
 
 
@@ -110,8 +88,8 @@ function refresh() {
   const p = profile.read(), item = gearItem(p.head), parts: string[] = [];
   const icon = item?.hat ? hatIcon(item.hat, item.style) : "";
   if (item) parts.push(item.name);
-  if (p.belt) parts.push("Championship Belt");
-  document.getElementById("badge")!.innerHTML = icon + (p.belt ? beltIcon : "") + "<span>" + (p.name ? "<b>" + esc(p.name) + "</b> \u00b7 " : "") + esc(parts.join(" + ")) + "</span>";
+  if (p.float) parts.push("Flamingo Float"); else if (p.belt) parts.push("Championship Belt");
+  document.getElementById("badge")!.innerHTML = icon + (p.float ? floatIcon : p.belt ? beltIcon : "") + "<span>" + (p.name ? "<b>" + esc(p.name) + "</b> \u00b7 " : "") + esc(parts.join(" + ")) + "</span>";
 }
 refresh();
 addEventListener("pageshow", refresh);

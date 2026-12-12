@@ -45,7 +45,7 @@ export const SIDE_HOW: Record<string, string> = {
   jacks: "The offset well is throwing its rod string. Watch for the red ring on the ground and be standing in it when the rod comes down. On foot or in the pickup. Three rods on the ground and the goats file a complaint.",
   arc: "Count every extension cord and diesel generator on Zero-ish's pad: walk up and press E. Sterling walks the pad. Do not let him see you counting: stay out of the red patch in front of him.",
   mine: "Pick the rocks, lunchboxes and work gloves out of the sand piles: walk up and press E. Then press E again to throw it the way you are facing. It only counts if it lands anywhere that is not on a sand pile, so carry it off the edge first. One at a time.",
-  drone: "Fly the drone off location and find the lost sand truck, the Zero-ish generators and the flamingo. Mouse aims, WASD flies, SPACE up, SHIFT down. E sends it home.",
+  drone: "Fly the drone off location and find the lost sand truck, the Zero-ish generators and the goats. Mouse aims, WASD flies, SPACE up, SHIFT down. E sends it home.",
 };
 
 export class SideJobs {

@@ -10,6 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Orbitron:wght@900&family=Bowlby+One&family=Titan+One&family=Press+Start+2P&family=Pixelify+Sans:wght@400;600;700&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="../../packages/ui/src/hud.css" />
+<link rel="stylesheet" href="../../packages/ui/src/loadbar.css" />
 <link rel="stylesheet" href="../../packages/ui/src/menus.css" />
 <link rel="stylesheet" href="../../packages/ui/src/keycard.css" />
 <link rel="stylesheet" href="../../packages/ui/src/touch.css" />
@@ -51,7 +52,7 @@
   </div>
 </div>
 
-<div id="loading"><span class="ln ldtxt" data-t="MOBILIZING FRAC CREW"><i>MOBILIZING FRAC CREW</i></span><div class="road"><svg class="truck" viewBox="0 0 200 84" aria-hidden="true"><g class="body"><rect x="30" y="4" width="7" height="24" fill="#3a3f45"/><rect x="10" y="26" width="132" height="30" fill="#2457b8"/><rect x="10" y="26" width="132" height="6" fill="#3a6fd0"/><rect x="100" y="30" width="34" height="22" fill="#b3231c"/><rect x="144" y="22" width="40" height="34" fill="#eef1f4"/><rect x="154" y="28" width="24" height="15" fill="#9fd3e8"/><rect x="6" y="54" width="184" height="9" fill="#22262c"/><rect x="182" y="46" width="10" height="8" fill="#ffd24a"/></g><g class="wheel" style="transform-origin:40px 68px"><circle cx="40" cy="68" r="13" fill="#0d0d0f"/><circle cx="40" cy="68" r="6" fill="#9aa0a8"/><rect x="38" y="56" width="4" height="24" fill="#4a525b"/></g><g class="wheel" style="transform-origin:72px 68px"><circle cx="72" cy="68" r="13" fill="#0d0d0f"/><circle cx="72" cy="68" r="6" fill="#9aa0a8"/><rect x="70" y="56" width="4" height="24" fill="#4a525b"/></g><g class="wheel" style="transform-origin:156px 68px"><circle cx="156" cy="68" r="13" fill="#0d0d0f"/><circle cx="156" cy="68" r="6" fill="#9aa0a8"/><rect x="154" y="56" width="4" height="24" fill="#4a525b"/></g></svg></div></div>
+<div id="loading"><span class="ln ldtxt" data-t="MOBILIZING FRAC CREW"><i>MOBILIZING FRAC CREW</i></span><div class="ldbar" role="progressbar" aria-label="Loading"><i></i></div><div class="road"><svg class="truck" viewBox="0 0 200 84" aria-hidden="true"><g class="body"><rect x="30" y="4" width="7" height="24" fill="#3a3f45"/><rect x="10" y="26" width="132" height="30" fill="#2457b8"/><rect x="10" y="26" width="132" height="6" fill="#3a6fd0"/><rect x="100" y="30" width="34" height="22" fill="#b3231c"/><rect x="144" y="22" width="40" height="34" fill="#eef1f4"/><rect x="154" y="28" width="24" height="15" fill="#9fd3e8"/><rect x="6" y="54" width="184" height="9" fill="#22262c"/><rect x="182" y="46" width="10" height="8" fill="#ffd24a"/></g><g class="wheel" style="transform-origin:40px 68px"><circle cx="40" cy="68" r="13" fill="#0d0d0f"/><circle cx="40" cy="68" r="6" fill="#9aa0a8"/><rect x="38" y="56" width="4" height="24" fill="#4a525b"/></g><g class="wheel" style="transform-origin:72px 68px"><circle cx="72" cy="68" r="13" fill="#0d0d0f"/><circle cx="72" cy="68" r="6" fill="#9aa0a8"/><rect x="70" y="56" width="4" height="24" fill="#4a525b"/></g><g class="wheel" style="transform-origin:156px 68px"><circle cx="156" cy="68" r="13" fill="#0d0d0f"/><circle cx="156" cy="68" r="6" fill="#9aa0a8"/><rect x="154" y="56" width="4" height="24" fill="#4a525b"/></g></svg></div></div>
 <div id="intro" hidden>
   <div id="shade"></div>
   <div id="ver">prototype</div>
@@ -81,7 +82,7 @@
     <div class="pbtns">
       <button class="pbtn" id="pResume">RESUME</button>
       <button class="pbtn" id="pSound">SOUND: ON</button>
-      <button class="pbtn" id="pSwitch" hidden>PLAY DRILLING</button>
+      <button class="pbtn" id="pSwitch">PLAY DRILLING</button>
       <button class="pbtn red" id="pQuit">QUIT TO TITLE</button>
     </div>
   </div>

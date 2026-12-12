@@ -1,3 +1,4 @@
+import { loadStep, paint } from "@rcmh2/ui/loadbar";
 /** It'll Frac: walk the location. The frac runs behind you, and HoleTruth in the data van is where you run it. */
 import { Color3, Color4, DirectionalLight, Engine, HemisphericLight, Matrix, Scene, ShadowGenerator, Vector3 } from "@babylonjs/core";
 import { Player } from "@rcmh2/engine/player";
@@ -57,14 +58,8 @@ const engine = new Engine(canvas, true, { stencil: false, antialias: !isTouch },
 /** Inside the hub's background preloader this page loads like normal, then sits still (no drawing) until the hub reveals it. */
 const ASSETS = import.meta.env.BASE_URL + "frac/";   // this game's files (models and the rest) live under /frac/
 neonLetters($("l1"), "IT'LL FRAC");   // the title, in the Drilling title lettering
-const framed = window.parent !== window;
-let asleep = framed;
-addEventListener("message", (e) => {
-  if (e.origin !== location.origin) return;
-  if (e.data?.type === "rcmh2:wake") { asleep = false; engine.resize(); }
-  else if (e.data?.type === "rcmh2:sleep") asleep = true;
-});
-const tellHub = (type: string) => { if (framed) parent.postMessage({ type, game: "frac" }, location.origin); };
+// a page left open across a new deploy asks for files that are gone: reload once for the current ones
+addEventListener("vite:preloadError", () => { if (!sessionStorage.getItem("rcmh2.reloaded")) { sessionStorage.setItem("rcmh2.reloaded", "1"); location.reload(); } });
 engine.setHardwareScalingLevel(isTouch ? Math.max(1.2, window.devicePixelRatio / 1.3) : Math.max(1, window.devicePixelRatio > 1.5 ? 1.25 : 1));
 const scene = new Scene(engine);
 scene.clearColor = new Color4(0.55, 0.73, 0.9, 1);
@@ -75,7 +70,9 @@ const sun = new DirectionalLight("sun", new Vector3(-0.5, -1, 0.35), scene);
 sun.intensity = 1.05; sun.shadowMinZ = 1; sun.shadowMaxZ = 400;
 
 // the people models download together, not one after the other
-const [kit, charKit] = await Promise.all([Kit.load(scene, ASSETS + "models/", ["human_parts"]), CharKit.load(scene, "worker.glb", ASSETS + "models/chars/")]);
+loadStep(45);   // the code is here; now the models
+const [kit, charKit] = await Promise.all([Kit.load(scene, ASSETS + "models/", ["human_parts"], (done, of) => loadStep(45 + (done / of) * 30)), CharKit.load(scene, "worker.glb", ASSETS + "models/chars/")]);
+loadStep(80); await paint();   // building the location is one long step, so show where we are first
 Human.kit = kit;
 Human.char = charKit;
 const pad = buildPad(scene);
@@ -383,7 +380,7 @@ function endShift() {
     { label: "Post my score", cls: "green", keep: true, run: () => { const n = $<HTMLInputElement>("endname").value.trim(); if (!n || !over) { $("endname").focus(); return; } over = false; try { localStorage.setItem("pp.name", n); if (profile.linked()) profile.write({ name: n }); } catch { /* storage off */ } void postScore({ name: n, cost, stages: done, sig, at: Date.now(), total }).then((ok) => showBoard($("endtop"), ok)); } },
     { label: "All high scores", cls: "alt", keep: true, run: () => openBoards("frac") },
     ...(readyPair() ? [{ label: "Post combined score", cls: "green", keep: true, run: () => postCombined() }] : []),
-    ...(framed ? [{ label: "Play Drilling", cls: "alt", keep: true, run: () => tellHub("rcmh2:switch") }] : []),
+    { label: "Play Drilling", cls: "alt", keep: true, run: () => { const go = () => { location.href = "../drill/"; }; if (over) askBox("Leave without posting?", "Your score will be lost if you do not post it.", "LEAVE ANYWAY", "STAY AND POST", go); else go(); } },
     { label: "Keep playing", cls: "alt", keep: true, run: () => { const go = () => { closePanel(); keepPlaying(); }; if (over) askBox("Leave without posting?", "Your score will be lost if you do not post it.", "LEAVE ANYWAY", "STAY AND POST", go); else go(); } },
   ]);
   void showBoard($("endtop"));
@@ -618,7 +615,7 @@ function sideScore(m: SideMission, score: number) {
   ms.sides[m.id] = Math.max(ms.sides[m.id] ?? 0, score); save();
   if (visit(m.id) >= SIDE_MISSIONS.length) award("tourist");
 }
-const drone = new DroneJob(scene, () => flamingoAt, (t) => say("Buck", t, false, 4), () => sfx.good(), () => { const r = sand.model(12); r.marker.setEnabled(false); return r.root; });
+const drone = new DroneJob(scene, () => [SPOTS.goats.x, SPOTS.goats.z], (t) => say("Buck", t, false, 4), () => sfx.good(), () => { const r = sand.model(12); r.marker.setEnabled(false); return r.root; });
 const side = new SideJobs({ scene, player, where, driving: () => !!cars.active, busy: () => paused || standing || perfOpen || cardOpen || !$("panel").hidden || hole.visible || !!phone?.open, people, toast, say: (who, t) => say(who, t, false, 6) });
 /** the side mission you activated from the pause menu: the yellow beam points at it until you start it */
 let sideOn: SideMission | null = null;
@@ -667,7 +664,8 @@ quip(ARC.well.x + 4, ARC.well.z, 4, "Inspect the well", "The well", ["It is warm
 uses.push({ x: ARC.button.x, z: ARC.button.z, r: 2.6, label: () => "Press the DO NOT button", act: () => { land.strike(); say("Sterling", "That button is for investors only! ...Did you like it, though?", false, 6); } });
 // out around the section
 const out = (p: { x: number; z: number }, r: number, label: string, who: string, lines: string[]) => quip(p.x, p.z, r, label, who, lines);
-out(SPOTS.pond, 7, "Look at the frac pond", "Frac pond", ["Something rings the surface. It was not the flamingo.", "The flamingo has been here longer than the lease."]);
+uses.push({ get x() { return flamingoAt[0]; }, get z() { return flamingoAt[1]; }, r: 5, label: () => "Catch the flamingo", ok: () => land.flamingoHere() && !cars.active, act: () => { land.catchFlamingo(); award("flamingo"); wear("flamingo"); dress(player.body, unlocked()); sfx.good(); say("Smoothie", "You caught the flamingo. It is around your waist now. The pond is just a pond.", false, 7); } });
+out(SPOTS.pond, 7, "Look at the frac pond", "Frac pond", ["Something rings the surface. It is not saying what it is.", "The pond has been here longer than the lease."]);
 out(SPOTS.mine, 9, "Look at the sand mine", "Local sand", ["A mountain of sand, half a mile from a location waiting on sand."]);
 out({ x: SPOTS.wet.x, z: SPOTS.wet.z - 9 }, 6, "Squeeze a handful", "Wet sand", ["It holds a snowball shape. Your blender does not want a snowball.", "Eight percent moisture. You are buying water at sand prices, to add to water."]);
 out({ x: SPOTS.rocks.x, z: SPOTS.rocks.z - 5 }, 5, "Pick up a rock", "Oversize", ["Technically proppant. It would prop one perforation open, from the outside.", "This one has a name on it. It has been through two blenders."]);
@@ -701,7 +699,8 @@ for (const ev of ["gesturestart", "gesturechange", "gestureend"]) document.addEv
 const title = new TitleScene(scene, engine, hemi, sun, player.cam);
 title.onSky = (on) => (on ? sky.dawn(true) : sky.storm(false));
 title.onThunder = () => setTimeout(() => sfx.thunder(), 400);
-$("loading").hidden = true; $("intro").hidden = false; tellHub("rcmh2:ready"); freeze(true); title.start();
+loadStep(100);
+$("loading").hidden = true; $("intro").hidden = false; freeze(true); title.start();
 const tutorial = new Tutorial({
   key: "pp.tutorial.done", player, touch: isTouch,
   blocked: () => paused || !$("panel").hidden || cardOpen,
@@ -729,7 +728,7 @@ $("startBtn").onclick = () => { sfx.init(); sfx.click(); openSlotPicker("new", (
 $("contBtn").onclick = () => { sfx.init(); sfx.click(); openSlotPicker("continue", (n) => begin(n, true)); };
 $("vanbtn").onclick = () => openVanWall(vanData, () => {});
 $("hsBtn").onclick = () => { sfx.init(); sfx.click(); openHighScores(); };
-$("hubBtn").onclick = () => { sfx.init(); sfx.click(); if (framed) tellHub("rcmh2:hub"); else location.href = "../"; };   // back to the RCMH 2 title (the site root)
+$("hubBtn").onclick = () => { sfx.init(); sfx.click(); location.href = "../"; };   // back to the RCMH 2 title (the site root)
 $("fbBtn").onclick = () => { sfx.init(); sfx.click(); openFeedback(); };
 window.addEventListener("keydown", (e) => { if (!$("intro").hidden && !e.repeat && !document.getElementById("tmenu") && (e.code === "Enter" || e.code === "Space")) { e.preventDefault(); $("startBtn").click(); } });
 
@@ -749,8 +748,7 @@ function togglePause(on: boolean) {
 $("pResume").onclick = () => togglePause(false);
 $("pSound").onclick = () => { sfx.init(); sfx.setMuted(!sfx.muted); setMuted(sfx.muted); $("pSound").textContent = sfx.muted ? "SOUND: OFF" : "SOUND: ON"; };
 $("pQuit").onclick = () => location.reload();
-$("pSwitch").hidden = !framed; $("pSwitch").onclick = () => { sfx.init(); sfx.click(); tellHub("rcmh2:switch"); };   // only inside the hub: hand over to the other half
-addEventListener("message", (e) => { if (e.origin === location.origin && e.data?.type === "rcmh2:continue" && !started && loadSlot(e.data.slot)) begin(e.data.slot, true); });   // the hub's Continue button
+$("pSwitch").hidden = false; $("pSwitch").onclick = () => { sfx.init(); sfx.click(); save(); location.href = "../drill/"; };   // over to the other half (this run is saved first)
 window.addEventListener("keydown", (e) => { if (!e.repeat && (e.code === "Escape" || e.code === "KeyP") && !hole.visible && !perfOpen && !cardOpen && $("panel").hidden && !phone!.open) togglePause(!paused); });
 player.onLockLost = () => { if ($("panel").hidden && !hole.visible && !perfOpen && !cardOpen && !phone!.open) togglePause(true); };
 // a job or a box on screen looks after itself: pausing the pad underneath it would leave PAUSED up, with the mouse locked, when it closes
@@ -862,7 +860,6 @@ function redZones(dt: number) {
   inRed = inside;
 }
 engine.runRenderLoop(() => {
-  if (asleep) return;
   const dt = Math.min(0.05, engine.getDeltaTime() / 1000);
   clock += dt;
   if (!paused) { if (!title.running) { player.update(dt); cars.update(dt); if (started) jobMin += dt; } if (!standing) { hole.update(dt); if (started) sandTrouble(dt); if (sand.active) sand.update(dt, ...where()); if (side.active) side.update(dt); } if (drone.active) drone.update(dt, cars.active ? { x: cars.active.x, z: cars.active.z } : null); }

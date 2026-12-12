@@ -15,6 +15,7 @@
 <title>Roll Coal, Make Hole 2: Company Man</title>
 <meta name="description" content="Open rig. Narrow wellbore. A first-person-ish satire of life as the Company Man on a land drilling rig." />
 <link rel="stylesheet" href="../../packages/ui/src/hud.css" />
+<link rel="stylesheet" href="../../packages/ui/src/loadbar.css" />
 <link rel="stylesheet" href="../../packages/ui/src/menus.css" />
 <link rel="stylesheet" href="../../packages/ui/src/keycard.css" />
 <link rel="stylesheet" href="../../packages/ui/src/touch.css" />
@@ -193,7 +194,7 @@
   #intro .keys { display: inline-grid; grid-template-columns: auto auto; gap: 6px 18px; text-align: left; font-size: 14px; color: #c3d0dc; margin: 0 auto 24px; }
   #intro .keys kbd, kbd { background: #fff; color: #111; border-radius: 4px; padding: 1px 7px; font-weight: 800; font-size: 13px; }
   #intro small { display: block; margin-top: 18px; color: var(--dim); max-width: 560px; margin-inline: auto; line-height: 1.5; }
-  #loading { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: #070b10; font-family: var(--display); font-size: 28px; letter-spacing: 3px; color: var(--gold); }
+  #loading { position: fixed; inset: 0; z-index: 30; display: grid; place-content: center; justify-items: center; gap: 22px; text-align: center; padding: 16px; background: #070b10; font-family: var(--display); font-size: 28px; letter-spacing: 3px; color: var(--gold); }
   #endstats .endh { margin: 18px 0 4px; font-size: 12px; letter-spacing: 3px; color: var(--gold); border-bottom: 2px solid var(--gold); padding-bottom: 3px; }
   #endstats { display: inline-block; text-align: left; margin: 20px 0; font-size: 16px; min-width: 320px; }
   #endboard { display: none; margin: 14px auto 6px; width: min(660px, 94vw); text-align: left; }
@@ -382,7 +383,7 @@
 </head>
 <body>
 <canvas id="view" tabindex="0"></canvas>
-<div id="loading">BUILDING LOCATION…</div>
+<div id="loading">BUILDING LOCATION…<div class="ldbar" role="progressbar" aria-label="Loading"><i></i></div></div>
 
 <div id="hud">
   <div id="crosshair"></div>
@@ -442,7 +443,7 @@
       <button class="pbtn" id="pCtrl">CONTROLS</button>
       <button class="pbtn" id="pSound">SOUND: ON</button>
       <button class="pbtn" id="pGfx">GRAPHICS: MED</button>
-      <button class="pbtn" id="pSwitch" hidden>PLAY COMPLETIONS</button>
+      <button class="pbtn" id="pSwitch">PLAY COMPLETIONS</button>
       <button class="pbtn red" id="pQuit">QUIT TO TITLE</button>
     </div>
     <div class="pctrl" id="pctrlbox" style="display:none"></div>
@@ -491,7 +492,7 @@
     <div id="endgrade"></div>
     <div id="endstats"></div>
     <div id="endboard"><div id="endsubmit"><input id="endname" maxlength="14" placeholder="Your name" autocomplete="off" /><button class="b" id="endsend">Post my score</button></div><div id="endtop"></div></div>
-    <div id="againwrap"><button class="b" id="again">Another Hitch</button> <button class="b alt" id="againswitch" hidden>Play Completions</button> <button class="b alt" id="allboards">All High Scores</button> <button class="b" id="bothpost" hidden>Post Combined Score</button></div>
+    <div id="againwrap"><button class="b" id="again">Another Hitch</button> <button class="b alt" id="againswitch">Play Completions</button> <button class="b alt" id="allboards">All High Scores</button> <button class="b" id="bothpost" hidden>Post Combined Score</button></div>
     <div id="againwarn"><p>Your score will be lost if you do not post it.</p><button class="b" id="againback">Post my score</button> <button class="b alt" id="againgo">Leave anyway</button></div>
   </div>
 </div>

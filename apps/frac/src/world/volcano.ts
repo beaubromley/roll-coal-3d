@@ -33,6 +33,7 @@ export function buildVolcano(scene: Scene) {
   const lake = MeshBuilder.CreateDisc("humplake", { radius: HUMP.top / 2 - 2, tessellation: 24 }, scene); lake.parent = root; lake.rotation.x = Math.PI / 2; lake.position.y = H - 2; lake.isPickable = false;
   const lakeMat = glowMat("#ff5a14"); lake.material = lakeMat;
 
+  const swimmer = buildSwimmer(scene, root, H - 2);
   // lava running down the flanks, in pieces so they can creep downhill as the level rises
   const rivers: Mesh[][] = [], STEPS = 10, RIVERS = 9;
   for (let r = 0; r < RIVERS; r++) {
@@ -61,7 +62,7 @@ export function buildVolcano(scene: Scene) {
     ps.color1 = c1; ps.color2 = c2; ps.colorDead = new Color4(c2.r, c2.g, c2.b, 0); ps.blendMode = additive ? ParticleSystem.BLENDMODE_ONEONE : ParticleSystem.BLENDMODE_STANDARD;
     ps.gravity = new Vector3(0, additive ? -12 : 2, 0); ps.updateSpeed = 0.02; ps.emitRate = 0; ps.start(); return ps;
   };
-  const steam = system("humpsteam", 220, [26, 70], [7, 12], [8, 16], new Vector3(-0.3, 1, -0.2), new Vector3(0.5, 1, 0.3), new Color4(0.92, 0.93, 0.95, 0.32), new Color4(0.8, 0.82, 0.86, 0.2), false);
+  const steam = system("humpsteam", 220, [26, 70], [7, 12], [8, 16], new Vector3(-0.3, 1, -0.2), new Vector3(0.5, 1, 0.3), new Color4(0.92, 0.93, 0.95, 0.2), new Color4(0.8, 0.82, 0.86, 0.12), false);
   const ash = system("humpash", 420, [60, 170], [9, 16], [18, 34], new Vector3(-0.4, 1, -0.3), new Vector3(0.7, 1, 0.4), new Color4(0.14, 0.11, 0.1, 0.55), new Color4(0.25, 0.2, 0.18, 0.4), false);
   const embers = system("humpembers", 500, [2.5, 5], [2.5, 5], [40, 95], new Vector3(-0.5, 1, -0.4), new Vector3(0.6, 1.2, 0.5), new Color4(1, 0.7, 0.25, 1), new Color4(1, 0.32, 0.06, 1), true);
   embers.billboardMode = ParticleSystem.BILLBOARDMODE_STRETCHED; embers.minScaleX = 0.35; embers.maxScaleX = 0.5; embers.minScaleY = 3; embers.maxScaleY = 6;
@@ -114,12 +115,58 @@ export function buildVolcano(scene: Scene) {
   apply();
   return {
     root, vent,
+    /** where the thing in the crater has its head, in the world */
+    swimmer: () => swimmer.head(),
     get level() { return level; },
     /** 0 is the quiet mountain, 1 is glowing and smoking. It eases toward the target. */
     setTarget(l: number) { target = Math.max(0, Math.min(1, l)); },
     setLevel(l: number) { level = target = Math.max(0, Math.min(1, l)); apply(); },
     erupt(on: boolean) { erupting = on; if (!on) e = 0; },
-    update(dt: number) { flick += dt; if (level > 0.3 || e > 0) { spawnT -= dt; const rate = (level - 0.25) * 2.4 + e * 8; while (spawnT <= 0 && rate > 0) { launch(Math.min(1.4, level + e)); spawnT += 1 / rate; } } stepStreaks(dt); level += (target - level) * Math.min(1, dt * 0.35); if (erupting) e = Math.min(1, e + dt * 0.5); else e = Math.max(0, e - dt * 0.2); apply(); },
+    update(dt: number) { flick += dt; swimmer.update(flick); if (level > 0.3 || e > 0) { spawnT -= dt; const rate = (level - 0.25) * 2.4 + e * 8; while (spawnT <= 0 && rate > 0) { launch(Math.min(1.4, level + e)); spawnT += 1 / rate; } } stepStreaks(dt); level += (target - level) * Math.min(1, dt * 0.35); if (erupting) e = Math.min(1, e + dt * 0.5); else e = Math.max(0, e - dt * 0.2); apply(); },
   };
 }
 export type Volcano = ReturnType<typeof buildVolcano>;
+
+/** Something is doing laps in the lava: a long neck, three humps, a tail, and (it has been here a while) a hard hat and safety glasses. */
+function buildSwimmer(scene: Scene, root: TransformNode, lake: number) {
+  const mat = (hex: string, glow = 0.45) => { const m = new StandardMaterial("sw" + hex, scene), c = Color3.FromHexString(hex); m.diffuseColor = c; m.emissiveColor = c.scale(glow); m.specularColor = Color3.Black(); m.fogEnabled = false; return m; };
+  const skin = mat("#1f6b47", 0.14), belly = mat("#b9c94a", 0.2), white = mat("#ffffff", 0.8), black = mat("#0b0d10", 0), yellow = mat("#f2c41c", 0.6), ripple = mat("#ffd24a", 1);
+  const ball = (parent: TransformNode, m: StandardMaterial, d: number, x: number, y: number, z: number, sx = 1, sy = 1, sz = 1) => { const b = MeshBuilder.CreateSphere("swimball", { diameter: d, segments: 10 }, scene); b.material = m; b.parent = parent; b.position.set(x, y, z); b.scaling.set(sx, sy, sz); b.isPickable = false; return b; };
+  const ring = (parent: TransformNode, d: number) => { const r = MeshBuilder.CreateTorus("swimripple", { diameter: d, thickness: 0.35, tessellation: 24 }, scene); r.material = ripple; r.parent = parent; r.position.y = 0.3; r.isPickable = false; return r; };
+  const part = () => { const n = new TransformNode("swimpart", scene); n.parent = root; return n; };
+
+  // the front: neck and head, facing the way it swims (+z of its own node)
+  const front = part(), rings: Mesh[] = [];
+  for (let i = 0; i <= 14; i++) { const k = i / 14, y = k * 15, z = Math.sin(k * Math.PI * 1.15) * 3.2 + k * 1.5, d = 5.2 - k * 2.4; ball(front, skin, d, 0, y, z); ball(front, belly, d * 0.7, 0, y, z + d * 0.2); }
+  const head = new TransformNode("swimhead", scene); head.parent = front; head.position.set(0, 16.4, 0.8);
+  ball(head, skin, 6, 0, 0, 0.6, 0.85, 0.75, 1.15); ball(head, skin, 4, 0, -0.5, 3.6, 0.9, 0.62, 1.2); ball(head, belly, 3.4, 0, -1.3, 3.4, 0.85, 0.4, 1.2);
+  for (const sx of [-1, 1]) {
+    ball(head, white, 1.6, sx * 1.3, 0.9, 2.9); ball(head, black, 0.75, sx * 1.35, 0.95, 3.65); ball(head, black, 0.4, sx * 0.6, -0.2, 5.8);
+    const lens = MeshBuilder.CreateTorus("swimlens", { diameter: 2, thickness: 0.22, tessellation: 20 }, scene); lens.material = black; lens.parent = head; lens.position.set(sx * 1.3, 0.95, 3.95); lens.rotation.x = Math.PI / 2; lens.isPickable = false;
+  }
+  const bridge = MeshBuilder.CreateBox("swimbridge", { width: 0.8, height: 0.2, depth: 0.2 }, scene); bridge.material = black; bridge.parent = head; bridge.position.set(0, 1.05, 3.95); bridge.isPickable = false;
+  const hat = MeshBuilder.CreateSphere("swimhat", { diameter: 4.6, segments: 12, slice: 0.5 }, scene); hat.material = yellow; hat.parent = head; hat.position.set(0, 1.7, 0.6); hat.isPickable = false;
+  const brim = MeshBuilder.CreateCylinder("swimbrim", { diameter: 5.4, height: 0.3, tessellation: 20 }, scene); brim.material = yellow; brim.parent = head; brim.position.set(0, 1.75, 0.8); brim.isPickable = false;
+  rings.push(ring(front, 8));
+  // the rest of it, trailing round the lake behind
+  const humps = [7, 5.8, 4.4].map((d) => { const n = part(); ball(n, skin, d, 0, 0, 0, 0.8, 1, 1.15); ball(n, belly, d * 0.22, 0, d * 0.5, 0); rings.push(ring(n, d * 1.35)); return n; });
+  const tail = part();
+  for (let i = 0; i < 7; i++) ball(tail, skin, 2.6 - i * 0.3, 0, i * 0.75, -i * 0.25);
+  const fluke = ball(tail, skin, 3.4, 0, 5.4, -1.8, 1, 0.75, 0.2); rings.push(ring(tail, 4));
+
+  const R = 13, at = new Vector3();
+  const swim = (n: TransformNode, a: number, y: number) => { n.position.set(Math.cos(a) * R, lake + y, Math.sin(a) * R); n.rotation.y = Math.atan2(-Math.sin(a), Math.cos(a)); };
+  const update = (t: number) => {
+    const a = t * 0.22;
+    swim(front, a, Math.sin(t * 1.3) * 0.7);
+    head.rotation.y = Math.sin(t * 0.55) * 0.7; head.rotation.x = Math.sin(t * 0.8) * 0.12;
+    humps.forEach((n, i) => swim(n, a - 0.55 - i * 0.48, Math.sin(t * 2 - i * 1.4) * 0.9 - 0.3));
+    swim(tail, a - 2.05, Math.sin(t * 2 - 4.4) * 0.5 - 0.5); tail.rotation.z = Math.sin(t * 2.4) * 0.3; fluke.rotation.y = Math.sin(t * 3) * 0.4;
+    rings.forEach((r, i) => { const s = 1 + 0.18 * Math.sin(t * 3 + i * 1.7); r.scaling.set(s, 1, s); r.position.y = lake + 0.3 - (r.parent as TransformNode).position.y; });
+  };
+  update(0);
+  return {
+    update,
+    head: () => { at.set(root.position.x + front.position.x, root.position.y + front.position.y + 16.4, root.position.z + front.position.z); return at; },
+  };
+}

@@ -25,7 +25,7 @@ const say = (c: C, s: string, x: number, y: number, size = 18, col = "#fff", ali
 const hud = (c: C, left: string, right: string) => { say(c, left, 16, 24, 18, "#ffd24a", "left"); say(c, right, W - 16, 24, 18, "#fff", "right"); };
 const sky = (c: C, top: string, ground: string, horizon = 190) => { const g = c.createLinearGradient(0, 0, 0, horizon); g.addColorStop(0, top); g.addColorStop(1, "#f2d3a0"); c.fillStyle = g; c.fillRect(0, 0, W, horizon); rect(c, 0, horizon, W, H - horizon, ground); };
 
-// ---------------- Zero-ish: count the extension cords while Sterling is not looking ----------------
+// ---------------- Watts-Up: photograph how it works while Sterling is not looking ----------------
 export function cords(play: Play, rnd = Math.random): Game {
   let t = 45, found = 0, strikes = 0, look = 0, next = 3.5, note = "";
   const spot = () => ({ x: 60 + rnd() * 520, y: 220 + rnd() * 230, gen: rnd() < 0.3, id: rnd() });
@@ -36,27 +36,27 @@ export function cords(play: Play, rnd = Math.random): Game {
       if (g.over) return;
       t -= dt; next -= dt;
       if (next <= 0) { look = look === 0 ? 1.1 + rnd() * 1.2 : 0; next = look ? look : 1.8 + rnd() * 2.6; if (!look) note = ""; }
-      if (t <= 0) g.over = `You counted ${found} things plugged into diesel. Sterling calls it grid-adjacent.`;
+      if (t <= 0) g.over = `Time. You got ${found} pictures. Houston says it is not enough to copy.`;
     },
     down(x, y) {
       if (g.over) return;
       const i = items.findIndex((s) => Math.hypot(s.x - x, s.y - y) < 36);
       if (i < 0) return;
-      if (look > 0 && next < look - 0.25) { strikes++; note = "STERLING SAW YOU COUNTING"; play("bad"); look = 0; next = 2.4; if (strikes >= 3) g.over = `Escorted off the arc frac after counting ${found}.`; return; }
+      if (look > 0 && next < look - 0.25) { strikes++; note = "STERLING SAW THE CAMERA"; play("bad"); look = 0; next = 2.4; if (strikes >= 3) g.over = `Escorted off the arc frac with ${found} pictures.`; return; }
       g.score += items[i].gen ? 200 : 100; found++; play(items[i].gen ? "perfect" : "good"); items[i] = spot();
     },
     draw(c) {
       sky(c, "#6ea8dc", "#b98d5a");
       for (let i = 0; i < 7; i++) { const x = 40 + i * 88; dot(c, x, 188, 42, "#d9b64e"); dot(c, x, 188, 26, "#c9a23e"); dot(c, x, 188, 10, "#d9b64e"); }
       for (const s of items) {
-        if (s.gen) { rect(c, s.x - 30, s.y - 20, 60, 38, "#1f8a4c"); rect(c, s.x - 22, s.y - 12, 26, 14, "#0f3d22"); rect(c, s.x + 14, s.y - 36, 8, 18, "#222"); dot(c, s.x + 18, s.y - 44, 7, "rgba(60,60,60,.6)"); say(c, "SOLAR", s.x, s.y + 9, 9); }
+        if (s.gen) { rect(c, s.x - 30, s.y - 4, 60, 24, "#f4f7fa"); for (let k = -1; k <= 1; k++) { rect(c, s.x + k * 18 - 6, s.y - 28, 12, 24, "#9aa4ad"); dot(c, s.x + k * 18, s.y - 34, 5, "#7fefff"); } say(c, "BANK", s.x, s.y + 9, 9); }
         else { c.strokeStyle = "#ff7a1a"; c.lineWidth = 7; c.beginPath(); c.moveTo(s.x - 34, s.y + 10); c.bezierCurveTo(s.x - 10, s.y - 34 * s.id, s.x + 8, s.y + 30, s.x + 30, s.y - 6); c.stroke(); rect(c, s.x + 26, s.y - 14, 16, 14, "#222"); }
       }
       const looking = look > 0;
       rect(c, 690, 250, 56, 96, "#e9ecef"); dot(c, 718, 226, 28, "#e0b48f"); rect(c, 696, 346, 18, 60, "#2c3e50"); rect(c, 722, 346, 18, 60, "#2c3e50");
       if (looking) { dot(c, 704, 222, 5, "#111"); dot(c, 722, 222, 5, "#111"); say(c, "LOOKING", 718, 172, 18, "#ff5a3d"); } else { rect(c, 726, 220, 12, 4, "#111"); say(c, "busy pitching", 718, 172, 12, "#fff"); }
-      hud(c, `COUNTED ${found}`, `${Math.ceil(t)}s   STRIKES ${strikes}/3`);
-      say(c, note || "Tap cords and generators. Not while Sterling looks.", W / 2, 478, 15, note ? "#ff5a3d" : "#fff");
+      hud(c, `PHOTOS ${found}`, `${Math.ceil(t)}s   STRIKES ${strikes}/3`);
+      say(c, note || "Tap banks and cables. Not while Sterling looks.", W / 2, 478, 15, note ? "#ff5a3d" : "#fff");
     },
   };
   return g;
@@ -277,7 +277,7 @@ export function burritos(play: Play, rnd = Math.random): Game {
 }
 
 export const SIDE_GAMES: Record<string, { make: (play: Play) => Game; how: string }> = {
-  arc: { make: cords, how: "Tap every extension cord and generator you see. Do not tap while Sterling is looking." },
+  arc: { make: cords, how: "Tap every capacitor bank and feeder cable you see. Do not tap while Sterling is looking." },
   pond: { make: fishing, how: "Tap or SPACE to cast. Tap again when you see the !. Then hold to pull and let go to ease, keeping the line in the green." },
   mine: { make: sorter, how: "Send the NEXT load to the right bin by grain size: fine, medium, coarse. Rocks, lunches and gloves get tossed. Keys 1 to 4 or tap." },
   solar: { make: panels, how: "Hold and drag to scrub the dust off. It keeps blowing back. Get past six watts." },

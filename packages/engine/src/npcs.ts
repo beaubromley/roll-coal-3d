@@ -677,6 +677,10 @@ export class Human {
   private gear = new Map<string, Built>();
   private worn = new Set<string>();
   private flickering = false;
+  /** the jetpack is pushing: long flames */
+  thrusting = false;
+  /** is this piece of gear on right now */
+  wearing(id: string) { return this.worn.has(id); }
   setGear(ids: string[]) {
     this.worn = new Set(ids);
     for (const id of ids) if (id !== "coveralls" && !this.gear.has(id)) {
@@ -687,7 +691,7 @@ export class Human {
     this.whiten();
     if (!this.flickering && [...this.gear.values()].some((b) => b.flames.length)) {
       this.flickering = true; let t = 0;
-      this.scene.onBeforeRenderObservable.add(() => { t += this.scene.getEngine().getDeltaTime() / 1000; for (const [id, b] of this.gear) if (this.worn.has(id) && b.flames.length) flicker(b.flames, t); });
+      this.scene.onBeforeRenderObservable.add(() => { t += this.scene.getEngine().getDeltaTime() / 1000; for (const [id, b] of this.gear) if (this.worn.has(id) && b.flames.length) { const on = id === "jetpack" && this.thrusting; flicker(b.flames, t, on ? 4.6 : 1, on ? 1.7 : 1); } });
     }
   }
   private whiteCloth: StandardMaterial | null = null;

@@ -5,6 +5,9 @@ import { Human } from "./npcs";
 const R = 0.3, EYE = 1.62, STEP = 0.62, HEAD = 1.75, G = 20;
 
 export const DEFAULT_LOOK: ConstructorParameters<typeof Human>[1] = { shirt: "#2f5f8f", pants: "#8a7a5a", hat: "#f4f4f4", skin: "#e0b48f", detail: true, hair: "#2a1c10", band: false, height: 1.0 };
+/** the jetpack: how hard it pushes, how fast it climbs and falls (m/s), and how high it goes */
+const JET = { thrust: 24, climb: 7, sink: 13, ceiling: 45 };
+
 export class Player {
   pos = new Vector3(0, 0, 100);
   vel = new Vector3();
@@ -186,12 +189,19 @@ export class Player {
       this.sliding = true; this.slipTop = Math.max(this.slipTop, this.pos.y);
     } else {
       this.slideV = Math.max(0, this.slideV - 20 * dt);
-      if (this.sliding && (this.pos.y < 0.6 || (this.pos.x * k.dx + this.pos.z * k.dz) >= k.end - 0.05)) { const h = this.slipTop; this.sliding = false; this.slipTop = 0; if (h > 1.5) this.onRampFall(h); }
+      if (this.sliding && (this.pos.y < 0.6 || (this.pos.x * k.dx + this.pos.z * k.dz) >= k.end - 0.05)) { const h = this.slipTop; this.sliding = false; this.slipTop = 0; if (h > 1.5 && !this.body.wearing("jetpack")) this.onRampFall(h); }
       else if (this.sliding && !this.grounded) { /* airborne off the side: let the fall logic judge it */ this.sliding = false; this.slipTop = 0; }
     }
     // jump
     if (this.enabled && this.grounded && !wet && this.keys.has("Space")) { this.vel.y = 5.0; this.grounded = false; this.fallStart = this.pos.y; this.onJump(); }
     this.vel.y -= G * this.gScale * dt;
+    // the jetpack: hold jump to climb, let go to come down. No fall counts while you have it on
+    const jet = this.body.wearing("jetpack");
+    this.body.thrusting = jet && this.enabled && !wet && this.keys.has("Space");
+    if (jet) {
+      if (this.body.thrusting) { this.vel.y = Math.min(JET.climb, Math.max(this.vel.y, 0) + JET.thrust * dt); this.grounded = false; if (this.pos.y >= JET.ceiling) this.vel.y = Math.min(this.vel.y, 0); }
+      this.vel.y = Math.max(this.vel.y, -JET.sink);
+    }
 
     const feet0 = this.pos.y;
     // horizontal motion in substeps of at most ~10 cm: at run speed one frame can cross several stair treads, which used to hit the
@@ -216,11 +226,16 @@ export class Player {
     // vertical
     const prevY = this.pos.y;
     if (!snapped) this.pos.y += this.vel.y * dt;
+    // flying up under a roof stops at the roof
+    if (jet && this.vel.y > 0) for (const c of this.colliders) {
+      if (c.y1 <= c.y0 || c.y0 < prevY + HEAD - 0.05 || c.y0 > this.pos.y + HEAD) continue;
+      if (this.pos.x > c.x0 - R * 0.55 && this.pos.x < c.x1 + R * 0.55 && this.pos.z > c.z0 - R * 0.55 && this.pos.z < c.z1 + R * 0.55) { this.pos.y = Math.max(prevY, c.y0 - HEAD); this.vel.y = 0; }
+    }
     const sup = this.support(this.pos.x, this.pos.z, prevY);
     if (snapped || (this.pos.y <= sup + 0.0001 && this.vel.y <= 0)) {
       if (!this.grounded) {
         const fall = this.fallStart - sup;
-        if (fall > 3.2) this.onFall(fall);
+        if (fall > 3.2 && !jet) this.onFall(fall);
       }
       this.pos.y = sup; this.vel.y = 0; this.grounded = true;
     } else {
@@ -245,7 +260,7 @@ export class Player {
     if (this.camY === null || Math.abs(this.pos.y - this.camY) > 2.5) this.camY = this.pos.y;
     else this.camY += (this.pos.y - this.camY) * Math.min(1, dt * 14);
     // body
-    this.body.root.position.copyFrom(this.pos);
+    this.body.root.position.copyFrom(this.pos); this.body.root.position.y += 0.02;   // soles on top of the pad surfaces, not under them
     if (len > 0) {
       const target = Math.atan2(vx, vz);
       let d = target - this.body.root.rotation.y;

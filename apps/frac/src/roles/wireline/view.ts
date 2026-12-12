@@ -27,7 +27,9 @@ const KEYS: Record<string, number> = { KeyW: 0, KeyE: 1, KeyD: 2, KeyS: 3, KeyA:
   let travel = 0;   // distance up the hole: never resets, so the tunnel does not jump when a stage changes
   // the holes you have shot: fixed to the casing, so they slide past as you travel up the hole
   let holes: { lane: number; at: number; born: number; good: boolean }[] = [], shake = 0;
-  function start() { run = new WirelineRun(seed++); if (stageParam) run.jumpTo(stageParam); if (straightIn) run.t = -2.5; flash = []; holes = []; toast.t = 0; }   // the first shots hold back while you get your hands set
+  function start() { run = new WirelineRun(seed++); if (stageParam) run.jumpTo(stageParam); if (straightIn) { run.t = -2.5; holdBack(run, 2); } flash = []; holes = []; toast.t = 0; }   // GET READY, then a good stretch before the first shot reaches the ring
+  /** push every shot of the opening stage `secs` later */
+  function holdBack(r: WirelineRun, secs: number) { for (const cl of r.pattern.clusters) { cl.t += secs; for (const sh of cl.shots) sh.t += secs; } r.pattern.duration += secs; }
   function fire(lane: number) {
     if (!run) { start(); return; }
     if (run.over || run.t < -0.3) return;

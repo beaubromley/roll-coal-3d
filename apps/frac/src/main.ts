@@ -10,7 +10,7 @@ import { buildPad, item, ITEMS } from "./world/pad.ts";
 import { TouchControls, detectTouch } from "@rcmh2/ui/touch";
 import { KeyCard } from "@rcmh2/ui/keycard";
 import { neonLetters } from "@rcmh2/ui/logo";
-import { buildLand, ARC, SPOTS, POND, WORLD_EDGE, flamingoAt, pileHeight } from "./world/land.ts";
+import { buildLand, ARC, SPOTS, POND, WORLD_EDGE, flamingoAt, pileHeight, LOST } from "./world/land.ts";
 import { buildRooms, DESKS } from "./world/rooms.ts";
 import { buildSky } from "./world/sky.ts";
 import { buildVehicles } from "./world/vehicles.ts";
@@ -36,7 +36,7 @@ import { playClassic } from "./menu/classic.ts";
 import { openVanWall, type VanData } from "./world/vanscreens.ts";
 import { claim, standings, drawBelt, BELT_HOURS, RECORD_HOURS, HOUR_METHODS } from "./hours.ts";
 import { dress, wear, wearingIt, unlockedBy } from "./gear.ts";
-import { Tutorial } from "@rcmh2/ui/tutorial";
+import { showControls } from "@rcmh2/ui/controls";
 import { sheetHtml } from "@rcmh2/ui/report";
 import { recordFrac, readyPair } from "@rcmh2/ui/campaign";
 import { openBoards, postCombined } from "@rcmh2/ui/boards";
@@ -109,7 +109,7 @@ const people: Person[] = [
   person("pettibone", "Mrs. Pettibone", 64.5, 36, W, "#6a4a8a", null, ["Show your work.", "That well makes eleven barrels a day and I love it like a son.", "Your last plot was a C minus."], "#e0b48f"),
   person("cashier", "Cashier", DESKS.clerk.x, DESKS.clerk.z, W, "#8a5a3a", null, ["Burrito's been under the lamp since stage 2. That's how you know it's done.", "We're out of coffee. We have friction reducer.", "Your company man was in here. Bought sunflower seeds and a receipt for steak."]),
   person("sandy", "Sandy", SPOTS.boss.x, SPOTS.boss.z, S, "#c8a862", "#e8b923", ["It's damp, not wet. Wet costs less.", "Every grain is 40/70. Some grains are 40 pounds.", "We screen it twice. The screen has one hole. It is a big hole."], "#d9a77f"),
-  person("sterling", "Sterling", ARC.boss.x, ARC.boss.z, E, "#e9ecef", null, ["Water is legacy. Sand is legacy. Pumps are legacy. We frac with pure electrons.", "The rock does not need to be propped open if it is sufficiently startled.", "We are pre-revenue, pre-production and, as of this morning, pre-eyebrows.", "Is it electric? Everything you can see is electric."], "#e0b48f"),
+  person("sterling", "Sterling", ARC.boss.x, ARC.boss.z, E, "#e9ecef", null, ["Water is legacy. Sand is legacy. Pumps are legacy. We frac with pure electrons.", "The rock does not need to be propped open if it is sufficiently startled.", "We are pre-revenue, pre-production and, as of this morning, pre-eyebrows.", "Is it electric? Yes. That is the whole thing. It really works, and we are as surprised as you are."], "#e0b48f"),
 ];
 
 // ---------------- sound, radio, panels ----------------
@@ -135,7 +135,7 @@ function closePanel() { $("panel").hidden = true; freeze(false); if (!isTouch) p
 type Phase = "sign" | "wireline" | "manifold" | "pumprow" | "sandtrucks" | "order" | "lineup" | "pump" | "volcano" | "after";
 /** what you scored on each main mission this shift */
 interface Stat { score: number; stage: number; streak: number }
-let ms: { wireline: Stat | null; manifold: Stat | null; pumprow: Stat | null; sandtrucks: Stat | null; vanScore: number; vanStages: number; sides: Record<string, number>; finale: number } = { wireline: null, manifold: null, pumprow: null, sandtrucks: null, vanScore: 0, vanStages: 0, sides: {}, finale: 0 };
+let ms: { wireline: Stat | null; manifold: Stat | null; pumprow: Stat | null; sandtrucks: Stat | null; vanScore: number; vanStages: number; sides: Record<string, number>; finale: number; hourStep?: number } = { wireline: null, manifold: null, pumprow: null, sandtrucks: null, vanScore: 0, vanStages: 0, sides: {}, finale: 0 };
 const bestOf = (a: Stat | null, b: Stat): Stat => (!a || b.score >= a.score ? b : a);
 let star = false;   // finished the finale: the save keeps a star
 let phase: Phase = "sign", order: Order | null = null, stageNo = 1, cost = 0, redHits = 0;
@@ -408,11 +408,14 @@ function hours(where: "van" | "trailer") {
   const c = claim(troubles, hourStep), last = HOUR_METHODS.length - 1;
   if (c.hours >= BELT_HOURS && !unlocked().includes("belt")) { award("belt"); if (!wearingIt("belt")) wear("belt"); dress(player.body, unlocked()); sfx.good(); setTimeout(() => say("Preston", "Hmm. We may have to take a look at that calculation.", false, 7), 1400); }
   if (c.step === last) award("legal");
+  // Houston's question is answered once the number beats the record
+  { const job = SIDE_MISSIONS.find((m) => m.id === "hours")!; if (sideOn === job) sideOn = null;
+    if (job.announced && ms.sides.hours === undefined && c.hours >= BELT_HOURS) { sideScore(job, 1000 + Math.max(0, HOUR_METHODS.length - c.step) * 100); toast("SIDE MISSION DONE", "Show Your Work. Houston has stopped asking."); setTimeout(() => say("Buck", "That is the number? Great. Whatever you did, do not explain it to anybody.", false, 7), 4200); } }
   const champ = unlocked().includes("belt"), board = standings(c.hours, champ);
   const rows = board.map((r, i) => `<div class="row${r.you ? " you" : ""}"><span>${i + 1}. ${r.name}${i ? "" : r.you ? " (holds the belt)" : " (has the belt)"}</span><b>${r.hours.toFixed(1)} h</b></div>`).join("");
   const verdict = c.step === last ? "This is not a number of hours in a day. Legal has signed it anyway." : c.hours >= BELT_HOURS ? "More than a day. The office is thrilled. The belt is yours." : champ ? "The belt is already yours. This one is just the truth getting in the way." : c.hours > 24 ? "More than a day, and still not enough to beat Fleet 7's daylight savings day." : `Fleet 7 pumped ${RECORD_HOURS} hours on the daylight savings change, a 25-hour day, and holds the belt. See if you can beat it.`;
   panel("Pumping hours per day", `${c.hours.toFixed(1)} hours${c.step ? "*" : ""}`, `<p>${c.step ? "* " : ""}<b>${c.method}</b></p><p class="dim">${verdict}</p><canvas id="beltpic" width="320" height="96"></canvas>${rows}<p class="dim">It never changes the money.</p>`, [
-    c.step < last ? { label: "Recalculate", cls: "green", keep: true, run: () => { hourStep++; hours(where); } } : { label: "Back to the truth", keep: true, run: () => { hourStep = 0; hours(where); } },
+    ...(c.step < last ? [{ label: "Recalculate", cls: "green", keep: true, run: () => { hourStep++; ms.hourStep = hourStep; save(); hours(where); } }] : []),   // nowhere left to go, and no going back
     { label: "Send that one", keep: true, run: () => say("Houston office", c.hours > 100 ? "We have forwarded this to the board. They are weeping." : c.hours > 24 ? "A record day. Please do it again tomorrow." : "Could it be higher?") },
     { label: "Back", cls: "alt", run: () => computer(where) },
   ]);
@@ -544,10 +547,10 @@ function introduce() {
   if (!started || over || phase === "order" || phase === "lineup" || phase === "volcano" || phase === "after") return;
   if (!$("panel").hidden || perfOpen || hole.visible || paused || cardOpen || phone?.open) { setTimeout(introduce, 900); return; }
   cardOpen = true; freeze(true);
-  const close = () => { cardOpen = false; freeze(false); if (!isTouch) player.lock(); };
+  const close = () => { cardOpen = false; sideWait = Math.max(sideWait, AFTER_JOB); freeze(false); if (!isTouch) player.lock(); };
   showMissionCard(mission(phase as MissionId), () => { deferred = false; close(); }, () => { deferred = true; close(); toast("LATER", "Activate it from the pause menu when you are ready."); });
 }
-function advance(to: Phase, who: string, text: string) { phase = to; deferred = false; save(); announce(true); say(who, text, false, 6); setTimeout(introduce, 1800); }
+function advance(to: Phase, who: string, text: string) { phase = to; deferred = false; sideWait = Math.max(sideWait, AFTER_JOB); save(); announce(true); say(who, text, false, 6); setTimeout(introduce, 1800); }
 function openJob() { deferred = false; perfOpen = true; freeze(true); }
 /** the 2D game on the trailer computer: the pad waits, and nothing about your mission changes */
 function openJob2D() { perfOpen = true; freeze(true); playClassic(closeJob); }
@@ -609,29 +612,47 @@ const ORDER: Phase[] = ["sign", "wireline", "manifold", "pumprow", "sandtrucks",
 const ALL_SIDES = new URLSearchParams(location.search).has("allsides");      // for trying them out
 /** how far into the shift you are: 2 after wireline, 3 after the manifold, 6 once the first pair is pumped */
 const progress = () => (phase === "pump" || phase === "order" || phase === "lineup" || phase === "volcano" || phase === "after" ? (stageNo > 1 ? 6 : 5) : ORDER.indexOf(phase));
-/** reveal the side missions you have got to; `call` puts the new ones on the radio */
+/** side missions come over the radio one at a time, well apart, and never on the heels of another card (seconds of play) */
+const SIDE_GAP = 150, AFTER_JOB = 60;
+let sideWait = AFTER_JOB;
+const sideQueue: SideMission[] = [];
+/** reveal the side missions you have got to: all at once and quietly on loading a save, otherwise queued for the radio */
 function announce(call: boolean) {
-  const fresh = SIDE_MISSIONS.filter((m) => { const on = ALL_SIDES || progress() >= m.at; const was = !!m.announced; m.announced = on; return on && !was; });
-  if (call) fresh.forEach((m, i) => setTimeout(() => { say(m.who, m.call, false, 7); sideCard(m); }, 8500 + i * 7500));
+  if (!call) sideQueue.length = 0;
+  for (const m of SIDE_MISSIONS) {
+    const on = ALL_SIDES || progress() >= m.at;
+    if (!call || !on) m.announced = on;
+    else if (!m.announced && !sideQueue.includes(m)) sideQueue.push(m);
+  }
+  sideQueue.sort((a, b) => a.at - b.at);
+}
+/** count down to the next call; it only goes out while you are on foot with nothing else going on */
+function dripSides(dt: number) {
+  if (!started || over || paused || cardOpen) return;
+  sideWait -= dt;
+  if (sideWait > 0 || !sideQueue.length || phase === "volcano" || busy() || cars.active || side.active || sand.active || drone.active) return;
+  const m = sideQueue.shift()!; m.announced = true; sideWait = SIDE_GAP;
+  say(m.who, m.call, false, 7); sideCard(m);
 }
 /** the ACTIVATE / LATER card for a side mission the radio just announced; it waits for anything else on screen */
 function sideCard(m: SideMission) {
   if (!started || over) return;
   if (busy() || cars.active || side.active || sand.active) { setTimeout(() => sideCard(m), 1500); return; }
   cardOpen = true; freeze(true);
-  const close = () => { cardOpen = false; freeze(false); if (!isTouch) player.lock(); };
+  const close = () => { cardOpen = false; sideWait = SIDE_GAP; freeze(false); if (!isTouch) player.lock(); };
   showSideCard(m, () => { sideOn = m; close(); toast("SIDE MISSION", `${m.title}. Follow the yellow beam.`); }, () => { close(); toast("LATER", "Activate it from SIDE MISSIONS in the pause menu."); });
 }
 function sideScore(m: SideMission, score: number) {
   ms.sides[m.id] = Math.max(ms.sides[m.id] ?? 0, score); save();
   if (visit(m.id) >= SIDE_MISSIONS.length) award("tourist");
 }
-const drone = new DroneJob(scene, () => [SPOTS.goats.x, SPOTS.goats.z], (t) => say("Buck", t, false, 4), () => sfx.good(), () => { const r = sand.model(12); r.marker.setEnabled(false); return r.root; });
+const drone = new DroneJob(scene, () => hump.swimmer(), (t) => say("Buck", t, false, 5), () => sfx.good());
 const side = new SideJobs({ scene, player, where, driving: () => !!cars.active, busy: () => paused || standing || perfOpen || cardOpen || !$("panel").hidden || hole.visible || !!phone?.open, people, toast, say: (who, t) => say(who, t, false, 6) });
 /** the side mission you activated from the pause menu: the yellow beam points at it until you start it */
 let sideOn: SideMission | null = null;
 function startSide(m: SideMission) {
   sideOn = null;
+  if (m.id === "hours") { sideOn = m; toast("SHOW YOUR WORK", "Recalculate at the data van computer, or the one in your trailer."); return; }
   if (m.id === "drone") {
     if (drone.active || !cars.flyDrone()) return;
     drone.start((score, line) => { if (cars.active) cars.exit(); if (score !== null) { sideScore(m, score); toast("SIDE MISSION DONE", `${fmt(score)} points. ${line}`); } else toast("SIDE MISSION", line); });
@@ -640,7 +661,7 @@ function startSide(m: SideMission) {
   if (side.active) side.quit();
   side.start(m.id, (score, line) => { if (score !== null) { sideScore(m, score); sfx.good(); toast("SIDE MISSION DONE", `${fmt(score)} points. ${line}`); } else toast("SIDE MISSION", line); });
 }
-for (const m of SIDE_MISSIONS) uses.push({ first: true, x: m.x, z: m.z, r: m.r, label: () => (m.announced ? `Side mission: ${m.title}` : "Side mission: ???"), act: () => { if (!m.announced) { say("Radio", "Something is going to happen out here. Not yet."); return; } if (side.active === m.id) { toast("ALREADY ON IT", m.title + " is running. X quits it."); return; } panel(m.site, m.title, `<p>${m.blurb}</p><p><b>How it works:</b> ${SIDE_HOW[m.id] ?? ""}</p>${ms.sides[m.id] !== undefined ? `<p class="dim">Your best: ${fmt(ms.sides[m.id])} points.</p>` : ""}`, [{ label: "Start", cls: "green", run: () => startSide(m) }, { label: "Not yet", cls: "alt" }]); }, ok: () => !!m.announced && phase !== "sign" && !drone.active && side.active !== m.id });   // no prompt until the radio calls it in (the pond is just fishing until then)
+for (const m of SIDE_MISSIONS.filter((s) => s.id !== "hours")) uses.push({ first: true, x: m.x, z: m.z, r: m.r, label: () => (m.announced ? `Side mission: ${m.title}` : "Side mission: ???"), act: () => { if (!m.announced) { say("Radio", "Something is going to happen out here. Not yet."); return; } if (side.active === m.id) { toast("ALREADY ON IT", m.title + " is running. X quits it."); return; } panel(m.site, m.title, `<p>${m.blurb}</p><p><b>How it works:</b> ${SIDE_HOW[m.id] ?? ""}</p>${ms.sides[m.id] !== undefined ? `<p class="dim">Your best: ${fmt(ms.sides[m.id])} points.</p>` : ""}`, [{ label: "Start", cls: "green", run: () => startSide(m) }, { label: "Not yet", cls: "alt" }]); }, ok: () => !!m.announced && phase !== "sign" && !drone.active && side.active !== m.id });   // no prompt until the radio calls it in (the pond is just fishing until then)
 uses.push(...side.uses);
 // the pond can be fished any time you are at its edge, whatever the radio has or has not said (anything closer, the flamingo included, comes first)
 { const bank = () => Math.hypot(Math.max(Math.abs(player.pos.x - POND.x) - POND.w / 2, 0), Math.max(Math.abs(player.pos.z - POND.z) - POND.d / 2, 0));
@@ -658,7 +679,7 @@ uses.push({ x: DESKS.safety.x, z: DESKS.safety.z, r: 1.8, label: () => "Check th
 uses.push(...cars.uses);
 for (const a of accs) uses.push({ x: a.x + 2.6, z: a.z, r: 3.2, label: () => (phase === "lineup" ? "Call a handle" : "Look at the accumulator"), act: () => accumulator(a.wells!) });
 const spot = (id: string, dx: number, dz: number, r: number, label: string, who: string, lines: string[]) => quip(item(id).x + dx, item(id).z + dz, r, label, who, lines);
-spot("porta", 0, 1.6, 2.6, "Consider the porta-john", "Porta-john", ["Frac crews work 24 hours. So does this. Nobody cleans it on either shift.", "Hold your breath and trust nothing."]);
+spot("porta", 0, 1.6, 2.6, "Consider the porta-john", "Porta-john", ["Frac crews work 24 hours. So does this. Nobody cleans it on either shift.", "Hold your breath and trust nothing.", "Somebody has been in there since stage one.", "The only reading material is a safety meeting sign-in sheet. It is not for reading.", "A sign says PLEASE AIM. Someone has added: WITH WHAT CONFIDENCE."]);
 spot("pumpsW", -7, 0, 4, "Listen to the pumps", "Frac pumps", ["Twenty pumps. Eighteen running, one being repacked, one being discussed.", "Each one is louder than your last review."]);
 spot("tank", 0, -11, 4, "Admire the tank", "Water tank", ["Nine thousand barrels a stage, in a desert. Do not do the math.", "There is a sign about swimming. It is there for a reason with a first name."]);
 spot("frrow", 6.5, 0, 4, "Read a label", "Friction reducer", ["Slick Stuff. Makes water slippery. Makes the walkway slippery. Makes invoices slippery.", "Bucket test due. The bucket is missing."]);
@@ -668,13 +689,12 @@ spot("cng", -8, 0, 4, "Check the gas trailers", "Big Al Gas", ["You have your ch
 quip(24.8, 19.4, 1.6, "Pour a coffee", "Coffee", ["It has been on since rig up. It is load-bearing now."]);
 spot("guns", 6, 0, 4, "Read the explosives sign", "Gun trailer", ["Phones off. Radios off. Whoever is texting can stop."]);
 spot("pumpdown", 7.5, 0, 4, "Look at pump-down", "Pump-down", ["Six pumps whose whole job is to push a plug somewhere, and not too hard.", "Too fast and you pump the tools off the line. Then you are fishing."]);
-spot("laydown", -4.5, 0, 3.6, "Browse the laydown yard", "Laydown", ["Spare valves, spare lubricator, and a spare of the thing you do not need.", "One of these valves is greased. The paperwork says all of them."]);
 spot("crane1", 0, -5, 4, "Look up the crane", "Crane", ["Hook lowers the lubricator like a sleeping baby. Onto a well."]);
 spot("shops", -5.5, 0, 4, "Knock on a shop trailer", "Shop", ["A voice says the part is on order. You did not name a part."]);
-// Zero-ish and the arc frac
-quip(ARC.bale.x, ARC.bale.z + 5, 7, "Peek behind the hay bales", "Behind the bales", ["Three diesel generators, running flat out. A sticker on each one says SOLAR."]);
-quip(ARC.sign.x + 3, ARC.sign.z, 6, "Read the sign", "Zero-ish", ["No water, no sand, no pumps. The investors have not asked about the oil."]);
-quip(ARC.well.x + 4, ARC.well.z, 4, "Inspect the well", "The well", ["It is warm. It smells like a toaster. Surface pressure: surprised."]);
+// Watts-Up and the arc frac
+quip(ARC.bale.x, ARC.bale.z + 5, 7, "Peek behind the hay bales", "Behind the bales", ["Capacitor banks the size of a truck, humming. A sticker says TRADE SECRET, KEEP BEHIND HAY."]);
+quip(ARC.sign.x + 3, ARC.sign.z, 6, "Read the sign", "Watts-Up", ["No water, no sand, no pumps. The investors have not asked about the oil."]);
+quip(ARC.well.x + 4, ARC.well.z, 4, "Inspect the well", "The well", ["It is warm. It smells like a toaster. Surface pressure: surprised.", "Honestly, shocking. Every bit of it."]);
 uses.push({ x: ARC.button.x, z: ARC.button.z, r: 2.6, label: () => "Press the DO NOT button", act: () => { land.strike(); say("Sterling", "That button is for investors only! ...Did you like it, though?", false, 6); } });
 // out around the section
 const out = (p: { x: number; z: number }, r: number, label: string, who: string, lines: string[]) => quip(p.x, p.z, r, label, who, lines);
@@ -695,7 +715,7 @@ out(SPOTS.tower, 8, "Look up at the water tower", "Water tower", ["Population 11
 quip(item("musterA").x, item("musterA").z, 3, "Stand at muster", "Muster", ["In an emergency, gather here. In a lunch emergency, also here."]);
 
 let near: Use | null = null;
-function useNear() { if (busy()) return; sfx.init(); tutorial.used = true; if (side.holdsE) { if (isTouch) side.tap(); return; }
+function useNear() { if (busy()) return; sfx.init(); if (side.holdsE) { if (isTouch) side.tap(); return; }
   { const i = cabTruck(); if (i >= 0 && sand.truck(i)!.trouble === "stuck") { sand.use(i, pickupAt()); return; } } if (cars.active) cars.exit(); else near?.act(); }
 let touchLabel: string | null = null;   // what the USE button would do right now (null: nothing in reach)
 let touch: TouchControls | null = null;
@@ -703,6 +723,7 @@ if (isTouch) { touch = new TouchControls(player, { interact: useNear, togglePaus
 window.addEventListener("keydown", (e) => {
   if (e.repeat || busy()) return;
   if (e.code === "KeyE") useNear();
+  if (e.code === "AltLeft" || e.code === "AltRight") { e.preventDefault(); player.unlock(); }   // your cursor back, without pausing
 });
 canvas.addEventListener("click", () => { if (!busy() && !isTouch) player.lock(); });
 window.addEventListener("mousedown", (e) => { if (e.button !== 0 || !player.locked || busy() || cars.active) return; if (phone!.held === "phone") phone!.call(); else useNear(); });
@@ -715,22 +736,18 @@ title.onSky = (on) => { sky.night(0, true); sky.storm(on); };   // the rolling s
 title.onThunder = () => setTimeout(() => sfx.thunder(), 400);
 loadStep(100);
 $("loading").hidden = true; $("intro").hidden = false; freeze(true); title.start();
-const tutorial = new Tutorial({
-  key: "pp.tutorial.done", player, touch: isTouch,
-  blocked: () => paused || !$("panel").hidden || cardOpen,
-  click: () => sfx.click(), good: () => sfx.good(),
-  after: (t) => [
-    { text: () => isTouch ? "USE: tap the glowing gold USE button" : "USE: press E when the gold prompt shows up", done: () => t.used || phase !== "sign" },   // signing in at the gate already taught this
-    { text: () => "NICE. The job is in the top-left. Gold pins show where to go. Good luck on location.", done: () => t.closing > 8 },
-  ],
-});
+/** the animated controls, at the start of a new game: it waits underneath */
+function teachControls() {
+  cardOpen = true; freeze(true);
+  showControls(isTouch, () => { cardOpen = false; freeze(false); if (!isTouch) player.lock(); });
+}
 function begin(n: number, cont: boolean) {
   slot = n;
   const s = cont ? loadSlot(n) : null;
-  if (s) { stageNo = s.stageNo; cost = s.cost; sig = s.sig; redHits = s.redHits; jobMin = s.jobMin ?? 0; incidents = s.incidents ?? 0; lastIncDay = s.lastIncDay ?? 0; morale = s.morale ?? 62; log = s.log ?? []; troubles = s.troubles ?? []; if (s.ms) ms = { ...ms, ...(s.ms as typeof ms) }; if (s.signed) { phase = (s.phase as Phase | undefined) ?? "wireline"; if (phase === "order" || phase === "lineup") phase = "pump"; player.body.setPPE(true); player.teleport(30, 0.3, -2, -0.75); if (phase === "pump" && stageNo <= SHIFT_STAGES) hole.start(pairFor(stageNo), stageNo); } star = !!s.star; }   // continue exactly where you were: sign in, wireline, manifold or the data van
+  if (s) { stageNo = s.stageNo; cost = s.cost; sig = s.sig; redHits = s.redHits; jobMin = s.jobMin ?? 0; incidents = s.incidents ?? 0; lastIncDay = s.lastIncDay ?? 0; morale = s.morale ?? 62; log = s.log ?? []; troubles = s.troubles ?? []; if (s.ms) ms = { ...ms, ...(s.ms as typeof ms) }; hourStep = ms.hourStep ?? 0; if (s.signed) { phase = (s.phase as Phase | undefined) ?? "wireline"; if (phase === "order" || phase === "lineup") phase = "pump"; player.body.setPPE(true); player.teleport(30, 0.3, -2, -0.75); if (phase === "pump" && stageNo <= SHIFT_STAGES) hole.start(pairFor(stageNo), stageNo); } star = !!s.star; }   // continue exactly where you were: sign in, wireline, manifold or the data van
   announce(false); dress(player.body, unlocked());
   title.stop(); $("intro").hidden = true; $("hud").hidden = false; document.body.classList.add("playing"); started = true; phone!.repaint(); rooms.setDays(incidents ? day() - lastIncDay : daysSafe()); freeze(false); if (!isTouch) player.lock();
-  if (!s) { save(); tutorial.start(); }
+  if (!s) { save(); teachControls(); }
   setTimeout(introduce, 1600);
   if (stageNo > SHIFT_STAGES && phase === "pump") stageNo = SHIFT_STAGES;   // a save from when the shift had a third stage: finish the last one
   if (phase === "volcano" || (stageNo > SHIFT_STAGES && phase !== "after")) { resumeFinale(); return; }
@@ -776,11 +793,14 @@ pad.merged.forEach((m) => sg.addShadowCaster(m)); cars.casters.forEach((m) => sg
 player.body.setShadow(sg); people.forEach((p) => p.h.setShadow(sg));
 
 // ---------------- the neighbors' lightning ----------------
+let shocked = false;
 let rebooted = false;
 land.onStrike = (d) => {
   if (!started) return;
   if (d < 260) setTimeout(() => sfx.thunder(), Math.min(700, d * 2.5));
-  if (!rebooted && hole.live && d > 150) { rebooted = true; setTimeout(() => say("Preston", "Zero-ish just fired and HoleTruth rebooted. My model thinks it is 1970.", true), 1200); }
+  // somebody has to say it, the first time you see the arc frac up close
+  if (!shocked && started && !busy() && player.pos.x < -145 && Math.abs(player.pos.z) < 60) { shocked = true; say("Buck", "Well. I have seen a lot of fracs. That one is shocking.", false, 7); }
+  if (!rebooted && hole.live && d > 150) { rebooted = true; setTimeout(() => say("Preston", "Watts-Up just fired and HoleTruth rebooted. My model thinks it is 1970.", true), 1200); }
 };
 
 // ---------------- what shows up in the sand ----------------
@@ -820,9 +840,9 @@ const keyCard = new KeyCard({
 });
 
 // ---------------- every frame ----------------
-let clock = 0, inRed = false;
+let clock = 0, inRed = false, foundTruck = false;
 let here = "THE PAD", paintT = 0;
-const areaAt = (x: number, z: number) => x < -140 && Math.abs(z) < 70 ? "ZERO-ISH COMPLETIONS" : x < -80 && z > 60 && z < 135 ? "THE FRAC POND" : z > 190 && x < 80 ? "LOCAL SAND CO." : x > 80 && z > 135 ? "SUNBEAM RANCH SOLAR" : x > 100 && z > 40 && z <= 135 ? "THE PETTIBONE PLACE" : x > 125 && z <= 40 && z > -80 ? "OFFSET FIELD" : x > 45 && x < 100 && z < -175 ? "STOP-N-FLOWBACK" : x > -75 && x < 75 && z > -95 && z < 105 ? "THE PAD" : "";
+const areaAt = (x: number, z: number) => x < -140 && Math.abs(z) < 70 ? "WATTS-UP COMPLETIONS" : x < -80 && z > 60 && z < 135 ? "THE FRAC POND" : z > 190 && x < 80 ? "LOCAL SAND CO." : x > 80 && z > 135 ? "SUNBEAM RANCH SOLAR" : x > 100 && z > 40 && z <= 135 ? "THE PETTIBONE PLACE" : x > 125 && z <= 40 && z > -80 ? "OFFSET FIELD" : x > 45 && x < 100 && z < -175 ? "STOP-N-FLOWBACK" : x > -75 && x < 75 && z > -95 && z < 105 ? "THE PAD" : "";
 const beacon = buildBeacon(scene);
 function hud(dt: number) {
   keyCard.update();
@@ -858,8 +878,7 @@ const crewPumping = () => started && (hole.live || phase === "manifold" || phase
 let wasPumping = false, grace = 0;
 function redZones(dt: number) {
   const live = crewPumping() && !standing;
-  const wells = hole.stage ? hole.lineup : pairFor(stageNo);
-  for (const z of pad.zones) z.mesh.setEnabled(live && (z.id === "iron" || z.id === "zip" || wells.includes(z.id)));
+  for (const z of pad.zones) z.mesh.setEnabled(live && (z.id === "wells" || z.id === "iron"));   // one area: everything under pressure, whichever well is up
   $("redbadge").hidden = !live || !!cars.active && cars.active.name.includes("Drone");
   const p = player.pos;
   const inside = live && !(cars.active && cars.active.name.includes("Drone")) && p.y < 4 && pad.zones.some((z) => z.mesh.isEnabled() && p.x > z.x0 && p.x < z.x1 && p.z > z.z0 && p.z < z.z1);
@@ -876,9 +895,10 @@ function redZones(dt: number) {
 engine.runRenderLoop(() => {
   const dt = Math.min(0.05, engine.getDeltaTime() / 1000);
   clock += dt;
-  if (!paused) { if (!title.running) { player.update(dt); cars.update(dt); if (started) jobMin += dt; } if (!standing) { hole.update(dt); if (started) sandTrouble(dt); if (sand.active) sand.update(dt, ...where()); if (side.active) side.update(dt); } if (drone.active) drone.update(dt, cars.active ? { x: cars.active.x, z: cars.active.z } : null); }
-  title.update(dt); tutorial.update(dt);
+  if (!paused) { if (!title.running) { player.update(dt); cars.update(dt); if (started) jobMin += dt; } if (!standing) { hole.update(dt); if (started) sandTrouble(dt); if (sand.active) sand.update(dt, ...where()); if (side.active) side.update(dt); } dripSides(dt); if (drone.active) drone.update(dt, cars.active ? { x: cars.active.x, z: cars.active.z, alt: cars.active.alt, yaw: cars.active.yaw } : null); }
+  title.update(dt);
   { const c = cars.active; if (c && c.kind === "truck") { if (c.air && !wasAir) { airOnPile = pileHeight(c.x, c.z) > 0.4; airFor = 0; } if (c.air) airFor += dt; if (!c.air && wasAir && airOnPile && airFor >= 0.6) award("ramp"); wasAir = c.air; } else wasAir = false; }   // off the top of a sand pile and back down
+  { const c = cars.active; if (!foundTruck && c && c.kind === "drone" && Math.hypot(c.x - LOST.x, c.z - LOST.z) < 55) { foundTruck = true; sfx.good(); toast("FOUND SOMETHING", "The lost sand truck."); say("Dusty", "Is that my truck? Is he in a lawn chair? Tell him he is still on the clock.", false, 8); } }
   { const c = cars.active; if (c && c.kind === "drone" && c.alt <= HUMP.height - 13 && c.alt >= HUMP.height - 70 && Math.hypot(c.x - HUMP.x, c.z - HUMP.z) < HUMP.top / 2 + 2) { award("lava"); toast("DRONE IN THE LAVA", "It lasted about a second. You are out of it, and it flies itself home."); sfx.thud(); const f = $("flash"); f.classList.remove("on"); void f.offsetWidth; f.classList.add("on"); cars.exit(); } }   // down into the crater and onto the lake (not just flying high over it)
   if (shakeT > 0 && !paused) { shakeT -= dt; const k = shakeAmp * Math.min(1, shakeT); player.cam.position.x += (Math.random() - 0.5) * k; player.cam.position.y += (Math.random() - 0.5) * k * 0.7; } else if (shakeT <= 0) shakeAmp = 0;
   // early clues: from the pump row on, the ground now and then moves, and nobody wants to talk about it
@@ -902,4 +922,4 @@ engine.runRenderLoop(() => {
   if (!hole.visible) scene.render();
 });
 if (import.meta.env.DEV) Object.assign(window, { __pp: () => hole.stage, __w: { hump, setDoom, startFinale, finaleBriefing, player, scene, pad, land, hole, cars, sand, side, people, phone, rooms, sandTrouble, incident, uses, use: useNear, state: () => ({ phase, lined, cost, order }) } });
-(window as any).__game = { player, endShift, tutorial, playPumps, playWireline, playManifold };   // a handle for checking the game from the console, as Drilling has
+(window as any).__game = { player, endShift, playPumps, playWireline, playManifold };   // a handle for checking the game from the console, as Drilling has

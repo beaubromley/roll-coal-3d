@@ -14,7 +14,7 @@ import { TouchControls, detectTouch } from "./touch";
 import { Graphics, QUALITY_NAMES } from "./graphics";
 import { Kit } from "@rcmh2/engine/models";
 import { CharKit } from "@rcmh2/engine/chars";
-import { Tutorial } from "./tutorial";
+import { showControls } from "@rcmh2/ui/controls";
 import { Story } from "./story";
 import { Human } from "@rcmh2/engine/npcs";
 
@@ -128,7 +128,6 @@ window.addEventListener("keydown", (e) => {
   if (inControls && (e.code === "Escape" || e.code === "Enter")) $("ctrlBack").click();
   else if (!inControls && (e.code === "Enter" || e.code === "Space")) { e.preventDefault(); $("startBtn").click(); }
 });
-const tutorial = new Tutorial(game, player, isTouch);
 const story = new Story();
 ($("contBtn") as HTMLButtonElement).disabled = !game.hasSave();
 const begin = (cont: boolean, slot = 1) => {
@@ -140,7 +139,8 @@ const begin = (cont: boolean, slot = 1) => {
   game.started = true;
   player.lock();
   ui.toast(cont ? "WELCOME BACK" : "ROLL COAL, MAKE HOLE 2", cont ? "Progress restored. Pick up where you left off." : isTouch ? "Stick to move, drag to look. Walk to the gate shack." : "Walk to the gate shack and sign in.");
-  if (!cont) tutorial.start();
+  // the animated controls, at the start of a new game: the rig waits underneath
+  if (!cont) { game.paused = true; player.unlock(); showControls(isTouch, () => { game.paused = false; if (!isTouch) player.lock(); }); }
 };
 $("startBtn").addEventListener("click", () => { sfx.init(); sfx.click(); openSlotPicker(game, "new", (slot) => { $("intro").style.display = "none"; fx.stop(); story.play(() => begin(false, slot)); }); });
 $("contBtn").addEventListener("click", () => { sfx.init(); sfx.click(); if (!($("contBtn") as HTMLButtonElement).disabled) openSlotPicker(game, "continue", (slot) => begin(true, slot), (slot) => { $("intro").style.display = "none"; fx.stop(); story.play(() => begin(false, slot)); }); });
@@ -202,7 +202,6 @@ engine.runRenderLoop(() => {
   rig.update(dt, frame);
   game.update(dt, dt);
   fx.update(dt);                       // after game.update so the storm owns sky, fog and light while the title is up
-  tutorial.update(dt);
   game.veh.postCamera(dt);
   touch?.update();
   sfx.engine(Math.min(1, s.rop / 200));

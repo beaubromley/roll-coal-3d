@@ -85,12 +85,13 @@ export function buildGearItem(id: string, sc: Scene, a: Anchors): Built {
   } else if (id === "spurboots" || id === "fireboots") {
     const fire = id === "fireboots", leather = fire ? "#1c1210" : "#7a4320", trim = fire ? "#ff5a14" : "#e0c08a";
     for (const knee of knees) {
-      cyl(0.135, 0.12, 0.22, 0, -0.335, 0, leather, knee); torus(0.132, 0.014, 0, -0.228, 0, trim, knee, { glow: fire ? 0.8 : 0.1 });
-      ball(1, 0, -0.45, 0.05, leather, knee).scaling.set(0.12, 0.09, 0.26); ball(1, 0, -0.458, 0.148, leather, knee).scaling.set(0.11, 0.076, 0.15);
-      box(0.012, 0.11, 0.01, 0, -0.33, 0.068, trim, knee);
+      cyl(0.152, 0.148, 0.22, 0, -0.335, 0, leather, knee); torus(0.15, 0.014, 0, -0.228, 0, trim, knee, { glow: fire ? 0.8 : 0.1 });
+      ball(1, 0, -0.447, 0.05, leather, knee).scaling.set(0.128, 0.092, 0.27); ball(1, 0, -0.455, 0.15, leather, knee).scaling.set(0.118, 0.078, 0.16);
+      const sole = cyl(1, 1, 0.028, 0, -0.485, 0.082, fire ? "#ff5a14" : "#3a2210", knee, { glow: fire ? 0.7 : 0.1 }); sole.scaling.set(0.134, 1, 0.31);   // a flat sole to stand on
+      box(0.012, 0.11, 0.01, 0, -0.33, 0.077, trim, knee);
       if (!fire) { box(0.014, 0.012, 0.075, 0, -0.46, -0.105, "#d9b54a", knee, { shine: true }); const w = torus(0.04, 0.012, 0, -0.46, -0.15, "#f2c230", knee, { shine: true, glow: 0.3 }); w.rotation.z = Math.PI / 2; }
       else for (let i = 0; i < 9; i++) {
-        const ang = (i / 9) * Math.PI * 2, f = cyl(0, 0.065, 0.17, Math.cos(ang) * 0.082, -0.4, Math.sin(ang) * 0.1 + 0.02, ["#ff3d00", "#ff8a00", "#ffd21a"][i % 3], knee, { glow: 1, alpha: 0.88 });
+        const ang = (i / 9) * Math.PI * 2, f = cyl(0, 0.045, 0.12, Math.cos(ang) * 0.08, -0.36, Math.sin(ang) * 0.085, ["#ff3d00", "#ff8a00", "#ffd21a"][i % 3], knee, { glow: 1, alpha: 0.88 });
         flames.push(f);
       }
     }
@@ -98,10 +99,10 @@ export function buildGearItem(id: string, sc: Scene, a: Anchors): Built {
   for (const f of flames) f.metadata = { y: f.position.y, h: (f.getBoundingInfo().boundingBox.extendSize.y) * 2, up: id !== "jetpack" };
   return { meshes, flames };
 }
-/** make the flames move; call every frame */
-export function flicker(flames: Mesh[], t: number) {
+/** make the flames move; call every frame. `long` stretches them and `wide` fattens them (the jetpack under thrust) */
+export function flicker(flames: Mesh[], t: number, long = 1, wide = 1) {
   flames.forEach((m, i) => {
     const d = m.metadata as { y: number; h: number; up: boolean }, k = 0.75 + 0.35 * Math.sin(t * 13 + i * 2.3) + 0.25 * Math.sin(t * 23 + i * 5.1);
-    m.scaling.y = k; m.position.y = d.y + (d.up ? 1 : -1) * (d.h * (k - 1)) / 2;
+    m.scaling.set(wide, k * long, wide); m.position.y = d.y + (d.up ? 1 : -1) * (d.h * (k * long - 1)) / 2;
   });
 }

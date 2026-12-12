@@ -173,16 +173,24 @@ function drawFinale(c: C) {
 
 /** the side missions */
 const SIDE_SCENES: Record<string, (c: C) => void> = {
-  // all-electric, allegedly: white fleet, a hay bale, and a tangle of orange cords to the generators behind
+  // a whiteboard of arithmetic that does not add up, and Floyd explaining it
+  hours: (c) => {
+    R(c, "#3a4452", 0, 0, W, H); R(c, "#8a6446", 0, 92, W, 20);
+    R(c, "#9aa4ad", 20, 10, 118, 72); R(c, "#f4f7fa", 23, 13, 112, 66);
+    text(c, "22 HRS", 30, 20, "#1f3f8f", 7); text(c, "+ WEATHER", 30, 33, "#1b7f3a", 6); text(c, "+ VIBES", 30, 45, "#c62828", 6); line(c, "#14100c", 28, 56, 108, 56, 1); text(c, "= 24.4", 30, 62, "#14100c", 9);
+    line(c, "#c62828", 100, 40, 124, 22, 2); line(c, "#c62828", 124, 22, 118, 23, 2); line(c, "#c62828", 124, 22, 123, 28, 2);
+    person(c, 164, 106, { ...FLOYD, arm: "point" }, 1.1);
+  },
+  // all-electric and it works: white fleet, capacitor banks half hidden behind a hay bale, and Floyd with a camera
   arc: (c) => {
     sky(c, "#4a5a9a", "#f2b080"); stars(c, 14, 24, 2); hills(c, "#6a5a6e", 66, 8, 6); ground(c, "#9a8a6a", 66, "#aa9a7a");
     R(c, "#e9ecef", 74, 4, 8, 56); disc(c, "#7fefff", 78, 4, 7); glow(c, 78, 6, 18, "#7fefff");
     for (let i = 0; i < 3; i++) { R(c, "#f4f7fa", 8 + i * 28, 42, 24, 22); R(c, "#7fefff", 8 + i * 28, 42, 24, 3); R(c, "#2a3340", 12 + i * 28, 50, 8, 6); disc(c, "#0d0d0f", 14 + i * 28, 66, 4); disc(c, "#0d0d0f", 24 + i * 28, 66, 4); }
     R(c, "#9aa4ad", 0, 74, W, 34); R(c, "#7d8791", 0, 74, W, 2);
-    for (let i = 0; i < 3; i++) { R(c, "#d9b64e", 112 + i * 24, 52, 20, 18); R(c, "#a8872a", 112 + i * 24, 52, 20, 3); R(c, "#2a2f36", 116 + i * 24, 58, 8, 8); R(c, "#e5483b", 128 + i * 24, 46, 3, 8); R(c, "#555", 118 + i * 24, 44, 3, 8); }
+    for (let i = 0; i < 3; i++) { const x = 112 + i * 24; R(c, "#f4f7fa", x, 56, 20, 16); R(c, "#7ad86a", x, 66, 20, 2); for (let k = 0; k < 2; k++) { R(c, "#9aa4ad", x + 3 + k * 9, 46, 6, 10); R(c, "#c8763a", x + 4 + k * 9, 43, 4, 3); } glow(c, x + 10, 42, 9, "#7fefff"); }
     const r = rnd(12); for (let k = 0; k < 18; k++) { const x0 = 16 + r() * 100, y0 = 70 + r() * 6; line(c, k % 3 ? "#ff7a1a" : "#f4c04a", x0, y0, 118 + r() * 60, 66 + r() * 8, 1); }
     R(c, "#c9a24a", 90, 66, 22, 16); R(c, "#e8c868", 90, 66, 22, 3); for (let k = 0; k < 8; k++) R(c, "#a8832e", 92 + k * 2, 70, 1, 12);
-    person(c, 164, 106, { ...FLOYD, arm: "hold" }, 1.1); R(c, "#8a6446", 154, 88, 10, 12); R(c, "#f4efe0", 155, 89, 8, 9);
+    person(c, 164, 106, { ...FLOYD, arm: "hold" }, 1.1); R(c, "#8a6446", 154, 88, 10, 12); R(c, "#2a2f36", 154, 86, 12, 8); disc(c, "#7fefff", 160, 90, 2);
   },
   // the frac pond, a flamingo and something on the hook that is not a fish
   pond: (c) => {
@@ -225,17 +233,20 @@ const SIDE_SCENES: Record<string, (c: C) => void> = {
     person(c, 168, 106, hand("#7a3b8a", null, { arm: "up", hair: "#cfd4d8", glasses: true }), 1.1); R(c, "#f4efe0", 172, 62, 12, 9); text(c, "9", 175, 63, "#c4231c", 7);
     person(c, 26, 106, { ...FLOYD, arm: "point" }, 0.95);
   },
-  // the drone: looking down on the pad, the lost sand truck, the flamingo, and a screen overlay
+  // the drone: over the rim of Mount Pettibone, with something swimming in the lava
   drone: (c) => {
-    R(c, "#6a5238", 0, 0, W, H); const r = rnd(41); for (let i = 0; i < 220; i++) R(c, i % 3 ? "#7a6246" : "#5a4630", r() * W, r() * H, 3, 1);
-    R(c, "#2f6f73", 120, 56, 52, 36); R(c, "#4a9aa0", 124, 60, 44, 28); R(c, "#7ad8c8", 130, 66, 10, 1); R(c, "#7ad8c8", 148, 76, 12, 1);
-    R(c, "#4a4038", 0, 30, W, 14); for (let x = 0; x < W; x += 14) R(c, "#cfd4d8", x, 36, 7, 1);
-    R(c, "#d8bd7e", 20, 12, 40, 14); R(c, "#eef1f4", 84, 54, 20, 12); R(c, "#9aa4ad", 84, 54, 20, 2);
-    sander(c, 34, 24); R(c, "#2f6f73", 0, 0, 0, 0);
-    flamingo(c, 154, 80); for (let k = 0; k < 4; k++) R(c, "rgba(255,255,255,.4)", 144 + k * 4, 84 + k, 3, 1);
-    c.strokeStyle = "#6ff08c"; c.lineWidth = 1; for (const [x, y] of [[28, 6], [150, 6], [28, 96], [150, 96]]) { const sx = x < 90 ? 1 : -1, sy = y < 50 ? 1 : -1; c.beginPath(); c.moveTo(x, y + 14 * sy); c.lineTo(x, y); c.lineTo(x + 14 * sx, y); c.stroke(); }
-    c.strokeStyle = "#ff5a5a"; c.strokeRect(32, 12, 44, 30); text(c, "TRUCK?", 33, 14, "#ff5a5a", 5); text(c, "BAT 3%", 130, 12, "#ff5a5a", 5); text(c, "REC", 34, 90, "#ffffff", 5); disc(c, "#ff3a2a", 30, 92, 2);
-    R(c, "#1b1e23", 84, 38, 24, 5); for (const x of [74, 110]) { R(c, "#d8dce0", x, 36, 14, 2); R(c, "rgba(216,220,224,.35)", x - 2, 34, 18, 6); } R(c, "#2a7cff", 94, 43, 4, 3);
+    sky(c, "#3a1c24", "#c0602c", 60); ground(c, "#4a2e26", 58, "#5a3a2c");
+    const oval = (x: number, y: number, rx: number, ry: number, col: string) => { for (let dy = -ry; dy <= ry; dy++) { const w = rx * Math.sqrt(1 - (dy * dy) / (ry * ry)); R(c, col, x - w, y + dy, w * 2, 1); } };
+    oval(100, 80, 92, 32, "#2a1a16"); oval(100, 80, 80, 25, "#ff5a14"); oval(100, 78, 56, 15, "#ff9a2a");
+    for (let i = 0; i < 26; i++) R(c, "#ffd24a", 34 + ((i * 41) % 132), 66 + ((i * 17) % 28), 4, 1);
+    const g = "#2f7d5b", l = "#c9d86a";
+    for (const [x, rx, ry] of [[132, 13, 8], [154, 9, 6], [170, 5, 4]]) { oval(x, 80, rx + 3, 3, "#ffd24a"); oval(x, 78 - ry / 2, rx, ry, g); }
+    oval(84, 86, 16, 4, "#ffd24a"); for (let k = 0; k < 12; k++) { const x = 84 - k * 2 - Math.sin(k / 4) * 6, y = 84 - k * 4.2; oval(x, y, 7 - k * 0.2, 5, g); oval(x - 3, y, 3, 4, l); }
+    oval(55, 32, 15, 9, g); oval(42, 35, 10, 6, g); oval(43, 39, 9, 3, l);
+    for (const x of [50, 62]) { oval(x, 29, 5, 4, "#0b0d10"); oval(x, 29, 3, 3, "#ffffff"); R(c, "#0b0d10", x - 2, 28, 2, 3); }
+    oval(58, 20, 12, 7, "#f2c41c"); R(c, "#f2c41c", 42, 23, 32, 3); R(c, "#4a2e26", 0, 0, 0, 0);
+    c.strokeStyle = "#6ff08c"; c.lineWidth = 1; for (const [x, y] of [[8, 6], [192, 6], [8, 104], [192, 104]]) { const sx = x < 90 ? 1 : -1, sy = y < 50 ? 1 : -1; c.beginPath(); c.moveTo(x, y + 14 * sy); c.lineTo(x, y); c.lineTo(x + 14 * sx, y); c.stroke(); }
+    text(c, "BAT 3%", 146, 12, "#ff5a5a", 5); text(c, "REC", 24, 98, "#ffffff", 5); disc(c, "#ff3a2a", 17, 101, 2);
   },
   // the gas station: the roller grill, fourteen orders, and the truck to carry them
   store: (c) => {

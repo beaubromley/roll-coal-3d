@@ -1208,7 +1208,6 @@ export class Game {
     if (!m || this.doneIds.has(id) || (this.active && this.active.m.id === id) || this.stack.some((r) => r.m.id === id) || this.cardOpen) return false;
     this.beginMission(m, { ask: true }); return true;
   }
-  onInteract: () => void = () => {};
   /** three save slots: slot 1 is the original save key, so old saves are still there */
   slot = 1;
   static slotKey(n: number) { return n === 1 ? Game.SAVE_KEY : Game.SAVE_KEY + "." + n; }
@@ -2041,6 +2040,6 @@ export class Game {
       return;
     }
     if (!this.started || this.paused || this.ui.panelOpen || !this.nearest) return;
-    this.sfx.click(); this.onInteract(); this.nearest.act();
+    this.sfx.click(); this.nearest.act();
   }
 }

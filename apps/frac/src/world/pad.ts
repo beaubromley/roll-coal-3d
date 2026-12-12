@@ -7,7 +7,6 @@ export interface Item { id: string; name: string; kind: string; x: number; z: nu
 export const ITEMS = L.items as unknown as Item[];
 export const item = (id: string) => ITEMS.find((i) => i.id === id)!;
 export const RED_ZONES = L.redZones;
-export const WELL_ZONE = L.wellZone;
 
 export interface Pad {
   b: Builder;
@@ -97,7 +96,7 @@ export function buildPad(scene: Scene): Pad {
     for (const y of [1.45, 2.35]) { box("orange", x, y - 0.28, z, 0.7, 0.56, 0.7); for (const s of [-1, 1]) { b.cyl("orange", x + s * 0.55, y, z, 0.26, 0.5, { axis: "x" }); b.cyl(c, x + s * 0.88, y, z, 0.62, 0.08, { axis: "x" }); } b.cyl("dsteel", x, y + 0.34, z, 0.62, 0.12); }
     box("orange", x, 2.75, z, 0.9, 0.7, 0.9); b.cyl("orange", x + 0.9, 3.1, z, 0.28, 1.1, { axis: "x" }); b.cyl("orange", x, 3.75, z, 0.45, 0.6); b.cyl(c, x, 4.15, z, 0.62, 0.2);
     b.blocker(x - 0.6, 0, z - 0.6, x + 0.6, 4.2, z + 0.6);
-    sign(w.id, x - 0.1, 4.8, z, 1.3, 0.65, Math.PI / 2, w.color, w.id === "4H" ? "#111111" : "#ffffff", 150);
+    sign(w.id, x - 0.45, 4.8, z, 1.3, 0.65, Math.PI / 2, w.color, w.id === "4H" ? "#111111" : "#ffffff", 150);
   }
   // ---------------- manifolds, missiles, legs ----------------
   const zA = item("zipA"), zB = item("zipB");
@@ -150,7 +149,7 @@ export function buildPad(scene: Scene): Pad {
     b.cyl("steel", t.x, 4.5, t.z, t.w, 9, { tess: 36 }); for (const y of [1.5, 4.5, 7.5]) b.cyl("dsteel", t.x, y, t.z, t.w + 0.2, 0.18, { tess: 36 });
     const dome = MeshBuilder.CreateSphere("dome", { diameter: t.w + 0.1, segments: 24, slice: 0.5 }, scene); dome.position.set(t.x, 9, t.z); dome.scaling.y = 0.45; const dm = new StandardMaterial("domem", scene); dm.diffuseColor = Color3.FromHexString("#39424c"); dm.backFaceCulling = false; dome.material = dm;
     for (let k = 0; k < 5; k++) { const w = (r * 2) * Math.cos((k - 2) * 0.32) * 0.9; b.blocker(t.x - w / 2, 0, t.z - r + k * (t.w / 5), t.x + w / 2, 9, t.z - r + (k + 1) * (t.w / 5)); }
-    sign("BIG AL WATER\nDO NOT DRINK. DO NOT SWIM.", t.x + 1.5, 5.4, t.z - r - 0.15, 8, 2.2, 0, "#e9eef3", "#14253a", 44);
+    sign("SOME HIGH QUALITY H2O", t.x + 1.5, 5.4, t.z - r - 0.15, 8, 2.2, 0, "#e9eef3", "#14253a", 44);
   }
   hose([[-17, 66], [-13, 70], [-6, 69], [-4, 66]]); hose([[-17, 68], [-14, 71], [-5, 70], [-3, 66]]); hose([[-15.4, 62], [-12.5, 61], [-8, 62]], "dsteel"); hose([[-3, 62], [-1.4, 58]]); hose([[0, 62], [1.4, 58]]);
   hose([[-33, 90], [-27, 80]], "blue"); hose([[-70, 90], [-33, 90]], "blue");
@@ -200,7 +199,45 @@ export function buildPad(scene: Scene): Pad {
     for (const u of [-2.8, -1.4, 2.8]) for (const s of [-1, 1]) wheel(x + u, z + s * 1.35, "x", 1.2);
     const tip = V(c.boomTo![0], 17, c.boomTo![1]), foot = V(x, 3.0, z), midp = Vector3.Lerp(foot, tip, 0.55);
     b.beam("white", foot, midp, 0.75, 6); b.beam("steel", midp, tip, 0.5, 6); b.beam("black", tip, V(tip.x, 8.5, tip.z), 0.06, 4); box("yellow", tip.x, 8.0, tip.z, 0.4, 0.6, 0.4);
-    b.beam("dsteel", V(tip.x, 8.0, tip.z), V(tip.x, 4.4, tip.z), 0.35, 8);       // the lubricator hanging over the tree
+    // ---- the truck itself: cab trim, stack, mirrors and lights
+    { const d = west ? -1 : 1, cx = x + d * 5.3, nose = cx + d * 1.12;
+      box("dsteel", nose + d * 0.12, 0.7, z, 0.3, 0.35, 2.7); box("black", nose, 1.15, z, 0.05, 0.65, 1.2);                       // bumper and grille
+      for (const side of [-1, 1]) {
+        box("white", nose + d * 0.02, 1.3, z + side * 0.95, 0.06, 0.24, 0.32);                                                   // headlights
+        box("glass", cx + d * 0.25, 2.1, z + side * 1.26, 1.1, 0.7, 0.05); box("dsteel", cx - d * 0.45, 1.0, z + side * 1.27, 0.04, 1.85, 0.03);   // side window, door seam
+        box("black", nose - d * 0.1, 2.25, z + side * 1.55, 0.1, 0.55, 0.24); box("dsteel", nose - d * 0.1, 2.45, z + side * 1.38, 0.08, 0.06, 0.34);   // mirrors
+        box("dsteel", cx, 0.45, z + side * 1.35, 1.3, 0.1, 0.35);                                                                // cab step
+      }
+      b.cyl("dsteel", x + d * 3.9, 2.75, z + 0.85, 0.3, 2.3); b.cyl("black", x + d * 3.9, 3.95, z + 0.85, 0.36, 0.18);            // exhaust stack
+      box("orange", cx, 3.0, z, 0.35, 0.22, 0.7);                                                                                // beacon bar
+      // the deck: hazard stripes on both ends, toolboxes, handrails, the company name
+      for (const side of [-1, 1]) {
+        for (let k = 0; k < 5; k++) box(k % 2 ? "black" : "orange", x - d * (4.2 - k * 0.22), 0.92, z + side * 1.32, 0.22, 0.86, 0.03);
+        box("dsteel", x + d * 2.1, 0.35, z + side * 1.15, 1.1, 0.55, 0.45);
+        for (const u of [-4.1, -2.9, -1.7]) box("steel", x + d * u, 1.8, z + side * 1.24, 0.06, 0.8, 0.06);
+        box("steel", x - d * 2.9, 2.58, z + side * 1.24, 2.5, 0.06, 0.06);
+        sign("UPSY DAISY CRANE CO.\nDO NOT STAND UNDER IT", x, 1.33, z + side * 1.34, 3.4, 0.8, side < 0 ? 0 : Math.PI, "#f4c04a", "#14100c", 46);
+      }
+      for (let i = 0; i < 4; i++) box("steel", x - d * 4.45, 0.3 + i * 0.4, z, 0.08, 0.07, 0.7);                                  // ladder up the back
+      // the turntable, the operator's cab windows, the counterweight and the winch
+      b.cyl("dsteel", x, 1.9, z, 3.0, 0.2, { tess: 24 });
+      for (const side of [-1, 1]) box("glass", x, 2.3, z + side * 1.12, 1.9, 0.6, 0.04);
+      const tx = c.boomTo![0] - x, tz = c.boomTo![1] - z, len = Math.hypot(tx, tz), ux = tx / len, uz = tz / len;
+      box("dsteel", x - ux * 1.9, 1.85, z - uz * 1.9, 1.5, 1.1, 1.5); box("black", x - ux * 1.9, 2.95, z - uz * 1.9, 1.3, 0.12, 1.3);
+      b.cyl("black", x - ux * 0.9, 3.45, z - uz * 0.9, 0.8, 1.0, { axis: "z", tess: 18 }); for (const side of [-1, 1]) b.cyl("steel", x - ux * 0.9, 3.45, z - uz * 0.9 + side * 0.55, 1.0, 0.08, { axis: "z", tess: 18 });
+    }
+    // ---- the boom: lift ram, collars where the sections slide, the head sheaves, the winch line and the slings
+    { const along = (k: number) => Vector3.Lerp(foot, tip, k), flat = tip.subtract(foot); flat.y = 0; flat.normalize();
+      const ramFoot = V(x + flat.x * 1.45, 2.0, z + flat.z * 1.45), ramHead = along(0.3), ramMid = Vector3.Lerp(ramFoot, ramHead, 0.55);
+      b.beam("dsteel", ramFoot, ramMid, 0.42, 8); b.beam("steel", ramMid, ramHead, 0.24, 8);
+      for (const k of [0.3, 0.55, 0.57]) b.beam("yellow", along(k - 0.012), along(k + 0.012), k < 0.56 ? 0.95 : 0.66, 8);
+      b.beam("black", V(x - flat.x * 0.9, 3.85, z - flat.z * 0.9), V(tip.x, tip.y + 0.3, tip.z), 0.05, 4);
+      b.beam("dsteel", along(0.975), along(1.012), 0.8, 8); b.cyl("black", tip.x, tip.y + 0.15, tip.z, 0.55, 0.16, { axis: "z", tess: 16 });
+      for (const side of [-1, 1]) b.beam("black", V(tip.x, 8.0, tip.z), V(tip.x + side * 0.2, 7.2, tip.z), 0.05, 4);
+      box("red", tip.x, 8.55, tip.z, 0.45, 0.14, 0.45);
+    }
+    // the lubricator, held by the hook and made up on top of the frac tree, with the grease head on top of it
+    b.beam("dsteel", V(tip.x, 8.0, tip.z), V(tip.x, 4.25, tip.z), 0.35, 8); b.cyl("red", tip.x, 4.4, tip.z, 0.6, 0.3); b.cyl("black", tip.x, 8.0, tip.z, 0.5, 0.4);
   }
   { const r = item("lube"); for (let i = 0; i < 4; i++) { const z = r.z - 1.1 + i * 0.72; b.cyl("dsteel", r.x, 0.85, z, 0.38, 4.2, { axis: "x" }); b.cyl("red", r.x + 1.7, 0.85, z, 0.5, 0.3, { axis: "x" }); } for (const u of [-1.4, 1.4]) box("yellow", r.x + u, 0, r.z, 0.2, 0.65, 3); b.blocker(r.x - 2.1, 0, r.z - 1.5, r.x + 2.1, 1.1, r.z + 1.5); }
   for (const id of ["wireline1", "wireline2"]) {
@@ -210,7 +247,18 @@ export function buildPad(scene: Scene): Pad {
     b.cyl("black", w.x, 1.9, w.z + 3.4, 1.7, 1.8, { axis: "x", tess: 24 }); b.cyl("steel", w.x, 1.9, w.z + 3.4, 2.0, 0.12, { axis: "x", tess: 24 });
     for (const s of [-1, 1]) for (const u of [2.4, 3.8]) wheel(w.x + s * 1.35, w.z + u, "z");
     b.blocker(w.x - 1.5, 0, w.z - 5.5, w.x + 1.5, 3.5, w.z + 4.5);
-    b.beam("black", V(w.x, 2.7, w.z + 3.6), V(id === "wireline1" ? -7.2 : 10.8, 0.2, -12), 0.05, 4); hose([[id === "wireline1" ? -7.2 : 10.8, -12], [id === "wireline1" ? -7 : 10.9, -1]], "black", 0.07);
+    // the cable: off the drum, down to a sheave tied back at the foot of the tree, up over the top sheave, and into the grease head
+    { const west = id === "wireline1", [wx, wz] = item(west ? "crane1" : "crane2").boomTo!, side = west ? -1 : 1;
+      const low = V(wx + side * 0.95, 0.5, wz - 0.95), high = V(wx + side * 0.42, 8.5, wz);
+      const sheave = (at: Vector3) => { b.cyl("yellow", at.x, at.y, at.z, 0.62, 0.14, { axis: "z", tess: 18 }); b.cyl("dsteel", at.x, at.y, at.z, 0.18, 0.22, { axis: "z" }); };
+      const cable = (p: Vector3, q: Vector3) => b.beam("black", p, q, 0.07, 5);
+      sheave(low); sheave(high);
+      b.beam("steel", low, V(wx, 0.7, wz), 0.06, 4); b.beam("steel", high, V(wx, 8.2, wz), 0.08, 4);   // the tie-back and the top sheave's bracket
+      cable(V(w.x, 2.75, w.z + 3.4), V(low.x, low.y - 0.3, low.z));                                          // drum to the lower sheave
+      cable(V(low.x + side * 0.31, low.y, low.z), V(high.x + side * 0.31, high.y, high.z));                  // up beside the lubricator
+      cable(V(high.x + side * 0.31, high.y, high.z), V(high.x, high.y + 0.31, high.z));                       // over the top sheave
+      cable(V(high.x, high.y + 0.31, high.z), V(wx, 8.2, wz));                                               // and down into the grease head
+    }
     sign(id === "wireline1" ? "WIRELINE 1\nON DEPTH-ISH" : "WIRELINE 2\nWE HEARD A THING", w.x + (w.x < 0 ? -1.46 : 1.46), 2.35, w.z - 0.4, 3.6, 1.1, w.x < 0 ? Math.PI / 2 : -Math.PI / 2, "#14253a", "#f4c04a", 44);
   }
   // the way into the wireline job: an open door on the east side of truck 1, lit inside, with steps up to it
@@ -247,11 +295,10 @@ export function buildPad(scene: Scene): Pad {
     for (let i = 0; i < it.count!; i++) { const z = it.z - it.d / 2 + step * (i + 0.5); box("dsteel", it.x, 0.8, z, 7, 0.3, step * 0.78); box("dred", it.x + 2, 1.1, z, 2.6, 1.2, step * 0.72); box("blue", it.x - 1.4, 1.1, z, 3, 1.4, step * 0.7); truckCab("white", it.x - 4.6, z, "x", -1); for (const u of [1.6, 3]) for (const s of [-1, 1]) wheel(it.x + u, z + s * step * 0.36, "x", 0.8); b.blocker(it.x - 5.7, 0, z - step * 0.4, it.x + 3.5, 2.7, z + step * 0.4); }
     iron(it.x + 5, -13, -2.8, -13, "dred", 0.34, 0.2); iron(-2.8, -19, -2.8, 19, "dred", 0.3, 0.18);
   }
-  { const t = item("pdtanks"); for (let i = 0; i < 3; i++) { const z = t.z - 4.5 + i * 4.5; box(i === 1 ? "yellow" : "blue", t.x, 0.3, z, 12, 2.7, 3.8, true); box("dsteel", t.x, 3.0, z, 11.8, 0.1, 3.7); } }
+  { const t = item("pdtanks"); for (let i = 0; i < 3; i++) { const z = t.z - 4.5 + i * 4.5; box(i === 1 ? "yellow" : "blue", t.x, 0.3, z, 12, 2.7, 3.8, true); box("dsteel", t.x, 3.0, z, 11.8, 0.1, 3.7); sign("SOME HIGH QUALITY H2O", t.x + 6.04, 1.7, z, 3.5, 0.8, -Math.PI / 2, "#e9eef3", "#14253a", 44); } }
   // ---------------- yards ----------------
   { const r = item("ironrack"); for (let i = 0; i < 6; i++) b.cyl("orange", r.x, 0.5 + (i % 2) * 0.25, r.z - 2.4 + i * 0.95, 0.28, 7.4, { axis: "x" }); for (const u of [-3, 0, 3]) box("dsteel", r.x + u, 0, r.z, 0.25, 0.4, 6); b.blocker(r.x - 3.8, 0, r.z - 2.8, r.x + 3.8, 0.9, r.z + 2.8); }
   { const g = item("grease"); box("yellow", g.x, 0.4, g.z, 1.6, 0.9, 1.6, true); b.cyl("steel", g.x, 1.65, g.z, 0.9, 0.7); for (const s of [-1, 1]) wheel(g.x + s * 0.9, g.z, "z", 0.8); }
-  { const y = item("laydown"); for (let i = 0; i < 6; i++) { const z = y.z - 7.5 + i * 3; box("dsteel", y.x, 0, z, 1.6, 0.35, 1.6); b.cyl("dred", y.x, 0.8, z, 0.7, 0.9); b.cyl("red", y.x + 0.55, 0.95, z, 0.6, 0.08, { axis: "x" }); b.blocker(y.x - 0.8, 0, z - 0.8, y.x + 0.8, 1.3, z + 0.8); } post("LAYDOWN YARD\nNOT A NAP YARD", y.x, y.z - 10.5, 3); }
   { const s = item("shops"); for (const x of [s.x - 1.6, s.x + 1.6]) trailer("red", x, s.z, 14, 2.6, "z", 2.4); }
   // ---------------- camp ----------------
   const camp = (id: string, text: string, m = "offwhite") => { const it = item(id); trailer(m, it.x, it.z, it.w, 3.6, "x", 2.5); for (const u of [-it.w / 3, it.w / 3]) box("glass", it.x + u, 2.1, it.z + 1.82, 1.4, 0.8, 0.07); box("black", it.x, 1.1, it.z + 1.82, 1.1, 2.0, 0.07); for (let k = 0; k < 3; k++) box("steel", it.x, 0, it.z + 2.9 - k * 0.4, 1.4, 0.35 * (k + 1), 0.4); sign(text, it.x, 4.35, it.z + 1.9, Math.min(it.w - 1, 6), 0.9, Math.PI, "#14253a", "#f4c04a", 56); };
@@ -272,8 +319,11 @@ export function buildPad(scene: Scene): Pad {
     // the arm
     box("yellow", 56.2, 0, -87, 0.6, 1.2, 0.6, true);
     for (let k = 0; k < 8; k++) b.slab(k % 2 ? "white" : "red", 55.9 - (k + 1) * 0.95, 1.0, -87.08, 55.9 - k * 0.95, 1.16, -86.92);
+    b.blocker(48.3, 0, -87.2, 56.5, 2.2, -86.8);   // down means down: no walking, hopping or driving through it (go round the end)
   }
-  post("IT'LL FRAC PAD\nAN AI-FIRST OPERATOR", 43.5, -84, 6.5, "#e9eef3", "#14253a");
+  // a hint: what the drone is good for
+  post("DRONE PILOTS: SOMETHING IS SWIMMING\nIN THE TOP OF MOUNT PETTIBONE.\nLOOK DOWN ON THE WAY.", 38, 8, 4.6, "#e9eef3", "#14253a");
+  post("ROADRUNNER PAD", 43.5, -84, 6.5, "#e9eef3", "#14253a");
   for (const id of ["musterA", "musterB"]) { const it = item(id); box("dsteel", it.x, 0, it.z, 0.12, 2.4, 0.12, true); sign("MUSTER POINT", it.x, 2.7, it.z, 2.2, 0.8, 0, "#1d7a3a", "#ffffff", 60); }
   for (const [i, [x, z]] of (L.pickups as [number, number][]).entries()) pickup(x, z, ["white", "white", "dred", "steel", "black"][i % 5]);
   // ---------------- berm, lights, scrub ----------------
@@ -289,11 +339,10 @@ export function buildPad(scene: Scene): Pad {
   const merged = b.finish();
 
   // red paint on the ground
-  const zm = new StandardMaterial("zonem", scene); zm.diffuseColor = Color3.Black(); zm.emissiveColor = Color3.FromHexString("#ff2a1f"); zm.alpha = 0.22; zm.specularColor = Color3.Black();
+  const zm = new StandardMaterial("zonem", scene); zm.diffuseColor = Color3.Black(); zm.emissiveColor = Color3.FromHexString("#ff2a1f"); zm.alpha = 0.22; zm.specularColor = Color3.Black(); zm.zOffset = -8;
   const zone = (id: string, x0: number, x1: number, z0: number, z1: number) => { const mesh = MeshBuilder.CreateGround("zone_" + id, { width: x1 - x0, height: z1 - z0 }, scene); mesh.position.set((x0 + x1) / 2, 0.07, (z0 + z1) / 2); mesh.material = zm; mesh.isPickable = false; mesh.setEnabled(false); return { id, x0, x1, z0, z1, mesh }; };
   const zones = [
     ...RED_ZONES.map((r) => zone(r.id, r.x0, r.x1, r.z0, r.z1)),
-    ...ITEMS.filter((i) => i.kind === "well").map((w) => zone(w.id, w.x + WELL_ZONE.x0, w.x + WELL_ZONE.x1, w.z - WELL_ZONE.halfZ, w.z + WELL_ZONE.halfZ)),
   ];
 
   let spin = 0;

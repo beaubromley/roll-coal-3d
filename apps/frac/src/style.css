@@ -352,4 +352,3 @@ body.touch #dash { top: 130px; }
 body.touch #hudradio { top: 150px; }
 
 /* first-run guide on a phone: under the top HUD, centered */
-body.touch #tut { top: 96px; left: 50%; right: auto; transform: translateX(-50%); max-width: 70vw; width: max-content; }

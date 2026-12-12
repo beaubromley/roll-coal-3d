@@ -1,5 +1,5 @@
 /** The side missions, played out in the 3D world (not as screens over it): fishing the frac pond, the burrito run,
- *  wiping the solar panels, catching the offset well's rods, counting Zero-ish's extension cords, and picking the junk out of the sand.
+ *  wiping the solar panels, catching the offset well's rods, photographing Watts-Up's arc frac, and picking the junk out of the sand.
  *  Each job puts its own things in the world, a readout at the top of the screen, and E prompts on what you can use. X quits. */
 import { Color3, Mesh, MeshBuilder, Scene, StandardMaterial, TransformNode, Vector3 } from "@babylonjs/core";
 import { FX } from "../roles/sound.ts";
@@ -39,13 +39,14 @@ interface Job {
 
 /** how each one plays: shown when you start it */
 export const SIDE_HOW: Record<string, string> = {
+  hours: "Open the computer in the data van or your trailer, pick Pumping hours and recalculate until you hold the belt.",
   pond: "Jump up on the pond berm and face the water. Hold E (or the mouse) to wind up, let go to cast. When the bobber goes under, press again to set the hook, then hold to pull and let go to ease, keeping the line in the green. Six casts.",
   store: "Grab the bag at the counter, then get fourteen burritos to fourteen people on location before they go cold. Your pickup helps. Walk up to each one and press E.",
   solar: "Walk the panel rows and hold E at a panel to wipe it. The wind keeps dusting them back over. Get the farm past eight watts and the investors will call.",
   jacks: "The offset well is throwing its rod string. Watch for the red ring on the ground and be standing in it when the rod comes down. On foot or in the pickup. Three rods on the ground and the goats file a complaint.",
-  arc: "Count every extension cord and diesel generator on Zero-ish's pad: walk up and press E. Sterling walks the pad. Do not let him see you counting: stay out of the red patch in front of him.",
+  arc: "Photograph every capacitor bank and feeder cable on Watts-Up's pad: walk up and press E. Sterling walks the pad. Do not let him catch you: stay out of the red patch in front of him.",
   mine: "Pick the rocks, lunchboxes and work gloves out of the sand piles: walk up and press E. Then press E again to throw it the way you are facing. It only counts if it lands anywhere that is not on a sand pile, so carry it off the edge first. One at a time.",
-  drone: "Fly the drone off location and find the lost sand truck, the Zero-ish generators and the goats. Mouse aims, WASD flies, SPACE up, SHIFT down. E sends it home.",
+  drone: "Fly the drone to the gold beam on Mount Pettibone, climb above the rim and keep the camera on what is swimming until the footage is full. Mouse aims, WASD flies, SPACE up, SHIFT down. E sends it home.",
 };
 
 export class SideJobs {
@@ -338,7 +339,7 @@ function rodLaunch(ctx: SideCtx, k: Kit, finish: Finish): Job {
   return job;
 }
 
-// ================================================================ Zero-ish: count the cords while Sterling is not looking
+// ================================================================ Watts-Up: photograph how it works while Sterling is not looking
 function cordAudit(ctx: SideCtx, k: Kit, finish: Finish): Job {
   const st = ctx.people.find((p) => p.key === "sterling");
   const home = st ? { x: st.x, z: st.z, face: st.face } : null;
@@ -349,9 +350,9 @@ function cordAudit(ctx: SideCtx, k: Kit, finish: Finish): Job {
     const mark = k.marker("#ffb21a"); mark.position.set(x, 1.6, z); spots.push({ x, z, gen, done: false, mark });
   };
   const B = ARC.bale;
-  for (const x of [-6, 0, 6]) add(B.x + x, B.z - 5 + 1.6, true);                       // the generators behind the hay
-  for (let i = 0; i < 6; i++) add(B.x - 10 + i * 4.5, B.z + 4.5 + (i % 2) * 1.2, false); // cords running out from behind the bales
-  for (let i = 0; i < 4; i++) for (const s of [-1, 1]) if ((i + (s > 0 ? 1 : 0)) % 2 === 0) add(ARC.x - 12 + i * 6.5, ARC.z + s * 17, false);   // and along the capacitor banks
+  for (const x of [-6, 0, 6]) add(B.x + x, B.z - 5 + 1.6, true);                       // the capacitor banks behind the hay
+  for (let i = 0; i < 6; i++) add(B.x - 10 + i * 4.5, B.z + 4.5 + (i % 2) * 1.2, false); // feeder cables running out from behind the bales
+  for (let i = 0; i < 4; i++) for (const s of [-1, 1]) if ((i + (s > 0 ? 1 : 0)) % 2 === 0) add(ARC.x - 12 + i * 6.5, ARC.z + s * 17, false);   // and along the electrode bus
   const route = [{ x: ARC.x + 14, z: ARC.z - 8 }, { x: B.x + 2, z: B.z + 9 }, { x: ARC.x - 14, z: ARC.z - 15 }, { x: ARC.x - 14, z: ARC.z + 15 }, { x: ARC.x + 14, z: ARC.z + 12 }];
   const cone = k.node(), HALF = 0.42, RANGE = 15, wedge = k.wedge("#ff2a1a", RANGE, (HALF * 2) / (Math.PI * 2));
   wedge.parent = cone; wedge.rotation.x = Math.PI / 2; wedge.rotation.z = Math.PI / 2 - HALF; wedge.position.y = 0.09;
@@ -362,13 +363,13 @@ function cordAudit(ctx: SideCtx, k: Kit, finish: Finish): Job {
     return Math.abs(a) < HALF;
   };
   const job: Job = {
-    title: "The Extension Cord Audit", score: 0,
-    uses: spots.map((s) => ({ x: s.x, z: s.z, r: 2.6, label: () => (s.gen ? "Count the diesel generator" : "Count the extension cord"), ok: () => !s.done, act: () => {
-      if (sees(ctx.player.pos.x, ctx.player.pos.z)) { strikes++; seen = 1.5; FX.bad(); ctx.say("Sterling", ["What are you counting? Stop counting.", "Those are decorative cords.", "That is a solar generator. It runs on the sun's diesel."][Math.min(2, strikes - 1)]); if (strikes >= 3) finish(job.score, `Escorted off the arc frac after counting ${found}.`); return; }
+    title: "Trade Secrets", score: 0,
+    uses: spots.map((s) => ({ x: s.x, z: s.z, r: 2.6, label: () => (s.gen ? "Photograph the capacitor bank" : "Photograph the feeder cable"), ok: () => !s.done, act: () => {
+      if (sees(ctx.player.pos.x, ctx.player.pos.z)) { strikes++; seen = 1.5; FX.bad(); ctx.say("Sterling", ["Is that a camera? Put it away.", "That hay is proprietary.", "You would not understand it. We barely do."][Math.min(2, strikes - 1)]); if (strikes >= 3) finish(job.score, `Escorted off the arc frac with ${found} pictures.`); return; }
       s.done = true; s.mark.setEnabled(false); found++; job.score += s.gen ? 200 : 100; s.gen ? FX.perfect() : FX.good();
-      if (spots.every((q) => q.done)) finish(job.score + Math.round(t) * 5, `All ${found} counted. Every one of them goes back to diesel. Sterling calls it grid-adjacent.`);
+      if (spots.every((q) => q.done)) finish(job.score + Math.round(t) * 5, `All ${found} shots. Houston stared at them for an hour and asked what a capacitor is.`);
     } })),
-    target() { const [px, pz] = ctx.where(); let best: (typeof spots)[number] | null = null, bd = 1e9; for (const s of spots) if (!s.done) { const d = Math.hypot(s.x - px, s.z - pz); if (d < bd) { bd = d; best = s; } } return best ? { x: best.x, z: best.z, text: "Count the cords and generators. Stay out of Sterling's red patch." } : null; },
+    target() { const [px, pz] = ctx.where(); let best: (typeof spots)[number] | null = null, bd = 1e9; for (const s of spots) if (!s.done) { const d = Math.hypot(s.x - px, s.z - pz); if (d < bd) { bd = d; best = s; } } return best ? { x: best.x, z: best.z, text: "Photograph the banks and cables. Stay out of Sterling's red patch." } : null; },
     step(dt) {
       t -= dt; seen = Math.max(0, seen - dt);
       for (const s of spots) if (!s.done) { s.mark.rotation.y += dt * 2; }
@@ -380,9 +381,9 @@ function cordAudit(ctx: SideCtx, k: Kit, finish: Finish): Job {
         st.h.root.position.set(st.x, 0, st.z); st.h.root.rotation.y = st.face;
         cone.position.set(st.x, 0, st.z); cone.rotation.y = st.face;
       }
-      if (t <= 0) finish(job.score, `Time. You counted ${found} things plugged into diesel. Sterling calls it grid-adjacent.`);
+      if (t <= 0) finish(job.score, `Time. You got ${found} pictures. Houston says it is not enough to copy.`);
     },
-    hud: () => ({ text: `Counted ${found} of ${spots.length}  ·  Strikes ${strikes}/3  ·  ${secs(t)}<br>${seen > 0 ? "STERLING SAW YOU COUNTING" : "Count where Sterling is not looking. His red patch shows where he is."}` }),
+    hud: () => ({ text: `Photos ${found} of ${spots.length}  ·  Strikes ${strikes}/3  ·  ${secs(t)}<br>${seen > 0 ? "STERLING SAW THE CAMERA" : "Shoot where Sterling is not looking. His red patch shows where he is."}` }),
     stop() { k.clear(); if (st && home) { st.x = home.x; st.z = home.z; st.face = home.face; st.spd = 0; st.h.root.position.set(home.x, 0, home.z); } },
   };
   return job;

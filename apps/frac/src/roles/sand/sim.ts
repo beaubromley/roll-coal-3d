@@ -1,6 +1,6 @@
 /** Job 5, the sand trucks. Trucks run from the sand mine to the silos. They get stuck, fall asleep, get lost, go flat and stop for lunch, and you drive out and sort it.
  *  Approval is how full the silos are. Pure simulation: the 3D side only draws it and tells it when you are helping a truck. */
-/** the long way round: out of the sand mine, west past the frac pond, down past Zero-ish, back along the lease road and up the west side of the pad */
+/** the long way round: out of the sand mine, west past the frac pond, down past Watts-Up, back along the lease road and up the west side of the pad */
 export const ROUTE: [number, number][] = [[-30, 214], [-30, 196], [-170, 196], [-170, 124], [-262, 124], [-262, -80], [-66, -80], [-66, 96], [-27, 96], [-12, 91], [4, 89]];
 const SEG = ROUTE.slice(1).map((p, i) => Math.hypot(p[0] - ROUTE[i][0], p[1] - ROUTE[i][1]));
 export const ROUTE_LEN = SEG.reduce((a, b) => a + b, 0);

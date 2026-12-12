@@ -20,7 +20,6 @@
 <link rel="stylesheet" href="../../packages/ui/src/keycard.css" />
 <link rel="stylesheet" href="../../packages/ui/src/touch.css" />
 <link rel="stylesheet" href="../../packages/ui/src/report.css" />
-<link rel="stylesheet" href="../../packages/ui/src/tutorial.css" />
 <link rel="stylesheet" href="../../packages/ui/src/pause.css" />
 <style>
   :root {
@@ -256,7 +255,6 @@
   #storyBar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 4px 0; }
   #storyDots i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; background: #2a3550; } #storyDots i.on { background: var(--gold); }
   #story button { font-family: 'Press Start 2P', ui-monospace, monospace; font-size: 12px; letter-spacing: 1px; background: var(--gold); color: #111; border: 0; border-radius: 4px; padding: 12px 18px; cursor: pointer; } #story button.alt { background: transparent; color: #93a4b5; border: 1px solid #44566c; }
-  body.touch #tut { top: 6px; left: auto; right: 74px; transform: none; max-width: 40vw; padding: 6px 10px 8px; } body.touch #tut .tt { font-size: 14px; }
 
   body.touch { overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   body.touch #mission { left: max(12px, env(safe-area-inset-left)); top: 8px; max-width: 40vw; }
@@ -282,7 +280,6 @@
   /* switching what you hold: right above RUN, with the use button (call, fire, cast) stacked above it */
   body.touch #itembar { left: auto !important; top: auto !important; transform: none !important; right: max(14px, env(safe-area-inset-right)) !important; bottom: calc(max(18px, env(safe-area-inset-bottom)) + 218px) !important; flex-direction: column-reverse !important; align-items: stretch; }
   body.touch #itembar button { min-width: 96px; min-height: 42px; height: 42px; padding: 0 10px; font-size: 14px; } body.touch #itembar button[data-use] { font-size: 17px; }
-  body.touch #tut { top: 54px; right: auto; left: 50%; transform: translateX(-50%); max-width: 36vw; }
   /* an upright phone (how most people will hold it): narrow columns either side of the pause button, messages below them */
   /* sideways, the figures sit just left of the stacked buttons */
   @media (orientation: landscape) { body.touch #status { right: calc(max(14px, env(safe-area-inset-right)) + 122px); width: 238px; column-gap: 6px; } body.touch #itembar { width: 112px; min-width: 0 !important; } body.touch #itembar button { min-width: 0; padding: 0 4px; } body.touch #itembar button small { font-size: 8px; letter-spacing: 0; } }
@@ -291,7 +288,6 @@
     body.touch #status { width: 162px; display: block; text-align: right; } body.touch #status > #wellstats * { font-size: 12px !important; } body.touch #status > #wellstats { white-space: normal; }
     body.touch #status > .bar { margin-top: 2px; } body.touch #status > .bar .lbl { width: 62px; } body.touch #status > .bar .track { width: 46px; }
     body.touch #logbtn { top: 144px; }
-    body.touch #tut { top: 262px; max-width: 80vw; width: max-content; }
     body.touch #tbhint { right: max(14px, env(safe-area-inset-right)); bottom: calc(max(18px, env(safe-area-inset-bottom)) + 286px); max-width: 60vw; }
     body.touch #alert { top: 230px; max-width: 92vw; }
     body.touch #itembar button { min-height: 54px; height: 54px; min-width: 112px; font-size: 16px; }
@@ -407,7 +403,6 @@
   <div id="toast" class="shadowtext"></div>
 </div>
 
-<div id="tut" style="display:none"><div class="ts"></div><div class="tt"></div><button id="tutSkip">SKIP (K)</button></div>
 <div id="touch">
   <div id="lookzone"></div>
   <div id="joyzone"><div id="joybase"><div id="joyknob"></div></div></div>

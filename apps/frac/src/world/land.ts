@@ -1,4 +1,4 @@
-/** Everything past the pad: flat West Texas under a banded caprock, and Zero-ish Completions fracking with lightning.
+/** Everything past the pad: flat West Texas under a banded caprock, and Watts-Up Completions fracking with lightning.
  *  +x east, +z north, meters. The ground is flat everywhere you can walk; the caprock is out beyond the world's edge. */
 import { Color3, Mesh, MeshBuilder, PointLight, Scene, StandardMaterial, TransformNode, Vector3 } from "@babylonjs/core";
 import { ROUTE as SAND_ROUTE } from "../roles/sand/sim.ts";
@@ -6,6 +6,8 @@ import { Builder } from "@rcmh2/engine/builder";
 
 /** the lightning outfit: the coil, its victim well, and where you can stand and meddle */
 export const ARC = { x: -222, z: 6, well: { x: -197, z: 6 }, button: { x: -186, z: -12 }, sign: { x: -160, z: 14 }, bale: { x: -214, z: -42 }, boss: { x: -182, z: -6 } };
+/** hidden in the gap between the two rock walls, on the way to Mount Pettibone: only the drone gets a look */
+export const LOST = { x: 106, z: 390 };
 /** where the inflatable flamingo has drifted to */
 export const flamingoAt: [number, number] = [-112, 104];
 export const SPOTS = {
@@ -72,7 +74,7 @@ export function buildLand(scene: Scene): Land {
 
   // ---------------- dirt roads out to everything ----------------
   const road = (x0: number, z0: number, x1: number, z1: number) => b.slab("road", Math.min(x0, x1) - (x0 === x1 ? 3 : 0), 0, Math.min(z0, z1) - (z0 === z1 ? 3 : 0), Math.max(x0, x1) + (x0 === x1 ? 3 : 0), 0.03, Math.max(z0, z1) + (z0 === z1 ? 3 : 0));
-  road(-165, -80, -66, -80); road(-165, -77, -165, 6); road(-168, 6, -142, 6);      // to Zero-ish
+  road(-165, -80, -66, -80); road(-165, -77, -165, 6); road(-168, 6, -142, 6);      // to Watts-Up
   road(-32, 102, -32, 212); road(55, -196, 62, -196);
   for (let i = 1; i < SAND_ROUTE.length; i++) { const [ax, az] = SAND_ROUTE[i - 1], [bx, bz] = SAND_ROUTE[i]; if (ax === bx || az === bz) road(ax, az, bx, bz); }   // the sand trucks' long way round                               // sand mine, gas station
 
@@ -202,7 +204,7 @@ export function buildLand(scene: Scene): Land {
     for (const u of [-6, 6]) box("dsteel", 66, 0, z + u, 0.35, 4.2, 0.35, true); box("white", 66, 4.2, z, 7, 0.5, 15); box("red", 66, 4.45, z, 7.2, 0.18, 15.2);
     for (const u of [-3, 3]) { box("dsteel", 66, 0, z + u, 1, 0.15, 2); box("red", 66, 0.15, z + u, 0.6, 1.5, 0.9, true); box("offwhite", 66, 1.0, z + u, 0.65, 0.5, 0.7); }
     box("offwhite", x - 5.7, 0, z + 6.6, 1.2, 2, 1.8, true); sign("ICE", x - 6.35, 1.3, z + 6.6, 1.2, 0.7, Math.PI / 2, "#2457b8", "#ffffff", 80);
-    post("DIESEL  $ASK\nBURRITO  $11\nNAP  FREE", 58, -214, 3.6, 0, "#e9ecef", "#14253a", 1.9);
+    post("DIESEL: MP\nBURRITOS: $11\nREGRETS: INCLUDED", 58, -214, 4.2, 0, "#e9ecef", "#14253a", 1.9);
   }
   // ---------------- water tower ----------------
   { const x = 108, z = -150;
@@ -211,7 +213,7 @@ export function buildLand(scene: Scene): Land {
     sign("PETTIBONE, TX\nPOP. 11", x - 5.3, 20.6, z, 7.4, 3.2, Math.PI / 2, "#e9ecef", "#14253a", 60);
   }
 
-  // ---------------- ZERO-ISH COMPLETIONS: the arc frac ----------------
+  // ---------------- WATTS-UP COMPLETIONS: the arc frac ----------------
   const { x: cx, z: cz } = ARC;
   box("steel", cx + 8, 0, cz, 62, 0.06, 58);                                                    // a suspiciously clean white pad
   for (let i = 0; i < 4; i++) b.cyl("dsteel", cx, 1 + i * 0.5, cz, 11 - i * 1.6, 0.6, { tess: 24 });
@@ -237,15 +239,31 @@ export function buildLand(scene: Scene): Land {
     for (const s of [-2, 2]) b.beam("dsteel", V(x + s, 0, z), V(x + s * 0.3, 16, z), 0.3, 5); box("dsteel", x, 15, z, 6, 0.3, 0.4);
     for (const s of [-2.6, 2.6]) b.beam("black", V(x + s, 15.2, z), V(x + s - 24, 15.2, z + 14), 0.08, 3); }
   for (const s of [-2.6, 2.6]) b.beam("black", V(cx - 34 + s, 15.2, cz + 30), V(cx - 12 + s, 5, cz + 21), 0.08, 3);
-  // white trailers, the console with the big button, and what is behind the hay
+  // white trailers, the console with the big button, and the trade secret behind the hay: the capacitor banks
   for (let i = 0; i < 3; i++) { const x = cx + 26, z = cz + 10 + i * 5.4; box("white", x, 0.8, z, 11, 2.6, 3.2, true); box("lime", x, 2.9, z - 1.63, 10.4, 0.16, 0.06); for (const u of [-3, 3]) box("glass", x + u, 1.8, z - 1.63, 1.6, 0.8, 0.06); }
   { const { x, z } = ARC.button; box("white", x, 0, z, 1.4, 1.1, 1.4, true); b.cyl("red", x, 1.32, z, 0.8, 0.42, { tess: 18 }); post("DO NOT", x, z + 1.4, 1.8, 0, "#b3231c", "#ffffff", 0.7); }
   for (let i = 0; i < 6; i++) { const x = ARC.bale.x - 6 + (i % 3) * 5, z = ARC.bale.z + (i < 3 ? 0 : 2.2); b.cyl("straw", x, 1.4, z, 2.8, 4.6, { axis: "x", tess: 16 }); b.blocker(x - 2.3, 0, z - 1.4, x + 2.3, 2.8, z + 1.4); }
-  for (let i = 0; i < 3; i++) { const x = ARC.bale.x - 6 + i * 6, z = ARC.bale.z - 5; box("green", x, 0.3, z, 4.6, 2.2, 2.2, true); b.cyl("black", x - 1.4, 3.1, z, 0.4, 1.4); }
-  post("ZERO-ISH COMPLETIONS\nTHE ARC FRAC\nNO WATER. NO SAND. NO PUMPS.\nNO PRODUCTION DATA.", ARC.sign.x, ARC.sign.z, 9, Math.PI / 2, "#e9f7ee", "#1d7a3a", 3.2);
+  for (let i = 0; i < 3; i++) { const x = ARC.bale.x - 6 + i * 6, z = ARC.bale.z - 5; box("white", x, 0.3, z, 4.6, 1.6, 2.2, true); box("lime", x, 1.5, z + 1.12, 4.4, 0.16, 0.06); for (let k = 0; k < 8; k++) { const cx2 = x - 1.65 + (k % 4) * 1.1, cz2 = z - 0.5 + Math.floor(k / 4); b.cyl("steel", cx2, 2.45, cz2, 0.75, 1.1, { tess: 14 }); b.cyl("copper", cx2, 3.1, cz2, 0.34, 0.22, { tess: 10 }); b.sphere("neon", cx2, 3.32, cz2, 0.22, 8); } }
+  post("WATTS-UP COMPLETIONS\nTHE ARC FRAC\nNO WATER. NO SAND. NO PUMPS.\nNO PRODUCTION DATA.", ARC.sign.x, ARC.sign.z, 9, Math.PI / 2, "#e9f7ee", "#1d7a3a", 3.2);
+
+  // ---------------- the lost sand truck, not as lost as advertised ----------------
+  { const { x, z } = LOST, at = (m: string, u: number, y0: number, v: number, w: number, h: number, d: number) => box(m, x + u, y0, z + v, w, h, d);
+    at("red", 6.6, 0.9, 0, 2.4, 2.4, 2.6); at("glass", 7.83, 2.1, 0, 0.05, 0.8, 2.2); at("dsteel", 0, 0.8, 0, 12.6, 0.35, 2.2);
+    for (const u of [-4, -0.6, 2.8]) { at("white", u, 2.0, 0, 3.2, 1.5, 2.5); b.cyl("white", x + u, 1.6, z, 1.9, 0.9, { tess: 4, dia2: 2.9 }); at("dsteel", u, 3.5, 0, 1.0, 0.14, 1.0); }
+    for (const u of [-5.4, -4.2, 4.6, 6, 7.2]) for (const s of [-1.25, 1.25]) b.cyl("black", x + u, 0.55, z + s, 1.1, 0.45, { axis: "z", tess: 14 });
+    // the driver: a lawn chair, an umbrella, a cooler and no intention of going back
+    at("sand", -2, 0.02, -5.5, 8, 0.05, 4.5);
+    at("blue", -2, 0.45, -5.4, 0.9, 0.12, 0.9); at("blue", -2, 0.5, -4.95, 0.9, 0.9, 0.1); for (const u of [-2.4, -1.6]) at("steel", u, 0, -5.4, 0.08, 0.45, 0.8);
+    at("yellow", -2, 0.57, -5.35, 0.55, 0.65, 0.35); b.sphere("siding", x - 2, 1.45, z - 5.35, 0.42, 10); b.sphere("white", x - 2, 1.62, z - 5.35, 0.44, 10); for (const u of [-2.15, -1.85]) at("dsteel", u, 0.45, -6.05, 0.2, 0.18, 0.9);
+    b.cyl("steel", x - 3.4, 1.5, z - 5.4, 0.12, 3.0); b.cyl("pink", x - 3.4, 3.05, z - 5.4, 3.4, 0.6, { tess: 10, dia2: 0.2 });
+    at("red", -0.6, 0.05, -5.8, 1.0, 0.6, 0.7); at("white", -0.6, 0.65, -5.8, 1.04, 0.14, 0.74);
+    post("NOT LOST.\nRETIRED.", x + 3.6, z - 6, 3.4, 0, "#fff3c4", "#7a1d12", 1.6);
+  }
+  // hints for things worth finding
+  post("LOOSE FLAMINGO\nWADE OUT AND GRAB IT\nIT LOOKS GOOD ON A BELT LOOP", -101, 66, 4.6, 0, "#ffe1ee", "#a01a5a", 1.9);
 
   // ---------------- brush ----------------
-  const clear: [number, number, number, number][] = [[-74, 74, -100, 112], [-260, -150, -56, 44], [-168, -74, 60, 124], [-96, 70, 194, 290], [114, 156, 46, 102], [-190, -90, -192, -108], [52, 96, -222, -178], [96, 120, -162, -138], [46, 58, -240, -90], [-172, -64, -86, 12], [-38, -26, 100, 214], [150, 240, -70, 56], [84, 180, 140, 208]];
+  const clear: [number, number, number, number][] = [[-74, 74, -100, 112], [-260, -150, -56, 44], [-168, -74, 60, 124], [-96, 70, 194, 290], [114, 156, 46, 102], [-190, -90, -192, -108], [52, 96, -222, -178], [96, 120, -162, -138], [46, 58, -240, -90], [-172, -64, -86, 12], [-38, -26, 100, 214], [150, 240, -70, 56], [84, 180, 140, 208], [90, 124, 376, 402]];
   for (let i = 0; i < 1100; i++) {
     const a = R() * Math.PI * 2, r = 60 + Math.sqrt(R()) * 330, x = Math.cos(a) * r, z = Math.sin(a) * r;
     if (clear.some(([x0, x1, z0, z1]) => x > x0 && x < x1 && z > z0 && z < z1)) continue;

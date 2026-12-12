@@ -20,8 +20,6 @@ export class SandJob {
   private placeSolids(i: number, on: boolean, x: number, z: number, yaw: number) {
     [5, 3, 1, -1, -3, -5, -7, -9].forEach((o, k) => { const b = this.solidsFor(i)[k], cx = x + Math.sin(yaw) * o, cz = z + Math.cos(yaw) * o; b.x0 = cx - 1.5; b.x1 = cx + 1.5; b.z0 = cz - 1.5; b.z1 = cz + 1.5; b.y0 = 0; b.y1 = on ? 3.6 : 0; });
   }
-  /** a truck model for other jobs (the lost truck in the drone job is one of these) */
-  model(i: number) { return this.rig(i); }
   get active() { return !!this.run; }
   get canFinish() { return !!this.run && this.run.stage >= this.min; }
 
@@ -33,7 +31,7 @@ export class SandJob {
     addEventListener("keydown", this.key);
   }
   private key = (e: KeyboardEvent) => { if (e.repeat) return; if (e.code === "KeyX") this.quit(); };
-  stop() { removeEventListener("keydown", this.key); this.el?.remove(); this.el = null; this.run = null; this.rigs.forEach((r) => r.root.setEnabled(false));   /* forEach: the list has a gap (the drone job borrows truck 12) */ this.solids.forEach((_, i) => this.placeSolids(i, false, 0, 0, 0)); }
+  stop() { removeEventListener("keydown", this.key); this.el?.remove(); this.el = null; this.run = null; this.rigs.forEach((r) => r.root.setEnabled(false));   /* forEach: the list can have gaps */ this.solids.forEach((_, i) => this.placeSolids(i, false, 0, 0, 0)); }
   /** the one way out: past the target stage it finishes the job, before it you just leave */
   quit() { if (!this.run) return; if (this.canFinish) { this.finish(); return; } const s = this.stats; this.stop(); this.hooks.quit(s); }
   finish() { if (!this.canFinish) return; const s = this.stats; this.stop(); this.hooks.done(s); }

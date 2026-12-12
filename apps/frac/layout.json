@@ -35,8 +35,8 @@
 
     { "id": "acc12", "name": "Accum. 1+2", "kind": "accum", "x": 13, "z": -13.5, "w": 3, "d": 5, "wells": ["1H", "2H"] },
     { "id": "acc345", "name": "Accum. 3+4+5", "kind": "accum", "x": 13, "z": 7, "w": 3, "d": 8, "wells": ["3H", "4H", "5H"] },
-    { "id": "crane1", "name": "Crane 1", "kind": "crane", "x": -12.5, "z": 2, "w": 9, "d": 4.5, "boomTo": [-1.2, -8] },
-    { "id": "crane2", "name": "Crane 2", "kind": "crane", "x": 15, "z": -4.5, "w": 9, "d": 4.5, "boomTo": [1.2, 0] },
+    { "id": "crane1", "name": "Crane 1", "kind": "crane", "x": -12.5, "z": 2, "w": 9, "d": 4.5, "boomTo": [0, -9] },
+    { "id": "crane2", "name": "Crane 2", "kind": "crane", "x": 15, "z": -4.5, "w": 9, "d": 4.5, "boomTo": [0, 0] },
     { "id": "lube", "name": "Lubricators", "kind": "wireline", "x": -12, "z": -5, "w": 4, "d": 3 },
     { "id": "wireline1", "name": "Wireline 1", "kind": "wireline", "x": -9, "z": -36, "w": 3.4, "d": 9 },
     { "id": "wireline2", "name": "Wireline 2", "kind": "wireline", "x": 9, "z": -36, "w": 3.4, "d": 9 },
@@ -47,7 +47,6 @@
     { "id": "ironrack", "name": "Iron rack", "kind": "yard", "x": -34, "z": 24, "w": 8, "d": 6 },
     { "id": "grease", "name": "Grease", "kind": "yard", "x": -22, "z": 18, "w": 2.5, "d": 2.5 },
 
-    { "id": "laydown", "name": "Laydown yard", "kind": "yard", "x": 22, "z": -36, "w": 6, "d": 18 },
     { "id": "shops", "name": "Shop trailers", "kind": "camp", "x": 31, "z": -36, "w": 6, "d": 15 },
     { "id": "guns", "name": "Gun trailer", "kind": "explosive", "x": -58, "z": -36, "w": 8, "d": 4 },
     { "id": "bunk", "name": "Crew trailer", "kind": "camp", "x": -32, "z": -60, "w": 10, "d": 4 },
@@ -70,14 +69,13 @@
   "roadWidth": 6,
   "redZones": [
     { "id": "iron", "name": "Iron (any pumping)", "x0": -18, "x1": 18, "z0": 22, "z1": 60 },
-    { "id": "zip", "name": "Manifolds (any pumping)", "x0": 1.5, "x1": 8, "z0": -22, "z1": 22 },
+    { "id": "wells", "name": "Wellheads and manifolds (any pumping)", "x0": -6, "x1": 9, "z0": -23, "z1": 22 },
     { "id": "pd", "name": "Pump-down (while pumping down)", "x0": -35, "x1": -22, "z0": -25, "z1": -7 },
     { "id": "pdline", "name": "Pump-down iron", "x0": -22, "x1": -4, "z0": -15, "z1": -11 }
   ],
-  "wellZone": { "x0": -4, "x1": 1.5, "halfZ": 3.5 },
   "offPad": [
     { "name": "Mrs. Pettibone's old well, 250 m", "side": "east", "at": 40 },
-    { "name": "Zero-ish Completions", "side": "west", "at": 20 },
+    { "name": "Watts-Up Completions", "side": "west", "at": 20 },
     { "name": "Frac pond", "side": "west", "at": 90 },
     { "name": "Sand mine road", "side": "north", "at": -40 },
     { "name": "Lease road to gas station", "side": "south", "at": 38 }

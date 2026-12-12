@@ -35,7 +35,7 @@ import { askBox } from "./menu/askbox.ts";
 import { playClassic } from "./menu/classic.ts";
 import { openVanWall, type VanData } from "./world/vanscreens.ts";
 import { claim, standings, drawBelt, BELT_HOURS, RECORD_HOURS, HOUR_METHODS } from "./hours.ts";
-import { dress, wear, worn, unlockedBy } from "./gear.ts";
+import { dress, wear, wearingIt, unlockedBy } from "./gear.ts";
 import { Tutorial } from "@rcmh2/ui/tutorial";
 import { sheetHtml } from "@rcmh2/ui/report";
 import { recordFrac, readyPair } from "@rcmh2/ui/campaign";
@@ -406,7 +406,7 @@ function computer(where: "van" | "trailer") {
 }
 function hours(where: "van" | "trailer") {
   const c = claim(troubles, hourStep), last = HOUR_METHODS.length - 1;
-  if (c.hours >= BELT_HOURS && !unlocked().includes("belt")) { award("belt"); if (!worn().belt) wear("belt"); dress(player.body, unlocked()); sfx.good(); setTimeout(() => say("Preston", "Hmm. We may have to take a look at that calculation.", false, 7), 1400); }
+  if (c.hours >= BELT_HOURS && !unlocked().includes("belt")) { award("belt"); if (!wearingIt("belt")) wear("belt"); dress(player.body, unlocked()); sfx.good(); setTimeout(() => say("Preston", "Hmm. We may have to take a look at that calculation.", false, 7), 1400); }
   if (c.step === last) award("legal");
   const champ = unlocked().includes("belt"), board = standings(c.hours, champ);
   const rows = board.map((r, i) => `<div class="row${r.you ? " you" : ""}"><span>${i + 1}. ${r.name}${i ? "" : r.you ? " (holds the belt)" : " (has the belt)"}</span><b>${r.hours.toFixed(1)} h</b></div>`).join("");
@@ -678,7 +678,7 @@ quip(ARC.well.x + 4, ARC.well.z, 4, "Inspect the well", "The well", ["It is warm
 uses.push({ x: ARC.button.x, z: ARC.button.z, r: 2.6, label: () => "Press the DO NOT button", act: () => { land.strike(); say("Sterling", "That button is for investors only! ...Did you like it, though?", false, 6); } });
 // out around the section
 const out = (p: { x: number; z: number }, r: number, label: string, who: string, lines: string[]) => quip(p.x, p.z, r, label, who, lines);
-uses.push({ get x() { return flamingoAt[0]; }, get z() { return flamingoAt[1]; }, r: 5, label: () => "Catch the flamingo", ok: () => land.flamingoHere() && !cars.active, act: () => { land.catchFlamingo(); award("flamingo"); wear("flamingo"); dress(player.body, unlocked()); sfx.good(); say("Smoothie", "You caught the flamingo. It is around your waist now. The pond is just a pond.", false, 7); } });
+uses.push({ get x() { return flamingoAt[0]; }, get z() { return flamingoAt[1]; }, r: 5, label: () => "Catch the flamingo", ok: () => land.flamingoHere() && !cars.active, act: () => { land.catchFlamingo(); award("flamingo"); if (!wearingIt("flamingo")) wear("flamingo"); dress(player.body, unlocked()); sfx.good(); say("Smoothie", "You caught the flamingo. It is around your waist now. The pond is just a pond.", false, 7); } });
 out(SPOTS.pond, 7, "Look at the frac pond", "Frac pond", ["Something rings the surface. It is not saying what it is.", "The pond has been here longer than the lease."]);
 out(SPOTS.mine, 9, "Look at the sand mine", "Local sand", ["A mountain of sand, half a mile from a location waiting on sand."]);
 out({ x: SPOTS.wet.x, z: SPOTS.wet.z - 9 }, 6, "Squeeze a handful", "Wet sand", ["It holds a snowball shape. Your blender does not want a snowball.", "Eight percent moisture. You are buying water at sand prices, to add to water."]);

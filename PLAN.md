@@ -158,3 +158,7 @@ Things Completions does that Drilling does not: pixel-art title scene, story car
 ## Loading, redone (2026-12-12)
 
 The hidden-frame preloading is gone: it put two games in one page, left cards stuck on LOADING and errored when switching. The cards are now plain links, each game loads as its own page with its own loading screen, and the hub only asks the browser to fetch the likely game's files into cache. The bigger fault was the bundle: each game page made about 550 requests for tiny Babylon files. `vite.config.ts` now groups Babylon into one file (about 25 to 40 requests a page). A page left open across a deploy reloads once if a file is gone. Switching halves saves the run first; the end screens warn about an unposted score.
+
+## Hats and gear split (2026-12-12)
+
+Drilling unlocks every hat; Completions unlocks everything else, one item to a place (face, neck, back, waist, hands, feet, suit): aviator glasses, gold chain, red shop rag, necktie, well log cape, giant wrench, sand sack, golf club, jetpack, fanny pack, flamingo float, championship belt, work gloves, spur boots, boots on fire, white coveralls. No recolored hard hats. The character is shared, so hats and gear are worn together in both games. Item shapes are in `packages/engine/src/gearparts.ts`, the catalog in `packages/ui/src/gear.ts`.

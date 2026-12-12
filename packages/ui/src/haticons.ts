@@ -31,5 +31,15 @@ export const hatIcon = (id: HatKind, tint?: { shell: string; ridge: string }) =>
 export const beltIcon = `<svg viewBox="0 0 64 64" width="34" height="34" aria-hidden="true"><rect x="4" y="24" width="56" height="16" rx="3" fill="#1c1410" stroke="#0b0e12" stroke-width="1.6"/><ellipse cx="32" cy="32" rx="15" ry="13" fill="#f4c04a" stroke="#0b0e12" stroke-width="1.6"/><ellipse cx="32" cy="32" rx="10" ry="8.5" fill="#c8951e"/><circle cx="32" cy="32" r="3.6" fill="#d62839"/></svg>`;
 /** the flamingo pool float: a pink ring with a neck and a head */
 export const floatIcon = `<svg viewBox="0 0 64 64" width="34" height="34" aria-hidden="true"><ellipse cx="32" cy="42" rx="24" ry="10" fill="none" stroke="#ff6fae" stroke-width="9"/><rect x="40" y="14" width="6" height="22" rx="3" fill="#ff6fae" transform="rotate(14 43 25)"/><circle cx="47" cy="14" r="6" fill="#ff6fae"/><rect x="50" y="13" width="9" height="3" fill="#222"/></svg>`
+/** the things that are not hats */
+export const slotIcon = (slot: string, color: string) => `<svg viewBox="0 0 64 64" width="34" height="34" aria-hidden="true" fill="${color}" stroke="#0b0e12" stroke-width="2">${({
+  face: '<circle cx="19" cy="32" r="12"/><circle cx="45" cy="32" r="12"/><path d="M29 28h6" fill="none"/>',
+  neck: '<path d="M14 14c4 30 32 30 36 0h-9c-4 16-14 16-18 0z"/><circle cx="32" cy="45" r="8"/>',
+  back: '<rect x="18" y="12" width="28" height="40" rx="9"/><path d="M24 12v-5M40 12v-5" fill="none"/>',
+  waist: '<rect x="5" y="26" width="54" height="12" rx="4"/><rect x="24" y="22" width="16" height="20" rx="4"/>',
+  hands: '<path d="M20 56V30l-6-10 6-4 6 9V10h7v16-18h7v18-14h7v34c0 6-4 10-10 10z"/>',
+  feet: '<path d="M20 8h18v30l18 8v10H20z"/>',
+  suit: '<path d="M22 8h20l12 10-6 9-5-3v34H35l-3-16-3 16H21V24l-5 3-6-9z"/>',
+} as Record<string, string>)[slot] ?? ""}</svg>`;
 /** the locked slot */
 export const hatLocked = `<svg viewBox="0 0 64 64" width="34" height="34" aria-hidden="true"><rect x="16" y="29" width="32" height="25" rx="4" fill="#6a7688"/><path d="M23 29v-7a9 9 0 0 1 18 0v7" fill="none" stroke="#6a7688" stroke-width="5"/><circle cx="32" cy="41" r="4" fill="#141a24"/></svg>`;

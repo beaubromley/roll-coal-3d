@@ -4,7 +4,7 @@ import { saves } from "@rcmh2/ui/saves";
 import { readyPair } from "@rcmh2/ui/campaign";
 import { openBoards, postCombined } from "@rcmh2/ui/boards";
 import { profile, gearItem, GAME_NAME } from "@rcmh2/ui/gear";
-import { hatIcon, beltIcon, floatIcon } from "@rcmh2/ui/haticons";
+import { hatIcon } from "@rcmh2/ui/haticons";
 import { openFeedback } from "@rcmh2/ui/feedback";
 
 /** The hub: two cards, Drilling and Completions. Keys 1 and 2 (or the arrows and Enter) pick one. */
@@ -86,10 +86,10 @@ function refresh() {
   if (pair) { bb.textContent = "POST COMBINED SCORE"; bb.onclick = () => postCombined(refresh); }
   // the shared character
   const p = profile.read(), item = gearItem(p.head), parts: string[] = [];
-  const icon = item?.hat ? hatIcon(item.hat, item.style) : "";
+  const icon = item?.hat ? hatIcon(item.hat) : "";
   if (item) parts.push(item.name);
-  if (p.float) parts.push("Flamingo Float"); else if (p.belt) parts.push("Championship Belt");
-  document.getElementById("badge")!.innerHTML = icon + (p.float ? floatIcon : p.belt ? beltIcon : "") + "<span>" + (p.name ? "<b>" + esc(p.name) + "</b> \u00b7 " : "") + esc(parts.join(" + ")) + "</span>";
+  for (const id of Object.values(p.gear)) { const g = id ? gearItem(id) : undefined; if (g) parts.push(g.name); }
+  document.getElementById("badge")!.innerHTML = icon + "<span>" + (p.name ? "<b>" + esc(p.name) + "</b> \u00b7 " : "") + esc(parts.join(" + ")) + "</span>";
 }
 refresh();
 addEventListener("pageshow", refresh);

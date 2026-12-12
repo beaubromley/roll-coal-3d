@@ -2,9 +2,9 @@
  *  (missions, side missions, scores, achievements, gear, controls), each page with its own count. */
 import { MISSIONS, ACHIEVEMENTS, bests, unlocked, visited, type MissionId, type Stat } from "../missions.ts";
 import { SIDE_MISSIONS, sideName } from "../sidemissions.ts";
-import { GEAR, owns, worn, wear } from "../gear.ts";
+import { GEAR, owns, wear, wearingIt } from "../gear.ts";
 import { unlockLine } from "@rcmh2/ui/gear";
-import { hatIcon, hatLocked, beltIcon, floatIcon } from "@rcmh2/ui/haticons";
+import { hatIcon, hatLocked, slotIcon } from "@rcmh2/ui/haticons";
 
 export interface PauseData {
   sides: Record<string, number>; current: MissionId; deferred: boolean; touch: boolean;
@@ -58,11 +58,11 @@ export function renderPause(el: HTMLElement, d: PauseData) {
     body = `<div class="tmarks">${got} / ${ACHIEVEMENTS.length} earned</div>` + ACHIEVEMENTS.map((a) => row(have.includes(a.id) ? "ok" : "wait", have.includes(a.id) ? "+" : "-", a.name, how(a) + (how(a) === "???" ? "" : bar(a.id)), state(have.includes(a.id) ? "EARNED" : "LOCKED"))).join("");
   }
   if (tab === "gear") {
-    const w = worn(), mine = GEAR.filter((g) => owns(g)).length;
+    const mine = GEAR.filter((g) => owns(g)).length;
     body = `<div class="tmarks">${mine} / ${GEAR.length} hats and gear</div><div class="agrid">` + GEAR.map((g) => {
-      const own = owns(g), on = g.float ? w.float : g.belt ? w.belt : w.head === g.id;
-      const pic = own ? (g.float ? floatIcon : g.belt ? beltIcon : hatIcon(g.hat!, g.style)) : hatLocked;
-      const line = own ? (g.belt || g.float ? (on ? "Wearing it. Click to take it off" : "Click to wear") : on ? "Wearing it" : "Click to wear") : unlockLine(g, "frac");
+      const own = owns(g), on = wearingIt(g.id);
+      const pic = own ? (g.slot ? slotIcon(g.slot, g.color!) : hatIcon(g.hat!)) : hatLocked;
+      const line = own ? (g.slot ? (on ? "Wearing it. Click to take it off" : "Click to wear") : on ? "Wearing it" : "Click to wear") : unlockLine(g, "frac");
       return `<button class="hatb ${own ? "own" : ""} ${on && own ? "on" : ""}" data-a="wear" data-g="${g.id}" ${own ? "" : "disabled"}><i>${pic}</i><div><div class="tt">${own ? g.name : "???"}</div><div class="ts">${line}</div></div></button>`;
     }).join("") + `</div><div class="ts" style="padding:8px 4px">Hats go on once you have signed in. Press V to see yourself.</div>`;
   }

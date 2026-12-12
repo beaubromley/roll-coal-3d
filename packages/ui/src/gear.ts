@@ -7,37 +7,50 @@ export type GameId = "drill" | "frac";
 export const GAME_NAME: Record<GameId, string> = { drill: "Drilling", frac: "Completions" };
 /** an achievement that unlocks an item */
 export interface Via { game: GameId; ach: string; name: string }
-export interface HatStyle { shell: string; ridge: string; band: string; shine?: boolean; glow?: boolean; /** flames on top */ fire?: boolean }
-export interface GearItem { id: string; name: string; hat?: HatKind; style?: HatStyle; belt?: boolean; /** the flamingo pool float, worn round the waist instead of the belt */ float?: boolean; /** empty: always yours */ via: Via[] }
+export interface HatStyle { shell: string; ridge: string; band: string; shine?: boolean; glow?: boolean }
+/** where a thing that is not a hat goes; one thing in each place at a time */
+export type Slot = "face" | "neck" | "back" | "waist" | "hands" | "feet" | "suit";
+/** a hat has `hat`; everything else has a `slot`. `via` is what unlocks it (empty: always yours) */
+export interface GearItem { id: string; name: string; hat?: HatKind; slot?: Slot; color?: string; via: Via[] }
+export type Wearing = Partial<Record<Slot, string>>;
 
 const WHITE: HatStyle = { shell: "#f4f4f4", ridge: "#dfe3e6", band: "#3a4250" };
 const D = (ach: string, name: string): Via => ({ game: "drill", ach, name });
 const F = (ach: string, name: string): Via => ({ game: "frac", ach, name });
 
 export const GEAR: GearItem[] = [
-  { id: "hardhat", name: "Company Hard Hat", hat: "hardhat", style: WHITE, via: [] },
-  { id: "cone", name: "Safety Cone", hat: "cone", via: [D("hardhat", "Hard Hat Harry"), F("tourist", "Sightseer")] },
-  { id: "beanie", name: "Safety Orange Beanie", hat: "beanie", via: [D("kill", "Kill Switch"), F("wrench", "Gears Noticed")] },
-  { id: "cowboy", name: "Cowboy Hat", hat: "cowboy", via: [D("hunt", "Hank's Wingman"), F("shift", "Whole Hitch")] },
+  // the hats: all won in Drilling
+  { id: "hardhat", name: "Company Hard Hat", hat: "hardhat", via: [] },
+  { id: "cone", name: "Safety Cone", hat: "cone", via: [D("hardhat", "Hard Hat Harry")] },
+  { id: "beanie", name: "Safety Orange Beanie", hat: "beanie", via: [D("kill", "Kill Switch")] },
+  { id: "cowboy", name: "Cowboy Hat", hat: "cowboy", via: [D("hunt", "Hank's Wingman")] },
   { id: "cap", name: "Roll Coal Trucker Cap", hat: "cap", via: [D("coal", "Roll Coal")] },
-  { id: "stanolind", name: "Stanolind Ball Cap", hat: "cap", via: [F("signed", "In The Box")] },
-  { id: "helmet", name: "Space Helmet", hat: "helmet", via: [D("pew", "Pew Pew"), F("volcano", "Saved West Texas")] },
+  { id: "helmet", name: "Space Helmet", hat: "helmet", via: [D("pew", "Pew Pew")] },
   { id: "tophat", name: "Executive Top Hat", hat: "tophat", via: [D("world", "Saved the World")] },
   { id: "robot", name: "Robot Head", hat: "robot", via: [D("secrets", "Laser Focus")] },
-  { id: "sombrero", name: "Taco Tuesday Sombrero", hat: "sombrero", via: [D("taco", "Taco Tuesday"), F("silo", "Never Ran Dry")] },
+  { id: "sombrero", name: "Taco Tuesday Sombrero", hat: "sombrero", via: [D("taco", "Taco Tuesday")] },
   { id: "fur", name: "Squatch Fur Hat", hat: "fur", via: [D("bigfoot", "Squatch Watch")] },
   { id: "bucket", name: "Old Sixty Bucket Hat", hat: "bucket", via: [D("sixty", "Old Sixty")] },
-  { id: "party", name: "Zero Harm Party Hat", hat: "party", via: [D("zero", "Zero Harm"), F("streak", "Steady Hand")] },
-  { id: "tinfoil", name: "Tinfoil Hat", hat: "tinfoil", via: [D("nightcall", "Dead of Night"), F("legal", "Reviewed By Legal")] },
+  { id: "party", name: "Zero Harm Party Hat", hat: "party", via: [D("zero", "Zero Harm")] },
+  { id: "tinfoil", name: "Tinfoil Hat", hat: "tinfoil", via: [D("nightcall", "Dead of Night")] },
   { id: "antlers", name: "Prize Buck Antlers", hat: "antlers", via: [D("trophy", "Trophy Buck")] },
-  { id: "crown", name: "Completions Crown", hat: "crown", via: [F("engineered", "Engineered Completion")] },
-  { id: "gold", name: "Gold Hard Hat", hat: "hardhat", style: { shell: "#e8b923", ridge: "#ffe08a", band: "#7a5a08", shine: true }, via: [F("depth", "On Depth")] },
-  { id: "red", name: "Red's Red Hard Hat", hat: "hardhat", style: { shell: "#c62828", ridge: "#e35a4f", band: "#2a0d0d" }, via: [F("valves", "Close First")] },
-  { id: "chrome", name: "Chrome Hard Hat", hat: "hardhat", style: { shell: "#c9d2dc", ridge: "#ffffff", band: "#5a6470", shine: true }, via: [F("clean", "Clean Stage")] },
-  { id: "sand", name: "Sand Hard Hat", hat: "hardhat", style: { shell: "#d9c08a", ridge: "#efe0b4", band: "#7a6636" }, via: [F("ramp", "Sand Wedge")] },
-  { id: "lava", name: "Lava Hard Hat", hat: "hardhat", style: { shell: "#2a0d05", ridge: "#ff7a1a", band: "#ff3d00", glow: true, fire: true }, via: [F("lava", "Lava Lamp")] },
-  { id: "flamingo", name: "Flamingo Float", float: true, via: [F("flamingo", "Pink Float")] },
-  { id: "belt", name: "The Championship Belt", belt: true, via: [F("belt", "Holds The Belt")] },
+  // everything else: all won in Completions
+  { id: "aviators", name: "Aviator Safety Glasses", slot: "face", color: "#d9b54a", via: [F("signed", "In The Box")] },
+  { id: "chain", name: "Gold Chain", slot: "neck", color: "#f2c230", via: [F("depth", "On Depth")] },
+  { id: "neckerchief", name: "Red Shop Rag", slot: "neck", color: "#c62828", via: [F("valves", "Close First")] },
+  { id: "necktie", name: "Lawyer's Necktie", slot: "neck", color: "#1f3f8f", via: [F("legal", "Reviewed By Legal")] },
+  { id: "cape", name: "Well Log Cape", slot: "back", color: "#f4efe0", via: [F("engineered", "Engineered Completion")] },
+  { id: "wrench", name: "Gears' Giant Wrench", slot: "back", color: "#aab4c0", via: [F("wrench", "Gears Noticed")] },
+  { id: "sandsack", name: "Sand Sack", slot: "back", color: "#cfae72", via: [F("silo", "Never Ran Dry")] },
+  { id: "golfclub", name: "The Sand Wedge", slot: "back", color: "#c9d2dc", via: [F("ramp", "Sand Wedge")] },
+  { id: "jetpack", name: "Jetpack", slot: "back", color: "#ff8a00", via: [F("volcano", "Saved West Texas")] },
+  { id: "fanny", name: "Tourist Fanny Pack", slot: "waist", color: "#8e2fbf", via: [F("tourist", "Sightseer")] },
+  { id: "flamingo", name: "Flamingo Float", slot: "waist", color: "#ff6fae", via: [F("flamingo", "Pink Float")] },
+  { id: "belt", name: "The Championship Belt", slot: "waist", color: "#f4c04a", via: [F("belt", "Holds The Belt")] },
+  { id: "gloves", name: "Leather Work Gloves", slot: "hands", color: "#c89a54", via: [F("streak", "Steady Hand")] },
+  { id: "spurboots", name: "Cowboy Boots With Spurs", slot: "feet", color: "#7a4320", via: [F("shift", "Whole Hitch")] },
+  { id: "fireboots", name: "Boots On Fire", slot: "feet", color: "#ff5a14", via: [F("lava", "Lava Lamp")] },
+  { id: "coveralls", name: "Spotless White Coveralls", slot: "suit", color: "#f4f4f4", via: [F("clean", "Clean Stage")] },
 ];
 export const gearItem = (id: string) => GEAR.find((g) => g.id === id);
 /** the items a given achievement in a given game unlocks */
@@ -60,19 +73,26 @@ export function unlockLine(item: GearItem, here: GameId): string {
   return "Unlock: " + [...mine, ...other.map((v) => `${v.name} (in ${GAME_NAME[v.game]})`)].join(", or ");
 }
 
-interface Wearer { setHat(k: HatKind): void; setHatStyle(s: HatStyle): void; setBelt(on: boolean): void; setFloat(on: boolean): void }
-/** put a body in the hat (and belt) it is meant to wear; an item that is not yours is ignored for the company hard hat */
-export function dressBody(body: Wearer, headId: string, belt: boolean, extra?: Partial<Record<GameId, Iterable<string>>>, float = false) {
+interface Wearer { setHat(k: HatKind): void; setHatStyle(s: HatStyle): void; setBelt(on: boolean): void; setFloat(on: boolean): void; setGear(ids: string[]): void }
+/** put a body in the hat and gear it is meant to wear; anything that is not yours is left off */
+export function dressBody(body: Wearer, headId: string, wearing: Wearing, extra?: Partial<Record<GameId, Iterable<string>>>) {
   const item = gearItem(headId), head = item && item.hat && owns(item, extra) ? item : GEAR[0];
-  body.setHat(head.hat!); body.setHatStyle(head.style ?? WHITE);
-  const b = gearItem("belt")!, f = gearItem("flamingo")!, wf = float && owns(f, extra);
-  body.setBelt(belt && !wf && owns(b, extra)); body.setFloat(wf);   // one thing round the waist at a time
+  body.setHat(head.hat!); body.setHatStyle(WHITE);
+  const on = Object.values(wearing).filter((id): id is string => { const g = id ? gearItem(id) : undefined; return !!g && !!g.slot && owns(g, extra); });
+  body.setBelt(on.includes("belt")); body.setFloat(on.includes("flamingo"));
+  body.setGear(on.filter((id) => id !== "belt" && id !== "flamingo"));
+}
+/** put an item on, or take it off if it is on (one to a place) */
+export function toggleGear(wearing: Wearing, id: string): Wearing {
+  const g = gearItem(id); if (!g?.slot) return wearing;
+  const next = { ...wearing }; if (next[g.slot] === id) delete next[g.slot]; else next[g.slot] = id;
+  return next;
 }
 /** the ids this game used to save, mapped to the catalog's */
 export const LEGACY_IDS: Record<string, string> = { white: "hardhat", ash: "helmet" };
 
 /** The shared character: one worn hat, belt and name for both games, in `rcmh2.profile`. The first time it is read it starts from what the game played last was wearing, so nobody loses their hat. */
-export interface Profile { linked: boolean; head: string; belt: boolean; float: boolean; name: string }
+export interface Profile { linked: boolean; head: string; gear: Wearing; name: string }
 const PKEY = "rcmh2.profile";
 const rawProfile = (): Partial<Profile> => { try { return JSON.parse(localStorage.getItem(PKEY) ?? "{}") || {}; } catch { return {}; } };
 const saveProfile = (p: Partial<Profile>) => { try { localStorage.setItem(PKEY, JSON.stringify(p)); } catch { /* storage off */ } };
@@ -84,9 +104,11 @@ export const profile = {
     if (p.head === undefined) {   // first run: start from the game played last
       let last: GameId = "drill"; try { if (localStorage.getItem("rcmh2.lastgame") === "frac") last = "frac"; } catch { /* private mode */ }
       const o = ownWorn(last), other = ownWorn(last === "drill" ? "frac" : "drill");
-      p = { head: o.head, belt: o.belt || other.belt, name: o.name || other.name }; saveProfile(p);
+      p = { head: o.head, gear: o.belt || other.belt ? { waist: "belt" } : {}, name: o.name || other.name }; saveProfile(p);
     }
-    return { linked: true, head: LEGACY_IDS[p.head ?? ""] ?? p.head ?? "hardhat", belt: !!p.belt, float: !!(p as { float?: boolean }).float, name: p.name ?? "" };
+    const old = p as { belt?: boolean; float?: boolean };   // before there were places to wear things
+    const gear: Wearing = p.gear ?? (old.float ? { waist: "flamingo" } : old.belt ? { waist: "belt" } : {});
+    return { linked: true, head: LEGACY_IDS[p.head ?? ""] ?? p.head ?? "hardhat", gear, name: p.name ?? "" };
   },
   write: (patch: Partial<Profile>) => { profile.read(); saveProfile({ ...rawProfile(), ...patch }); },
 };

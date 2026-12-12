@@ -2,7 +2,7 @@ import { VDoorKey } from "./vkey";
 import { KeyCard } from "./keys";
 import { CementView } from "./cement";
 import { Hauler } from "./hauler";
-import { hatIcon, hatLocked, beltIcon, floatIcon } from "./haticons";
+import { hatIcon, hatLocked, slotIcon } from "./haticons";
 import { makeReport, reportHtml, type Report } from "./report";
 import { drawAnalytics, nextView, tabsHtml, CASING, DRILLING, TRIPPING, TROUBLE, WAITING, type Analytics, type AnView, type Trend } from "./analytics";
 import { Scene, TransformNode, Vector3, Matrix, MeshBuilder, StandardMaterial, Color3, Mesh, DirectionalLight, HemisphericLight, Viewport, DynamicTexture, VertexBuffer, VertexData, Quaternion, ParticleSystem, Color4 } from "@babylonjs/core";
@@ -17,7 +17,7 @@ import { Items } from "./items";
 import { portraitUrl } from "./portraits";
 import { ACHIEVEMENTS, HATS, checkAchievements } from "./achievements";
 import { recordDrill } from "@rcmh2/ui/campaign";
-import { owns as gearOwns, unlockLine, gearItem, unlockedBy, dressBody, profile } from "@rcmh2/ui/gear";
+import { owns as gearOwns, unlockLine, gearItem, unlockedBy, dressBody, toggleGear, profile } from "@rcmh2/ui/gear";
 import { Dd, OFFSETS, DEFAULT_WPS, presetWps, planStats } from "./dd";
 import { drawGuide, drawPlanEditor, planEditorMap } from "./ddscreens";
 import { Sim, WELL, clockString, formationAt, poreAt, fracAt, STALL_DP, TORQUE_MAX } from "./sim";
@@ -295,11 +295,11 @@ export class Game {
   private ownedAch(): string[] { return [...Object.keys(this.flags.ach ?? {}), ...this.globalAch()]; }
   hatOwned(id: string) { const h = gearItem(id); return !!h && gearOwns(h, { drill: this.ownedAch() }); }
   applyHat() {
-    const pr = profile.linked() ? profile.read() : null;   // with the shared character on, the hat and belt come from it
-    let id = pr ? pr.head : this.flags.hat ?? "hardhat"; if (id === "white" || !this.hatOwned(id) || gearItem(id)?.belt || gearItem(id)?.float) id = "hardhat";
-    const belt = !!(pr ? pr.belt : this.flags.belt) && this.hatOwned("belt"), flt = !!pr?.float && this.hatOwned("flamingo"), key = id + (belt ? "+belt" : "") + (flt ? "+float" : "");
+    const pr = profile.read();   // the hat and gear come from the shared character
+    let id = pr.head; if (!gearItem(id)?.hat || !this.hatOwned(id)) id = "hardhat";
+    const gear = Object.values(pr.gear).filter((x): x is string => !!x && this.hatOwned(x)), key = id + "|" + gear.join(",");
     if (key === this.hatApplied) return; this.hatApplied = key;
-    dressBody(this.player.body, id, belt, { drill: this.ownedAch() }, flt);
+    dressBody(this.player.body, id, pr.gear, { drill: this.ownedAch() });
   }
   /** what stays yours from one hitch to the next: the shotgun, the stolen laser and the hat you wear (achievements are kept the same way) */
   private readGear(): { rod?: boolean; shotgun?: boolean; laser?: boolean; hat?: string; belt?: boolean } { try { return JSON.parse(localStorage.getItem("rcmh2.gear") ?? "{}") || {}; } catch { return {}; } }
@@ -359,12 +359,12 @@ export class Game {
     const main = this.allMissions, side = this.sideList, sd = side.filter((m) => this.doneIds.has(m.id)).length, md = main.filter((m) => this.doneIds.has(m.id)).length;
     if (tab === "main") body = `<div class="tmarks">${md} / ${main.length} done</div>${main.map(row).join("")}`;
     else if (tab === "side") body = `<div class="tmarks">${sd} / ${side.length} done</div>${side.map(row).join("")}`;
-    else if (tab === "hats") { const have = HATS.filter((h) => this.hatOwned(h.id)).length; const cur = this.flags.hat ?? "hardhat"; body = `<div class="tmarks">${have} / ${HATS.length} hats and gear</div><div class="agrid">${HATS.map((h) => { const own = this.hatOwned(h.id), on = h.float ? profile.read().float : h.belt ? !!(profile.linked() ? profile.read().belt : this.flags.belt) : (profile.linked() ? profile.read().head : cur) === h.id, pic = own ? (h.float ? floatIcon : h.belt ? beltIcon : hatIcon(h.hat!, h.style)) : hatLocked; return `<button class="hatb ${own ? "own" : ""} ${on && own ? "on" : ""}" data-hat="${h.id}" ${own ? "" : "disabled"}><i>${pic}</i><div><div class="tt">${own ? h.name : "???"}</div><div class="ts">${own ? (on ? (h.belt || h.float ? "Wearing it. Click to take it off" : "Wearing it") : "Click to wear") : unlockLine(h, "drill")}</div></div></button>`; }).join("")}</div>`; }
+    else if (tab === "hats") { const have = HATS.filter((h) => this.hatOwned(h.id)).length; const pr = profile.read(); body = `<div class="tmarks">${have} / ${HATS.length} hats and gear</div><div class="agrid">${HATS.map((h) => { const own = this.hatOwned(h.id), on = h.slot ? pr.gear[h.slot] === h.id : pr.head === h.id, pic = own ? (h.slot ? slotIcon(h.slot, h.color!) : hatIcon(h.hat!)) : hatLocked; return `<button class="hatb ${own ? "own" : ""} ${on && own ? "on" : ""}" data-hat="${h.id}" ${own ? "" : "disabled"}><i>${pic}</i><div><div class="tt">${own ? h.name : "???"}</div><div class="ts">${own ? (on ? (h.slot ? "Wearing it. Click to take it off" : "Wearing it") : "Click to wear") : unlockLine(h, "drill")}</div></div></button>`; }).join("")}</div>`; }
     else if (tab === "items") { body = `<div class="trow ok"><b>☎</b><div><div class="tt">Cell phone</div><div class="ts">Press 1. Call the driller (shut in, weight on bit, trip), the engineer for help on what to do next, the directional driller, the superintendent, Houston, or Mom.</div></div><em>OWNED</em></div><div class="trow ${this.items.has("shotgun") ? "ok" : "wait"}"><b>${this.items.has("shotgun") ? "✔" : "?"}</b><div><div class="tt">${this.items.has("shotgun") ? "Shotgun" : "???"}</div><div class="ts">${this.items.has("shotgun") ? "Press 2 to ready it, click to fire. It only fires out in the country where the animals are, never around people." : "Somebody out there might lend you one."}</div></div><em>${this.items.has("shotgun") ? "OWNED" : ""}</em></div><div class="trow ${this.items.has("rod") ? "ok" : "wait"}"><b>${this.items.has("rod") ? "✔" : "?"}</b><div><div class="tt">${this.items.has("rod") ? "Fishing rod" : "???"}</div><div class="ts">${this.items.has("rod") ? "Press 3 to take it out, click to cast. Only near the pond or from the boat." : "There is one down by the water."}</div></div><em>${this.items.has("rod") ? "OWNED" : ""}</em></div>`; }
     else if (tab === "ach") { const n = ACHIEVEMENTS.filter((a) => this.hasAward(a.id)).length; const bar = (a: (typeof ACHIEVEMENTS)[number], on: boolean) => { if (on || a.secret || !a.prog) return ""; const [h, need] = a.prog(this), have = Math.max(0, Math.min(need, Math.floor(h))); return `<div class="abar"><i style="width:${Math.round((have / need) * 100)}%"></i></div><div class="ts">${fmt(have)} / ${fmt(need)}</div>`; }; body = `<div class="tmarks">${n} / ${ACHIEVEMENTS.length}</div><div class="agrid">${ACHIEVEMENTS.map((a) => { const on = this.hasAward(a.id); return `<div class="ach ${on ? "on" : ""}"><b>${on ? "★" : "☆"}</b><div><div class="tt">${on || !a.secret ? a.name : "???"}</div><div class="ts">${on || !a.secret ? a.desc : "A secret."}</div>${bar(a, on)}</div></div>`; }).join("")}</div>`; }
     box.innerHTML = `<div class="ttabs">${[["main", "MAIN JOBS"], ["side", "SIDE JOBS"], ["ach", "ACHIEVEMENTS"], ["hats", "HATS & GEAR"], ["items", "ITEMS"], ["depth", "DEPTH"]].map(([k, l]) => `<button class="ttab ${tab === k ? "on" : ""}" data-t="${k}">${l}</button>`).join("")}</div><div class="tbody">${body}</div>`;
     box.querySelectorAll<HTMLButtonElement>(".ttab").forEach((b) => b.onclick = () => { this.tallyTab = b.dataset.t!; this.renderTally(); });
-    box.querySelectorAll<HTMLButtonElement>(".hatb.own").forEach((b) => b.onclick = () => { if (b.dataset.hat === "flamingo") { const now = !profile.read().float; profile.write({ float: now, ...(now ? { belt: false } : {}) }); if (now) this.flags.belt = false; } else if (b.dataset.hat === "belt") { this.flags.belt = profile.linked() ? !profile.read().belt : !this.flags.belt; if (profile.linked()) profile.write({ belt: this.flags.belt }); } else { this.flags.hat = b.dataset.hat; if (profile.linked()) profile.write({ head: b.dataset.hat }); } this.keepGear(); this.applyHat(); this.sfx.click(); this.renderTally(); });
+    box.querySelectorAll<HTMLButtonElement>(".hatb.own").forEach((b) => b.onclick = () => { const id = b.dataset.hat!; if (gearItem(id)?.slot) profile.write({ gear: toggleGear(profile.read().gear, id) }); else { this.flags.hat = id; profile.write({ head: id }); } this.keepGear(); this.applyHat(); this.sfx.click(); this.renderTally(); });
     box.querySelectorAll<HTMLButtonElement>(".tact").forEach((b) => b.onclick = () => { this.togglePause(false); this.activateSide(b.dataset.act!); });
     $("curvewrap").style.display = tab === "depth" ? "block" : "none"; if (tab === "depth") this.drawCurve();
   }

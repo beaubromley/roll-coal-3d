@@ -1,4 +1,6 @@
 import { profile } from "@rcmh2/ui/gear";
+import { openBoards, postCombined } from "@rcmh2/ui/boards";
+import { readyPair } from "@rcmh2/ui/campaign";
 // The high-score board: talks to /api/scores (a Vercel function backed by a small Turso table). If that is not set up (local dev, or no database yet) the board just stays hidden.
 export interface ScoreRow { name: string; score: number; grade: string; depth: number; hours: number; cost: number; sig?: string | null }
 export interface ScorePost { score: number; grade: string; depth: number; hours: number; cost: number; approval: number; incidents: number; signature?: string }
@@ -38,6 +40,9 @@ export async function setupBoard(run: ScorePost) {
   let posted = false;
   const el = (id: string) => document.getElementById(id) as HTMLElement, wrap = el("againwrap"), warn = el("againwarn");
   const ask = (on: boolean) => { warn.style.display = on ? "block" : "none"; wrap.style.display = on ? "none" : ""; if (on) warn.scrollIntoView({ block: "nearest" }); };
+  // every board from the end screen, and the combined score once both a well and a shift are in
+  el("allboards").onclick = () => openBoards("drill");
+  const both = el("bothpost"); both.hidden = !readyPair(); both.onclick = () => postCombined(() => { both.hidden = true; });
   el("again").onclick = () => { if (posted) location.reload(); else ask(true); };
   el("againgo").onclick = () => location.reload();
   el("againback").onclick = () => { ask(false); form.scrollIntoView({ block: "center" }); if (name.value.trim()) send.click(); else name.focus(); };   // no name yet: put them in the box

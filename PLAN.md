@@ -102,7 +102,7 @@ Things Completions does that Drilling does not: pixel-art title scene, story car
 
 **Phase 4. Scores. Built 2026-12-11 with a proposed rule (the owner can change it):** the Drilling and Completions boards stay in their own tables, so no `game` field was needed. The Both board is a third table (`api/both/scores.ts`, `rcmh_both_scores`, highest combined total wins). **Revised (same day): the two games score differently (Drilling's internal score runs 0 to about 1,300 and is never shown; Completions totals reach tens of thousands), so the combined score is not a sum.** The server ranks each half against that game's own board at posting time (Drilling: lowest cost; Completions: highest points), as the share of existing runs beaten, and the combined score is the two shares added, scaled to 0 to 1,000. The client sends only the raw results (Drilling cost, Completions total). The rule: a combined run is one finished Drilling well plus one finished Completions shift by the same character, posted together from the hub. Each game leaves its finished run in `rcmh2.campaign` when its end screen comes up (`packages/ui/src/campaign.ts`; a newer run replaces an older one); when both are present the hub shows POST COMBINED SCORE, and posting uses both runs up, so the next combined score needs two new runs. Combined score = Drilling points + Completions points (the server adds them, so the client cannot send a bigger total). The hub high-scores pop-up has a BOTH tab. Not checked online (no API in the static preview). Original plan: Add a `game` field so the boards are Drilling, Completions and (maybe) Both. The Both board only exists if there is a rule that stops people adding their best two scores: for example only a run where the same character drilled and then completed in one session. Until that rule exists, hide the tab.
 
-**Phase 5. Deploy (not before the owner says).** A new Vercel project, environment variables copied, hub at the root and games under `/drill/` and `/frac/`. To keep existing saves, serve it from the **same address** the Drilling game uses today, because saves live under the site address. A new address means every player's saves vanish. Add redirects so old links land in the right place.
+**Phase 5. Deploy. DONE 2026-12-11:** the owner chose to take over the existing `rcmh2` Vercel project (rcmh2.vercel.app, repo beaubromley/roll-coal-3d, same database env vars). The combined site was pushed to that repo's main as one fast-forward commit on top of the old Drilling history (no force), and it deployed as production deployment dpl_CiDe1BigAbEkQQhE5okvPEeG29mJ. Verified live: hub, /drill/, /frac/, both APIs, the real Completions board loads. Saves are unchanged (same address and keys). The old live Drilling build is deployment dpl_A15cUUiNUfVUe8x8Fm8eZU5rxhfd if a rollback is ever needed. The ftfh project is to be deleted by the owner (Vercel only gives a link). Original plan: A new Vercel project, environment variables copied, hub at the root and games under `/drill/` and `/frac/`. To keep existing saves, serve it from the **same address** the Drilling game uses today, because saves live under the site address. A new address means every player's saves vanish. Add redirects so old links land in the right place.
 
 ## Open questions for the owner
 
@@ -114,9 +114,9 @@ Things Completions does that Drilling does not: pixel-art title scene, story car
 
 ## Known issues in the copies (not fixed yet)
 
-- The title-screen button label overflow noted above.
+- (Fixed) The title-screen button label overflow: long labels now widen their button.
 - The Completions title screen cuts off "IT'LL FRAC" on narrow screens (seen at 560 px wide).
-- `apps/frac/PLAN.md` is an old planning document that still says "Status: plan only"; it is stale and should be archived or deleted.
+- (Fixed) `apps/frac/PLAN.md` was stale; it is now `docs/archive/frac-PLAN-original.md`.
 - In `npm run preview`, `/api/*` answers with the page instead of JSON (there are no functions in a static preview). Both games treat that as "board not reachable" and fall back to this browser's scores, which is the intended behavior.
 
 ## Story and mission cards: comparison (2026-12-11)
@@ -133,3 +133,19 @@ Things Completions does that Drilling does not: pixel-art title scene, story car
 - **Done:** the two model packs now download together; the hub starts loading a game in the background while you are on the main title (a hidden frame that finishes loading, builds its scene and then sits still, with no drawing), and picking a card just reveals it. If you pick before it is ready, you see that game's own loading screen for what is left. The game you played last loads first; a desktop then loads the other one quietly, a phone loads only the first until you reach for the other card. Skipped entirely on data-saver or 2 GB devices. The card button says LOADING until its game is ready. The MAIN TITLE button inside a frame tells the hub to close the frame.
 - **Done (shared bundle):** the whole site is now one Vite build (`vite.config.ts` at the root, pages in `apps/`, public files in `apps/public/{,drill/,frac/}`), so Babylon and the shared engine and UI land in shared chunks. Before, each game shipped its own ~5 MB script; now the shared chunk is about 4.8 MB, downloaded once and cached, and the game-only code is 0.64 MB (Drilling) and 0.28 MB (Completions). `npm run dev` serves everything on one port; `npm run build` type-checks then builds. Games pass their own asset folder to the model loaders (`Kit.load(scene, base, files)`, `CharKit.load(scene, file, base)`).
 - **Next options:** split the biggest game-only code (finale, analytics, the role mini-games) so it loads after the title; check the scene build (`buildRig` / `buildPad`) for work that can wait until after the first frame; a manual chunk for Babylon so its cache entry survives game-only changes.
+
+
+## Owner answers to the open questions (2026-12-11)
+
+1. One family, one look: Completions should look like Drilling everywhere.
+2. Share the character, the achievements and the save slots.
+3. HoleTruth stays in both (deliberate shared joke).
+4. The address is rcmh2.vercel.app (done).
+5. A legitimate Both run is judged by seeing the high scores at the end.
+
+## Next work (planned from those answers)
+
+- **One look:** audit Completions' in-game panels, HUD, phone and job screens against Drilling's; bring them to the shared kit.
+- **Shared achievements:** one achievement set across both games (ids do not collide), each pause screen lists both, and either game can unlock either.
+- **Shared save slots:** slot N holds one character's run through both halves (to be designed with the owner).
+- **Scores at the end (DONE, not yet deployed):** the board pop-up moved into `packages/ui/src/boards.ts`; both end screens have ALL HIGH SCORES and, when a well and a shift are both recorded, POST COMBINED SCORE. The old text:  each end screen shows all three boards (Drilling, Completions, Both) with the combined-score button when both runs are in.

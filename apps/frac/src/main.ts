@@ -37,7 +37,8 @@ import { claim, standings, drawBelt, BELT_HOURS, RECORD_HOURS, HOUR_METHODS } fr
 import { dress, wear, worn, unlockedBy } from "./gear.ts";
 import { Tutorial } from "@rcmh2/ui/tutorial";
 import { sheetHtml } from "@rcmh2/ui/report";
-import { recordFrac } from "@rcmh2/ui/campaign";
+import { recordFrac, readyPair } from "@rcmh2/ui/campaign";
+import { openBoards, postCombined } from "@rcmh2/ui/boards";
 import { profile } from "@rcmh2/ui/gear";
 import { shiftReview } from "./review.ts";
 import { setMuted } from "./roles/sound.ts";
@@ -55,7 +56,7 @@ const engine = new Engine(canvas, true, { stencil: false, antialias: !isTouch },
 
 /** Inside the hub's background preloader this page loads like normal, then sits still (no drawing) until the hub reveals it. */
 const ASSETS = import.meta.env.BASE_URL + "frac/";   // this game's files (models and the rest) live under /frac/
-neonLetters($("l1"), "eh, IT'LL FRAC");   // the title, in the Drilling title lettering
+neonLetters($("l1"), "IT'LL FRAC");   // the title, in the Drilling title lettering
 const framed = window.parent !== window;
 let asleep = framed;
 addEventListener("message", (e) => {
@@ -379,6 +380,8 @@ function endShift() {
   const sheet = sheetHtml(shiftReview({ stages: done, cost, incidents, morale, mains: [!!sig, !!w, !!m, !!pr, !!st, ms.vanStages > 0].filter(Boolean).length, sides: Object.keys(ms.sides).length, finale: ms.finale > 0, signed: !!sig, worstStage: Math.max(0, ...troubles), days: day() }));
   panel("End of shift", `Total score: ${fmt(total)}`, sheet + review + (sig ? `<img class="sig mine" src="${sig}" alt="your signature"/>` : `<p class="dim">You never signed in properly.</p>`) + `<input id="endname" maxlength="14" placeholder="Your name" autocomplete="off" value="${((profile.linked() && profile.read().name) || localStorage.getItem("pp.name") || "").replace(/[^\w .'-]/g, "")}"/><div id="endtop"></div>`, [
     { label: "Post my score", cls: "green", keep: true, run: () => { const n = $<HTMLInputElement>("endname").value.trim(); if (!n || !over) { $("endname").focus(); return; } over = false; try { localStorage.setItem("pp.name", n); if (profile.linked()) profile.write({ name: n }); } catch { /* storage off */ } void postScore({ name: n, cost, stages: done, sig, at: Date.now(), total }).then((ok) => showBoard($("endtop"), ok)); } },
+    { label: "All high scores", cls: "alt", keep: true, run: () => openBoards("frac") },
+    ...(readyPair() ? [{ label: "Post combined score", cls: "green", keep: true, run: () => postCombined() }] : []),
     ...(framed ? [{ label: "Play Drilling", cls: "alt", keep: true, run: () => tellHub("rcmh2:switch") }] : []),
     { label: "Keep playing", cls: "alt", keep: true, run: () => { const go = () => { closePanel(); keepPlaying(); }; if (over) askBox("Leave without posting?", "Your score will be lost if you do not post it.", "LEAVE ANYWAY", "STAY AND POST", go); else go(); } },
   ]);

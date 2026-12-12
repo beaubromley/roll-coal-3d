@@ -10,7 +10,7 @@ import { buildPad, item, ITEMS } from "./world/pad.ts";
 import { TouchControls, detectTouch } from "@rcmh2/ui/touch";
 import { KeyCard } from "@rcmh2/ui/keycard";
 import { neonLetters } from "@rcmh2/ui/logo";
-import { buildLand, ARC, SPOTS, WORLD_EDGE, flamingoAt, pileHeight } from "./world/land.ts";
+import { buildLand, ARC, SPOTS, POND, WORLD_EDGE, flamingoAt, pileHeight } from "./world/land.ts";
 import { buildRooms, DESKS } from "./world/rooms.ts";
 import { buildSky } from "./world/sky.ts";
 import { buildVehicles } from "./world/vehicles.ts";
@@ -640,8 +640,11 @@ function startSide(m: SideMission) {
   if (side.active) side.quit();
   side.start(m.id, (score, line) => { if (score !== null) { sideScore(m, score); sfx.good(); toast("SIDE MISSION DONE", `${fmt(score)} points. ${line}`); } else toast("SIDE MISSION", line); });
 }
-for (const m of SIDE_MISSIONS) uses.push({ first: true, x: m.x, z: m.z, r: m.r, label: () => (m.announced ? `Side mission: ${m.title}` : "Side mission: ???"), act: () => { if (!m.announced) { say("Radio", "Something is going to happen out here. Not yet."); return; } if (side.active === m.id) { toast("ALREADY ON IT", m.title + " is running. X quits it."); return; } panel(m.site, m.title, `<p>${m.blurb}</p><p><b>How it works:</b> ${SIDE_HOW[m.id] ?? ""}</p>${ms.sides[m.id] !== undefined ? `<p class="dim">Your best: ${fmt(ms.sides[m.id])} points.</p>` : ""}`, [{ label: "Start", cls: "green", run: () => startSide(m) }, { label: "Not yet", cls: "alt" }]); }, ok: () => phase !== "sign" && !drone.active && side.active !== m.id });
+for (const m of SIDE_MISSIONS) uses.push({ first: true, x: m.x, z: m.z, r: m.r, label: () => (m.announced ? `Side mission: ${m.title}` : "Side mission: ???"), act: () => { if (!m.announced) { say("Radio", "Something is going to happen out here. Not yet."); return; } if (side.active === m.id) { toast("ALREADY ON IT", m.title + " is running. X quits it."); return; } panel(m.site, m.title, `<p>${m.blurb}</p><p><b>How it works:</b> ${SIDE_HOW[m.id] ?? ""}</p>${ms.sides[m.id] !== undefined ? `<p class="dim">Your best: ${fmt(ms.sides[m.id])} points.</p>` : ""}`, [{ label: "Start", cls: "green", run: () => startSide(m) }, { label: "Not yet", cls: "alt" }]); }, ok: () => !!m.announced && phase !== "sign" && !drone.active && side.active !== m.id });   // no prompt until the radio calls it in (the pond is just fishing until then)
 uses.push(...side.uses);
+// the pond can be fished any time you are at its edge, whatever the radio has or has not said (anything closer, the flamingo included, comes first)
+{ const bank = () => Math.hypot(Math.max(Math.abs(player.pos.x - POND.x) - POND.w / 2, 0), Math.max(Math.abs(player.pos.z - POND.z) - POND.d / 2, 0));
+  uses.push({ get x() { return player.pos.x + (bank() <= 6 ? 4.9 : 999); }, get z() { return player.pos.z; }, r: 5, label: () => "Fish the frac pond", ok: () => !cars.active && !side.active, act: () => startSide(SIDE_MISSIONS.find((m) => m.id === "pond")!) }); }
 uses.push({ x: MANIFOLD.x, z: MANIFOLD.z, r: 3.6, label: () => (phase === "manifold" ? "Work the valve skids" : "Run the valve skids again"), act: runManifold, ok: () => phase !== "sign" && phase !== "wireline" });
 uses.push({ x: WIRELINE.x, z: WIRELINE.z, r: 3.4, label: () => (phase === "wireline" ? "Go in the wireline cab" : "Run the perf job again"), act: runWireline, ok: () => phase !== "sign" });
 for (const p of people) { let n = 0; uses.push({ x: p.x, z: p.z, r: p.key === "pettibone" ? 7 : 2.6, label: () => "Talk to " + p.name, act: () => say(p.name, p.lines[n++ % p.lines.length]), ok: () => !(p.key === "bernice" && phase === "sign") && !(p.key === "red" && phase === "lineup") }); }
@@ -876,7 +879,7 @@ engine.runRenderLoop(() => {
   if (!paused) { if (!title.running) { player.update(dt); cars.update(dt); if (started) jobMin += dt; } if (!standing) { hole.update(dt); if (started) sandTrouble(dt); if (sand.active) sand.update(dt, ...where()); if (side.active) side.update(dt); } if (drone.active) drone.update(dt, cars.active ? { x: cars.active.x, z: cars.active.z } : null); }
   title.update(dt); tutorial.update(dt);
   { const c = cars.active; if (c && c.kind === "truck") { if (c.air && !wasAir) { airOnPile = pileHeight(c.x, c.z) > 0.4; airFor = 0; } if (c.air) airFor += dt; if (!c.air && wasAir && airOnPile && airFor >= 0.6) award("ramp"); wasAir = c.air; } else wasAir = false; }   // off the top of a sand pile and back down
-  { const c = cars.active; if (c && c.kind === "drone" && c.alt * 3.281 >= 800 && Math.hypot(c.x - HUMP.x, c.z - HUMP.z) < HUMP.top / 2) { award("lava"); toast("DRONE IN THE LAVA", "It lasted about a second. You are out of it, and it flies itself home."); cars.exit(); } }   // over the lava lake, 800 ft up
+  { const c = cars.active; if (c && c.kind === "drone" && c.alt <= HUMP.height - 13 && c.alt >= HUMP.height - 70 && Math.hypot(c.x - HUMP.x, c.z - HUMP.z) < HUMP.top / 2 + 2) { award("lava"); toast("DRONE IN THE LAVA", "It lasted about a second. You are out of it, and it flies itself home."); sfx.thud(); const f = $("flash"); f.classList.remove("on"); void f.offsetWidth; f.classList.add("on"); cars.exit(); } }   // down into the crater and onto the lake (not just flying high over it)
   if (shakeT > 0 && !paused) { shakeT -= dt; const k = shakeAmp * Math.min(1, shakeT); player.cam.position.x += (Math.random() - 0.5) * k; player.cam.position.y += (Math.random() - 0.5) * k * 0.7; } else if (shakeT <= 0) shakeAmp = 0;
   // early clues: from the pump row on, the ground now and then moves, and nobody wants to talk about it
   if (started && !paused && !over && !busy() && phase !== "volcano" && phase !== "after" && progress() >= 3) { tremorAt -= dt; if (tremorAt <= 0) { tremorAt = 200 + Math.random() * 180; shakeCam(1.4, 0.035); const q = ["Did the ground just move?", "That is the third one this week.", "Preston says it is the model. The model is not that big.", "Sterling says it is his machine. It is not his machine."]; toast("TREMOR", "The ground just moved."); say(["Buck", "Gears", "Preston", "Dusty"][(Math.random() * 4) | 0], q[(Math.random() * q.length) | 0], false, 6); } }

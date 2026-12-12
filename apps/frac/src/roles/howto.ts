@@ -37,7 +37,7 @@ const WIRELINE: Step[] = [
 ];
 
 // ---- manifold: remember which levers were open
-function skid(c: C, w: number, h: number, open: number[], wrong: number) {
+function skid(c: C, w: number, h: number, open: number[], wrong: number, order: number[] = []) {
   const pw = Math.min(w * 0.7, 250), ph = Math.min(h - 12, 170), x0 = (w - pw) / 2, y0 = (h - ph) / 2, names = ["SWAB", "CROWN", "IN PD", "OUT PD", "UP ZIP", "LOW ZIP"];
   c.fillStyle = "#2f3744"; c.fillRect(x0, y0, pw, ph); c.lineWidth = 4; c.strokeStyle = "#ef4444"; c.strokeRect(x0, y0, pw, ph);
   const lw = (pw - 18) / 2, lh = (ph - 18) / 3, at = (i: number) => ({ x: x0 + 6 + (i % 2) * (lw + 6), y: y0 + 4.5 + Math.floor(i / 2) * (lh + 4.5) });
@@ -46,16 +46,26 @@ function skid(c: C, w: number, h: number, open: number[], wrong: number) {
     c.fillStyle = bad ? "#a81c1c" : up ? "#16803a" : "#222a36"; c.fillRect(b.x, b.y, lw, lh);
     const cx = b.x + 18, mid = b.y + lh / 2; c.strokeStyle = "#cfd6df"; c.lineWidth = 5; c.beginPath(); c.moveTo(cx, mid); c.lineTo(cx, up ? b.y + 9 : b.y + lh - 9); c.stroke(); c.fillStyle = up ? "#7dff9a" : "#e9eef3"; c.beginPath(); c.arc(cx, up ? b.y + 9 : b.y + lh - 9, 6, 0, 7); c.fill();
     word(c, n, b.x + lw / 2 + 12, mid, Math.min(13, lw / 6), "#fff");
+    if (order.includes(i)) { c.fillStyle = "#ffd24a"; c.beginPath(); c.arc(b.x + lw - 14, b.y + 13, 11, 0, 7); c.fill(); word(c, String(order.indexOf(i) + 1), b.x + lw - 14, b.y + 14, 14, "#14100c"); }
   });
   return (i: number) => { const b = at(i); return { x: b.x + lw * 0.6, y: b.y + lh * 0.6 }; };
 }
 const MANIFOLD: Step[] = [
   { say: "Study which levers are open. Hit GOT IT when you have it.", draw: (c, w, h, u, t) => { skid(c, w, h, u > 0.15 ? [1, 4] : [], -1); if (u > 0.3 && Math.floor(t * 3) % 2) word(c, "REMEMBER", w / 2, 10, 14, "#7fe3ff"); } },
   { say: "The board closes.", draw: (c, w, h, u) => { skid(c, w, h, u < 0.35 ? [1, 4] : [], -1); } },
-  { say: "Open the same ones again. In some rounds the order counts too.", draw: (c, w, h, u) => {
+  { say: "Open the same ones again.", draw: (c, w, h, u) => {
     const open = [...(u > 0.4 ? [1] : []), ...(u > 0.75 ? [4] : [])], at = skid(c, w, h, open, -1), a = at(1), b = at(4);
     const x = u < 0.4 ? lerp(w * 0.85, a.x, u / 0.35) : lerp(a.x, b.x, (u - 0.45) / 0.25), y = u < 0.4 ? lerp(h * 0.95, a.y, u / 0.35) : lerp(a.y, b.y, (u - 0.45) / 0.25);
     finger(c, x, y, u > 0.4 && u < 0.55 ? (u - 0.4) / 0.15 : u > 0.75 ? (u - 0.75) / 0.2 : 0);
+  } },
+  { say: "Every fourth stage is CALL ORDER: they light one at a time. Remember the order.", draw: (c, w, h, u) => {
+    const seq = [4, 1, 2], k = Math.floor((u - 0.08) / 0.3), lit = u > 0.08 && k < 3 && (u - 0.08) % 0.3 < 0.22 ? [seq[k]] : [];
+    skid(c, w, h, lit, -1, lit.length ? seq.slice(0, k + 1).filter((x) => lit.includes(x)) : []); if (lit.length) word(c, "CALL " + (k + 1), w / 2, 12, 16, "#7fe3ff");
+  } },
+  { say: "Then throw them in that same order: first, second, third.", draw: (c, w, h, u) => {
+    const seq = [4, 1, 2], done = u > 0.75 ? 3 : u > 0.5 ? 2 : u > 0.25 ? 1 : 0, at = skid(c, w, h, seq.slice(0, done), -1, seq.slice(0, done));
+    const to = at(seq[Math.min(2, done)]), from = done ? at(seq[done - 1]) : { x: w * 0.88, y: h * 0.95 }, part = (u % 0.25) / 0.18;
+    if (done < 3) finger(c, lerp(from.x, to.x, part), lerp(from.y, to.y, part), 0); else finger(c, at(2).x, at(2).y, (u - 0.75) / 0.2);
   } },
   { say: "Listen to the radio: CHANGE OF PLANS means one lever is different.", draw: (c, w, h, _u, t) => { skid(c, w, h, [], -1); const flash = Math.floor(t * 4) % 2; c.fillStyle = "#ffd24a"; c.fillRect(w / 2 - 120, h / 2 - 28, 240, 56); c.lineWidth = 5; c.strokeStyle = flash ? "#e01b1b" : "#14100c"; c.strokeRect(w / 2 - 120, h / 2 - 28, 240, 56); word(c, "CHANGE OF PLANS", w / 2, h / 2 - 10, 15, "#b31212"); word(c, "OPEN RED SWAB TOO", w / 2, h / 2 + 12, 13, "#14100c"); } },
 ];
@@ -89,11 +99,11 @@ export function showHowTo(id: JobId, done: () => void) {
   const job = JOBS[id], wrap = document.createElement("div");
   wrap.id = "howto";
   wrap.style.cssText = "position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;background:rgba(4,6,12,.86);padding:10px;touch-action:none";
-  wrap.innerHTML = `<div style="width:min(94vw,460px);max-height:96vh;overflow:auto;background:#141b26;border:4px solid #ffd24a;border-radius:12px;padding:14px;text-align:center;font-family:${F.replace(/'/g, "&#39;")};color:#fff">
-    <div style="font-size:18px;color:#ffd24a;margin-bottom:10px">${job.title}</div>
-    <canvas style="display:block;width:100%;height:min(240px,36vh);background:#0b0f18;border-radius:8px"></canvas>
-    <ol style="list-style:none;margin:10px 0;padding:0;text-align:left;font-size:13px;line-height:1.35">${job.steps.map((s, i) => `<li data-i="${i}" style="padding:6px 8px;border-radius:6px;cursor:pointer">${i + 1}. ${s.say}</li>`).join("")}</ol>
-    <button type="button" style="font-family:inherit;font-size:16px;padding:11px 34px;background:linear-gradient(#a9dc6a,#6fae3a);color:#0b1a05;border:3px solid #0b1a05;border-radius:8px;cursor:pointer">GOT IT</button></div>`;
+  wrap.innerHTML = `<div style="width:min(96vw,780px);max-height:97vh;overflow:auto;background:#141b26;border:4px solid #ffd24a;border-radius:12px;padding:14px;text-align:center;font-family:${F.replace(/'/g, "&#39;")};color:#fff">
+    <div style="font-size:clamp(19px,3.4vw,30px);color:#ffd24a;margin-bottom:12px">${job.title}</div>
+    <canvas style="display:block;width:100%;height:min(440px,46vh);background:#0b0f18;border-radius:8px"></canvas>
+    <ol style="list-style:none;margin:10px 0;padding:0;text-align:left;font-size:clamp(13px,2.1vw,18px);line-height:1.35">${job.steps.map((s, i) => `<li data-i="${i}" style="padding:5px 10px;border-radius:6px;cursor:pointer">${i + 1}. ${s.say}</li>`).join("")}</ol>
+    <button type="button" style="font-family:inherit;font-size:clamp(16px,2.6vw,23px);padding:12px 48px;background:linear-gradient(#a9dc6a,#6fae3a);color:#0b1a05;border:3px solid #0b1a05;border-radius:8px;cursor:pointer">GOT IT</button></div>`;
   document.body.appendChild(wrap);
   const cv = wrap.querySelector("canvas")!, c = cv.getContext("2d")!, items = [...wrap.querySelectorAll<HTMLElement>("li")];
   let t0 = performance.now(), first = 0, alive = true;
@@ -102,7 +112,8 @@ export function showHowTo(id: JobId, done: () => void) {
     const t = Math.max(0, now - t0) / 1000, i = (first + Math.floor(t / SECS)) % job.steps.length, u = (t % SECS) / SECS;
     const D = Math.min(2, window.devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight;
     if (cv.width !== Math.round(w * D)) { cv.width = Math.round(w * D); cv.height = Math.round(h * D); }
-    c.setTransform(D, 0, 0, D, 0, 0); c.clearRect(0, 0, w, h); job.steps[i].draw(c, w, h, u, t);
+    const k = Math.min(w / 400, h / 240);
+    c.setTransform(D, 0, 0, D, 0, 0); c.clearRect(0, 0, w, h); c.translate((w - 400 * k) / 2, (h - 240 * k) / 2); c.scale(k, k); job.steps[i].draw(c, 400, 240, u, t);
     items.forEach((el, k) => { el.style.background = k === i ? "#2a3650" : "transparent"; el.style.color = k === i ? "#fff" : "#8b98ab"; });
     requestAnimationFrame(frame);
   };

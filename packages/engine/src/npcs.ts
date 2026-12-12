@@ -656,7 +656,8 @@ export class Human {
   /** Show or hide the hard hat, vest and safety glasses (the player gets them at the gate). */
   /** re-skin the hard hat (the unlockable hats): shell, ridge and band colors, with an optional glow or a chrome shine */
   private hatMats = new Map<string, StandardMaterial>();
-  setHatStyle(s: { shell: string; ridge: string; band: string; glow?: boolean; shine?: boolean }) {
+  setHatStyle(s: { shell: string; ridge: string; band: string; glow?: boolean; shine?: boolean; fire?: boolean }) {
+    this.setFire(!!s.fire);
     const mat = (hex: string, glow: boolean, shine: boolean) => {
       const k = hex + (glow ? "g" : "") + (shine ? "s" : ""); let x = this.hatMats.get(k);
       if (!x) { x = new StandardMaterial("hatm" + k, this.scene); x.diffuseColor = Color3.FromHexString(hex); x.specularColor = shine ? new Color3(0.9, 0.9, 0.95) : new Color3(0.08, 0.08, 0.08); x.specularPower = shine ? 40 : 16; if (glow) x.emissiveColor = Color3.FromHexString(hex).scale(0.55); this.hatMats.set(k, x); }
@@ -667,6 +668,33 @@ export class Human {
       else if (x.name === "hhridge") x.material = mat(s.ridge, !!s.glow, !!s.shine);
       else if (x.name === "hhband") x.material = mat(s.band, !!s.glow, false);
     }
+  }
+  /** a hat that is on fire: tongues of flame round the crown, flickering every frame */
+  private flames: Mesh[] | null = null;
+  private fireOn = false;
+  private setFire(on: boolean) {
+    this.fireOn = on;
+    if (on && !this.flames) {
+      const sc = this.scene, parts: Mesh[] = [];
+      const mat = (hex: string, alpha: number) => { const x = new StandardMaterial("fire" + hex, sc); x.diffuseColor = Color3.Black(); x.specularColor = Color3.Black(); x.emissiveColor = Color3.FromHexString(hex); x.alpha = alpha; x.disableLighting = true; x.backFaceCulling = false; return x; };
+      const mats = [mat("#ff3d00", 0.85), mat("#ff8a00", 0.85), mat("#ffd21a", 0.95)];
+      for (let i = 0; i < 11; i++) {
+        const inner = i >= 7, a = (i / (inner ? 4 : 7)) * Math.PI * 2, r = inner ? 0.04 : 0.11;
+        const m = MeshBuilder.CreateCylinder("flame", { diameterTop: 0, diameterBottom: inner ? 0.07 : 0.085, height: inner ? 0.3 : 0.2, tessellation: 6 }, sc);
+        m.material = mats[inner ? 2 : i % 2]; m.parent = this.root; m.isPickable = false; m.position.set(Math.cos(a) * r, 1.82, Math.sin(a) * r); parts.push(m);
+      }
+      this.flames = parts;
+      let t = 0;
+      sc.onBeforeRenderObservable.add(() => {
+        const show = this.fireOn && this.ppeOn && !this.suitOn && this.hatKind === "hardhat"; t += sc.getEngine().getDeltaTime() / 1000;
+        this.flames!.forEach((m, i) => {
+          m.setEnabled(show); if (!show) return;
+          const k = 0.75 + 0.35 * Math.sin(t * 13 + i * 2.3) + 0.25 * Math.sin(t * 23 + i * 5.1), base = i >= 7 ? 0.3 : 0.2;
+          m.scaling.set(1 - (k - 0.9) * 0.3, k, 1 - (k - 0.9) * 0.3); m.position.y = 1.76 + (base * k) / 2; m.rotation.x = Math.sin(t * 9 + i) * 0.16; m.rotation.z = Math.cos(t * 11 + i * 1.7) * 0.16;
+        });
+      });
+    }
+    if (!on) this.flames?.forEach((m) => m.setEnabled(false));
   }
   setPPE(on: boolean) { this.ppeOn = on; if (this.suitOn) return; this.ppe.forEach((x) => x.setEnabled(on)); this.refreshHat(); /* the hair stays: the hat sits over the top of it and the back still shows below the brim */ }
   /** wear a different hat: the company hard hat, or one of the unlockables (a cowboy hat, a robot head, a crown...) */

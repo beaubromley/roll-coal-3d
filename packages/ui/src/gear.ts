@@ -7,7 +7,7 @@ export type GameId = "drill" | "frac";
 export const GAME_NAME: Record<GameId, string> = { drill: "Drilling", frac: "Completions" };
 /** an achievement that unlocks an item */
 export interface Via { game: GameId; ach: string; name: string }
-export interface HatStyle { shell: string; ridge: string; band: string; shine?: boolean; glow?: boolean }
+export interface HatStyle { shell: string; ridge: string; band: string; shine?: boolean; glow?: boolean; /** flames on top */ fire?: boolean }
 export interface GearItem { id: string; name: string; hat?: HatKind; style?: HatStyle; belt?: boolean; /** the flamingo pool float, worn round the waist instead of the belt */ float?: boolean; /** empty: always yours */ via: Via[] }
 
 const WHITE: HatStyle = { shell: "#f4f4f4", ridge: "#dfe3e6", band: "#3a4250" };
@@ -35,7 +35,7 @@ export const GEAR: GearItem[] = [
   { id: "red", name: "Red's Red Hard Hat", hat: "hardhat", style: { shell: "#c62828", ridge: "#e35a4f", band: "#2a0d0d" }, via: [F("valves", "Close First")] },
   { id: "chrome", name: "Chrome Hard Hat", hat: "hardhat", style: { shell: "#c9d2dc", ridge: "#ffffff", band: "#5a6470", shine: true }, via: [F("clean", "Clean Stage")] },
   { id: "sand", name: "Sand Hard Hat", hat: "hardhat", style: { shell: "#d9c08a", ridge: "#efe0b4", band: "#7a6636" }, via: [F("ramp", "Sand Wedge")] },
-  { id: "lava", name: "Lava Hard Hat", hat: "hardhat", style: { shell: "#2a0d05", ridge: "#ff7a1a", band: "#ff3d00", glow: true }, via: [F("lava", "Lava Lamp")] },
+  { id: "lava", name: "Lava Hard Hat", hat: "hardhat", style: { shell: "#2a0d05", ridge: "#ff7a1a", band: "#ff3d00", glow: true, fire: true }, via: [F("lava", "Lava Lamp")] },
   { id: "flamingo", name: "Flamingo Float", float: true, via: [F("flamingo", "Pink Float")] },
   { id: "belt", name: "The Championship Belt", belt: true, via: [F("belt", "Holds The Belt")] },
 ];

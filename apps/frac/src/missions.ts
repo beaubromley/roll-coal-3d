@@ -50,7 +50,7 @@ export const ACHIEVEMENTS: { id: string; name: string; desc: string }[] = [
   { id: "belt", name: "Holds The Belt", desc: "Beat Fleet 7's 24.3 pumping hours (their daylight savings day) with a bigger one" },
   { id: "flamingo", name: "Pink Float", desc: "Catch the flamingo in the frac pond" },
   { id: "ramp", name: "Sand Wedge", desc: "Launch your pickup off a sand pile" },
-  { id: "lava", name: "Lava Lamp", desc: "Fly the drone down into the crater of Mount Pettibone, 800 ft up" },
+  { id: "lava", name: "Lava Lamp", desc: "Fly the drone down into the lava of Mount Pettibone" },
   { id: "legal", name: "Reviewed By Legal", desc: "Recalculate pumping hours until they mean nothing at all" },
 ];
 export const unlocked = () => read<string[]>("pp.ach", []);

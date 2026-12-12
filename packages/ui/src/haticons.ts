@@ -33,6 +33,7 @@ export const beltIcon = `<svg viewBox="0 0 64 64" width="34" height="34" aria-hi
 export const floatIcon = `<svg viewBox="0 0 64 64" width="34" height="34" aria-hidden="true"><ellipse cx="32" cy="42" rx="24" ry="10" fill="none" stroke="#ff6fae" stroke-width="9"/><rect x="40" y="14" width="6" height="22" rx="3" fill="#ff6fae" transform="rotate(14 43 25)"/><circle cx="47" cy="14" r="6" fill="#ff6fae"/><rect x="50" y="13" width="9" height="3" fill="#222"/></svg>`
 /** the things that are not hats */
 export const slotIcon = (slot: string, color: string) => `<svg viewBox="0 0 64 64" width="34" height="34" aria-hidden="true" fill="${color}" stroke="#0b0e12" stroke-width="2">${({
+  bag: '<path d="M40 6 22 46" fill="none" stroke-width="6"/><path d="M24 44c-10 2-16 8-12 13 5 4 14 0 17-8z"/>',
   face: '<circle cx="19" cy="32" r="12"/><circle cx="45" cy="32" r="12"/><path d="M29 28h6" fill="none"/>',
   neck: '<path d="M14 14c4 30 32 30 36 0h-9c-4 16-14 16-18 0z"/><circle cx="32" cy="45" r="8"/>',
   back: '<rect x="18" y="12" width="28" height="40" rx="9"/><path d="M24 12v-5M40 12v-5" fill="none"/>',

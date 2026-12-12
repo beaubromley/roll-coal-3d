@@ -35,7 +35,8 @@ import { askBox } from "./menu/askbox.ts";
 import { playClassic } from "./menu/classic.ts";
 import { openVanWall, type VanData } from "./world/vanscreens.ts";
 import { claim, standings, drawBelt, BELT_HOURS, RECORD_HOURS, HOUR_METHODS } from "./hours.ts";
-import { dress, wear, wearingIt, unlockedBy } from "./gear.ts";
+import { dress, wear, wearingIt, unlockedBy, owns, GEAR } from "./gear.ts";
+import { buildGolf } from "./world/golf.ts";
 import { showControls } from "@rcmh2/ui/controls";
 import { sheetHtml } from "@rcmh2/ui/report";
 import { recordFrac, readyPair } from "@rcmh2/ui/campaign";
@@ -89,7 +90,9 @@ player.teleport(52.5, 0.3, -99, 0.45);
 // ---------------- people ----------------
 interface Person { key: string; name: string; x: number; z: number; face: number; h: Human; lines: string[]; spd?: number }
 const person = (key: string, name: string, x: number, z: number, face: number, shirt: string, hat: string | null, lines: string[], skin = "#c68b63"): Person => {
-  const h = new Human(scene, { shirt, pants: "#2c3e50", hat, skin });
+  const granny = key === "pettibone";   // stockings and silver hair under her own parts
+  const h = new Human(scene, { shirt, pants: granny ? "#cdb29a" : "#2c3e50", hat, skin: granny ? "#edc7a8" : skin, ...(granny ? { hair: "#e8e8ee", band: false as const } : {}) });
+  if (granny) { h.setGear(["granny"]); h.root.scaling.x = 0.9; }
   h.root.position.set(x, 0, z); h.root.rotation.y = face;
   return { key, name, x, z, face, h, lines };
 };
@@ -508,6 +511,9 @@ function standDown(kind: string, why: string, lostMin: number) {
 // ---------------- the cell phone ----------------
 const line = (who: string, role: string, hello: string, choices: PhoneChoice[]) => ({ who, role, hello, choices });
 phone = items({
+  wedge: () => owns(GEAR.find((g) => g.id === "golfclub")!),
+  swing: () => { if (!busy() && !cars.active) golf.swing(); },
+  holding: (what) => golf.carry(what === "wedge"),
   ok: () => started && !paused && $("panel").hidden && !hole.visible && !cars.active,
   open: () => freeze(true), closed: () => { freeze(false); if (!isTouch) player.lock(); },
   clock: hhmm,
@@ -522,6 +528,14 @@ phone = items({
   live: () => ({ title: "HoleTruth Live", rows: hole.stage ? hole.stage.wells.flatMap((w, i): [string, string][] => [[hole.lineup[i] + " pressure", fmt(w.well.pressure) + " psi"], [hole.lineup[i] + " rate", fmt(w.well.rate) + " bpm"], [hole.lineup[i] + " sand", w.well.ppaPerf.toFixed(2) + " ppa"], [hole.lineup[i] + " sand placed", fmt(w.well.sandSurface) + " lb"]]) : [["Status", "Not lined up"], ["Stage", `${stageNo} of ${SHIFT_STAGES}`]] }),
 });
 
+// ---------------- the sand wedge ----------------
+const golfMark = (id: string): [number, number] => { const i = item(id); return [i.x, i.z]; };
+const golf = buildGolf(scene, player, {
+  say: (who, text) => say(who, text, false, 6),
+  sound: (kind) => (kind === "hit" ? sfx.click() : sfx.thud()),
+  landed: (yards, best, inPond) => toast(inPond ? "SPLASH" : yards + " YARDS", inPond ? "That one stays in the pond." : yards >= best ? "Your longest yet." : "Longest so far: " + best + " yards."),
+}, { porta: golfMark("porta"), tank: golfMark("tank") });
+
 // ---------------- things you can use ----------------
 interface Use { x: number; z: number; r: number; label: () => string; act: () => void; ok?: () => boolean; /** wins over plain look-at spots nearby */ first?: boolean }
 const uses: Use[] = [];
@@ -531,7 +545,7 @@ uses.push({ x: 56.8, z: -84, r: 3.6, label: () => "Sign in & suit up", act: sign
 /** where you are, in the truck or on foot */
 function where(): [number, number] { return cars.active ? [cars.active.x, cars.active.z] : [player.pos.x, player.pos.z]; }
 const pickupAt = () => ({ x: cars.uses[0].x, z: cars.uses[0].z });
-function award(id: string) { const a = unlock(id); if (!a) return; const g = unlockedBy("frac", id)[0]; toast("ACHIEVEMENT", g ? `${a.name}. Unlocked: ${g.name} (pause menu, GEAR)` : a.name); }
+function award(id: string) { const a = unlock(id); if (!a) return; const g = unlockedBy("frac", id)[0]; toast("ACHIEVEMENT", g ? `${a.name}. Unlocked: ${g.name} (${g.slot === "bag" ? "press Q or 2 to pull it out" : "pause menu, GEAR"})` : a.name); phone?.repaint(); }
 function record(id: "wireline" | "manifold" | "pumprow" | "sandtrucks", r: Stat) {
   if (!r.stage) return;
   ms[id] = bestOf(ms[id], { ...r }); recordBest(id, r);
@@ -726,7 +740,7 @@ window.addEventListener("keydown", (e) => {
   if (e.code === "AltLeft" || e.code === "AltRight") { e.preventDefault(); player.unlock(); }   // your cursor back, without pausing
 });
 canvas.addEventListener("click", () => { if (!busy() && !isTouch) player.lock(); });
-window.addEventListener("mousedown", (e) => { if (e.button !== 0 || !player.locked || busy() || cars.active) return; if (phone!.held === "phone") phone!.call(); else useNear(); });
+window.addEventListener("mousedown", (e) => { if (e.button !== 0 || !player.locked || busy() || cars.active) return; if (phone!.held === "phone") phone!.call(); else if (phone!.held === "wedge") golf.swing(); else useNear(); });
 window.addEventListener("resize", () => engine.resize());
 for (const ev of ["gesturestart", "gesturechange", "gestureend"]) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
 
@@ -895,7 +909,7 @@ function redZones(dt: number) {
 engine.runRenderLoop(() => {
   const dt = Math.min(0.05, engine.getDeltaTime() / 1000);
   clock += dt;
-  if (!paused) { if (!title.running) { player.update(dt); cars.update(dt); if (started) jobMin += dt; } if (!standing) { hole.update(dt); if (started) sandTrouble(dt); if (sand.active) sand.update(dt, ...where()); if (side.active) side.update(dt); } dripSides(dt); if (drone.active) drone.update(dt, cars.active ? { x: cars.active.x, z: cars.active.z, alt: cars.active.alt, yaw: cars.active.yaw } : null); }
+  if (!paused) { if (!title.running) { player.update(dt); cars.update(dt); if (started) jobMin += dt; } if (!standing) { hole.update(dt); if (started) sandTrouble(dt); if (sand.active) sand.update(dt, ...where()); if (side.active) side.update(dt); } dripSides(dt); golf.update(dt); if (drone.active) drone.update(dt, cars.active ? { x: cars.active.x, z: cars.active.z, alt: cars.active.alt, yaw: cars.active.yaw } : null); }
   title.update(dt);
   { const c = cars.active; if (c && c.kind === "truck") { if (c.air && !wasAir) { airOnPile = pileHeight(c.x, c.z) > 0.4; airFor = 0; } if (c.air) airFor += dt; if (!c.air && wasAir && airOnPile && airFor >= 0.6) award("ramp"); wasAir = c.air; } else wasAir = false; }   // off the top of a sand pile and back down
   { const c = cars.active; if (!foundTruck && c && c.kind === "drone" && Math.hypot(c.x - LOST.x, c.z - LOST.z) < 55) { foundTruck = true; sfx.good(); toast("FOUND SOMETHING", "The lost sand truck."); say("Dusty", "Is that my truck? Is he in a lawn chair? Tell him he is still on the clock.", false, 8); } }

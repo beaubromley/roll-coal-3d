@@ -62,7 +62,7 @@ export function renderPause(el: HTMLElement, d: PauseData) {
     body = `<div class="tmarks">${mine} / ${GEAR.length} hats and gear</div><div class="agrid">` + GEAR.map((g) => {
       const own = owns(g), on = wearingIt(g.id);
       const pic = own ? (g.slot ? slotIcon(g.slot, g.color!) : hatIcon(g.hat!)) : hatLocked;
-      const line = own ? (g.slot ? (on ? "Wearing it. Click to take it off" : "Click to wear") : on ? "Wearing it" : "Click to wear") : unlockLine(g, "frac");
+      const line = own ? (g.slot === "bag" ? "In your item bar: Q or 2" : g.slot ? (on ? "Wearing it. Click to take it off" : "Click to wear") : on ? "Wearing it" : "Click to wear") : unlockLine(g, "frac");
       return `<button class="hatb ${own ? "own" : ""} ${on && own ? "on" : ""}" data-a="wear" data-g="${g.id}" ${own ? "" : "disabled"}><i>${pic}</i><div><div class="tt">${own ? g.name : "???"}</div><div class="ts">${line}</div></div></button>`;
     }).join("") + `</div><div class="ts" style="padding:8px 4px">Hats go on once you have signed in. Press V to see yourself.</div>`;
   }

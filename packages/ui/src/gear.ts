@@ -9,7 +9,7 @@ export const GAME_NAME: Record<GameId, string> = { drill: "Drilling", frac: "Com
 export interface Via { game: GameId; ach: string; name: string }
 export interface HatStyle { shell: string; ridge: string; band: string; shine?: boolean; glow?: boolean }
 /** where a thing that is not a hat goes; one thing in each place at a time */
-export type Slot = "face" | "neck" | "back" | "waist" | "hands" | "feet" | "suit";
+export type Slot = "face" | "neck" | "back" | "waist" | "hands" | "feet" | "suit" | "bag";   // "bag" is carried as an item, never worn
 /** a hat has `hat`; everything else has a `slot`. `via` is what unlocks it (empty: always yours) */
 export interface GearItem { id: string; name: string; hat?: HatKind; slot?: Slot; color?: string; via: Via[] }
 export type Wearing = Partial<Record<Slot, string>>;
@@ -42,7 +42,7 @@ export const GEAR: GearItem[] = [
   { id: "cape", name: "Well Log Cape", slot: "back", color: "#f4efe0", via: [F("engineered", "Engineered Completion")] },
   { id: "wrench", name: "Gears' Giant Wrench", slot: "back", color: "#aab4c0", via: [F("wrench", "Gears Noticed")] },
   { id: "sandsack", name: "Sand Sack", slot: "back", color: "#cfae72", via: [F("silo", "Never Ran Dry")] },
-  { id: "golfclub", name: "The Sand Wedge", slot: "back", color: "#c9d2dc", via: [F("ramp", "Sand Wedge")] },
+  { id: "golfclub", name: "The Sand Wedge", slot: "bag", color: "#c9d2dc", via: [F("ramp", "Sand Wedge")] },
   { id: "jetpack", name: "Jetpack", slot: "back", color: "#ff8a00", via: [F("volcano", "Saved West Texas")] },
   { id: "fanny", name: "Tourist Fanny Pack", slot: "waist", color: "#8e2fbf", via: [F("tourist", "Sightseer")] },
   { id: "flamingo", name: "Flamingo Float", slot: "waist", color: "#ff6fae", via: [F("flamingo", "Pink Float")] },
@@ -78,13 +78,13 @@ interface Wearer { setHat(k: HatKind): void; setHatStyle(s: HatStyle): void; set
 export function dressBody(body: Wearer, headId: string, wearing: Wearing, extra?: Partial<Record<GameId, Iterable<string>>>) {
   const item = gearItem(headId), head = item && item.hat && owns(item, extra) ? item : GEAR[0];
   body.setHat(head.hat!); body.setHatStyle(WHITE);
-  const on = Object.values(wearing).filter((id): id is string => { const g = id ? gearItem(id) : undefined; return !!g && !!g.slot && owns(g, extra); });
+  const on = Object.values(wearing).filter((id): id is string => { const g = id ? gearItem(id) : undefined; return !!g && !!g.slot && g.slot !== "bag" && owns(g, extra); });
   body.setBelt(on.includes("belt")); body.setFloat(on.includes("flamingo"));
   body.setGear(on.filter((id) => id !== "belt" && id !== "flamingo"));
 }
 /** put an item on, or take it off if it is on (one to a place) */
 export function toggleGear(wearing: Wearing, id: string): Wearing {
-  const g = gearItem(id); if (!g?.slot) return wearing;
+  const g = gearItem(id); if (!g?.slot || g.slot === "bag") return wearing;
   const next = { ...wearing }; if (next[g.slot] === id) delete next[g.slot]; else next[g.slot] = id;
   return next;
 }

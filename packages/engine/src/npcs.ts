@@ -685,7 +685,7 @@ export class Human {
   wearing(id: string) { return this.worn.has(id); }
   setGear(ids: string[]) {
     this.worn = new Set(ids);
-    for (const id of ids) if (id !== "coveralls" && !this.gear.has(id)) {
+    for (const id of ids) if (!this.gear.has(id)) {
       const built = buildGearItem(id, this.scene, { root: this.root, kneeL: this.kneeL ?? undefined, kneeR: this.kneeR ?? undefined, elbowL: this.elbowL ?? undefined, elbowR: this.elbowR ?? undefined });
       this.gear.set(id, built);
     }
@@ -699,6 +699,9 @@ export class Human {
   }
   private whiteCloth: StandardMaterial | null = null;
   private whiten() {
+    // coveralls are one piece: the bib, its straps and buttons come off
+    const whole = this.worn.has("coveralls");
+    for (const x of this.root.getChildMeshes(false)) if (["bib", "backbib", "bibpocket", "strap", "brass"].includes(x.name)) x.setEnabled(!whole);
     if (this.suitOn) return;   // the spacesuit does its own
     if (this.worn.has("coveralls")) {
       this.whiteCloth ??= (() => { const x = new StandardMaterial("coveralls", this.scene); x.diffuseColor = new Color3(0.96, 0.97, 0.99); x.emissiveColor = new Color3(0.2, 0.2, 0.22); x.specularColor = Color3.Black(); return x; })();

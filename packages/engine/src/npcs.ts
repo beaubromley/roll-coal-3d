@@ -162,10 +162,14 @@ function hatParts(sc: Scene, kind: HatKind): { mesh: Mesh; x: number; y: number;
     case "robot": box(0.44, 0.44, 0.42, 0, -0.04, 0, "#9aa4b0", { shine: true }); box(0.34, 0.1, 0.02, 0, 0.0, 0.215, "#10151c"); for (const s of [-1, 1]) ball(0.05, s * 0.07, 0.0, 0.225, "#2ee6ff", { glow: true }); box(0.2, 0.025, 0.02, 0, -0.14, 0.215, "#2a3446"); cyl("rant", 0.012, 0.012, 0.16, 0.26, "#cfd8e0"); ball(0.045, 0, 0.35, 0, "#ff3ad6", { glow: true }); for (const s of [-1, 1]) cyl("rear", 0.07, 0.07, 0.06, -0.04, "#6a7480").rotation.z = Math.PI / 2; break;
     case "antlers": {   // the prize buck's rack: a band, and two beams each with tines, curving up and out
       cyl("antband", 0.25, 0.25, 0.03, 0.02, "#6a4a30");
+      // each side is one connected branch: the beam runs joint to joint from the band, and every tine starts on a joint
       for (const s of [-1, 1]) {
-        const beam = (len: number, x: number, y: number, z: number, rz: number, rx: number, d: number) => { const m = MeshBuilder.CreateCylinder("antler", { diameterTop: d * 0.5, diameterBottom: d, height: len, tessellation: 7 }, sc); m.rotation.z = rz; m.rotation.x = rx; out.push({ mesh: m, x, y, z, hex: "#e8dcc0" }); };
-        beam(0.34, s * 0.1, 0.17, 0.02, -s * 0.35, -0.1, 0.04); beam(0.3, s * 0.2, 0.35, 0.0, -s * 0.12, -0.25, 0.034);   // the main beam in two sweeps
-        beam(0.16, s * 0.13, 0.22, 0.12, -s * 0.9, -0.2, 0.026); beam(0.16, s * 0.2, 0.27, 0.0, -s * 0.8, 0, 0.024); beam(0.15, s * 0.24, 0.38, -0.05, -s * 0.5, 0.2, 0.022); beam(0.12, s * 0.22, 0.48, -0.03, -s * 0.15, -0.3, 0.02);   // tines
+        const V = (x: number, y: number, z: number) => new Vector3(s * x, y, z);
+        const base = V(0.085, 0.025, 0.02), a1 = V(0.17, 0.15, 0.025), a2 = V(0.25, 0.29, 0.0), a3 = V(0.27, 0.45, 0.035);
+        const bone = "#e8dcc0";
+        rod(base, a1, 0.046, bone, 0.038); rod(a1, a2, 0.038, bone, 0.03); rod(a2, a3, 0.03, bone, 0.016);                    // the main beam
+        rod(a1, V(0.115, 0.27, 0.11), 0.028, bone, 0.008); rod(a2, V(0.19, 0.44, -0.035), 0.026, bone, 0.008); rod(a2, V(0.37, 0.37, 0.0), 0.022, bone, 0.008);   // tines
+        for (const [p, d] of [[base, 0.05], [a1, 0.04], [a2, 0.032]] as [Vector3, number][]) ball(d, p.x, p.y, p.z, bone);   // the joints
       }
       break;
     }

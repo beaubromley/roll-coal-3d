@@ -33,7 +33,7 @@ export class SandJob {
     addEventListener("keydown", this.key);
   }
   private key = (e: KeyboardEvent) => { if (e.repeat) return; if (e.code === "KeyX") this.quit(); };
-  stop() { removeEventListener("keydown", this.key); this.el?.remove(); this.el = null; this.run = null; for (const r of this.rigs) r.root.setEnabled(false); this.solids.forEach((_, i) => this.placeSolids(i, false, 0, 0, 0)); }
+  stop() { removeEventListener("keydown", this.key); this.el?.remove(); this.el = null; this.run = null; this.rigs.forEach((r) => r.root.setEnabled(false));   /* forEach: the list has a gap (the drone job borrows truck 12) */ this.solids.forEach((_, i) => this.placeSolids(i, false, 0, 0, 0)); }
   /** the one way out: past the target stage it finishes the job, before it you just leave */
   quit() { if (!this.run) return; if (this.canFinish) { this.finish(); return; } const s = this.stats; this.stop(); this.hooks.quit(s); }
   finish() { if (!this.canFinish) return; const s = this.stats; this.stop(); this.hooks.done(s); }

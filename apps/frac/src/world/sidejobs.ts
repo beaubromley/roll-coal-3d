@@ -259,7 +259,7 @@ function burritoRun(ctx: SideCtx, k: Kit, finish: Finish): Job {
     },
     step(dt) {
       if (bag) { t -= dt; if (t <= 0) { finish(job.score, `The burritos went cold. ${given} people got one. The other ${14 - given} are talking about it.`); return; } }
-      const p = ctx.player.pos; bagMesh.position.set(p.x, p.y + 1.1, p.z);
+      const p = ctx.player.pos, y = ctx.player.yaw; bagMesh.position.set(p.x + Math.sin(y) * 0.48, p.y + 1.02, p.z + Math.cos(y) * 0.48); bagMesh.rotation.y = y;   // carried out in front, not through your middle
       let i = 0; for (const o of orders) if (!o.done) { o.mark.position.set(o.p.x, 2.7 + Math.sin(performance.now() / 300 + i++) * 0.12, o.p.z); o.mark.rotation.y += dt * 2; }
     },
     hud() {

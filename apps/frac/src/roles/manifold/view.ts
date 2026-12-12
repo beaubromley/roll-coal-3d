@@ -4,7 +4,7 @@ import { playJob, type JobStats } from "../shell.ts";
 import { FX, tone } from "../sound.ts";
 
 const F1 = "'Titan One', 'Bowlby One', 'Arial Black', sans-serif";
-export interface ManifoldOpts { nextLabel?: string; minStage?: number; onReach?: () => void; stats?: JobStats }
+export interface ManifoldOpts { nextLabel?: string; minStage?: number; onReach?: () => void; stats?: JobStats; straightIn?: boolean }
 interface Box { x: number; y: number; w: number; h: number }
 const inside = (b: Box, x: number, y: number) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
 const pick = <T,>(a: T[]) => a[(Math.random() * a.length) | 0];
@@ -23,11 +23,12 @@ export function mountManifold(cv: HTMLCanvasElement, onNext: (() => void) | null
   const resize = () => { cv.width = innerWidth * dpr(); cv.height = innerHeight * dpr(); };
   addEventListener("resize", resize); resize();
 
-  const start = () => { run = new ManifoldRun(seed++); if (stageParam) run.jumpTo(stageParam); };
+  let wait = 0;   // the moment before the first lineup lights up
+  const start = () => { run = new ManifoldRun(seed++); if (stageParam) run.jumpTo(stageParam); if (o.straightIn) wait = 2.2; };
   const pull = (cell: number) => { if (!run || run.over || cv.dataset.paused) return; run.tap(cell); };
   cv.addEventListener("pointerdown", (e) => {
     if (!run || run.over) { start(); return; }
-    if (cv.dataset.paused) return;
+    if (cv.dataset.paused || wait > 0) return;
     if (readyBtn && inside(readyBtn, e.clientX, e.clientY)) { run.ready(); return; }
     const i = cells.findIndex((b) => inside(b, e.clientX, e.clientY)); if (i >= 0) pull(i);
   });
@@ -35,7 +36,7 @@ export function mountManifold(cv: HTMLCanvasElement, onNext: (() => void) | null
   function frame(now: number) {
     if (!alive) return;
     const dt = cv.dataset.paused ? 0 : Math.min(0.05, (now - last) / 1000); last = now;
-    if (run && !run.over) run.step(dt);
+    if (wait > 0) wait -= dt; else if (run && !run.over) run.step(dt);
     if (run) {
       reached = Math.max(reached, run.stage);
       if (o.stats) { o.stats.score = Math.max(o.stats.score, run.score); o.stats.stage = Math.max(o.stats.stage, run.stage); o.stats.streak = Math.max(o.stats.streak, run.best); }
@@ -55,6 +56,7 @@ export function mountManifold(cv: HTMLCanvasElement, onNext: (() => void) | null
     }
     draw(); requestAnimationFrame(frame);
   }
+  if (o.straightIn) start();
   requestAnimationFrame(frame);
 
   function text(s: string, x: number, y: number, size: number, color: string, align: CanvasTextAlign = "center") {
@@ -141,6 +143,7 @@ export function mountManifold(cv: HTMLCanvasElement, onNext: (() => void) | null
       c.font = `20px ${F1}`; c.fillStyle = "#14100c"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("GOT IT", W / 2, readyBtn.y + 23);
     }
 
+    if (wait > 0) text("GET READY", W / 2, H * 0.5, Math.min(64, W * 0.08), "#7fe3ff");
     if (splash > 0 && changing) { c.globalAlpha = Math.min(1, splash / 0.4); banner(W / 2, H * 0.6, Math.min(W - 16, 900), Math.max(120, H * 0.22)); c.globalAlpha = 1; }
     if (run.over) {
       c.fillStyle = "rgba(5,7,12,.9)"; c.fillRect(0, 0, W, H);
@@ -156,5 +159,5 @@ export function mountManifold(cv: HTMLCanvasElement, onNext: (() => void) | null
 
 /** The job as an overlay on the game: FINISH once `minStage` is reached, QUIT TO PAD at any time. */
 export function playManifold(done: (r: JobStats) => void, quit: (r: JobStats) => void, minStage = 0) {
-  playJob((cv, next, onReach, stats) => mountManifold(cv, next, { minStage, onReach, stats }), minStage, done, quit, "manifold");
+  playJob((cv, next, onReach, stats) => mountManifold(cv, next, { minStage, onReach, stats, straightIn: true }), minStage, done, quit, "manifold");
 }

@@ -440,17 +440,28 @@ let doom = 0, doomTarget = 0, doomStorm = false, flashAt = 3, flashV = 0;
 const SKY0 = [0.55, 0.73, 0.9], SKY1 = [0.17, 0.06, 0.05], FOG0 = [0.72, 0.77, 0.82], FOG1 = [0.36, 0.13, 0.09];
 const mixc = (a: number[], b: number[], t: number) => new Color3(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t);
 function setDoom(target: number, hard = false) { doomTarget = target; if (hard) doom = target; }
+/** the sky and the light: the time of day off the job clock (the same curve as the Drilling game), with the end of the world laid over it */
+const NIGHT_SKY = [0.03, 0.05, 0.1], DAWN_SKY = [0.93, 0.6, 0.42], NIGHT_FOG = [0.05, 0.07, 0.12], DAWN_FOG = [0.85, 0.62, 0.5];
 function applyDoom(dt: number) {
-  const was = doom; doom += (doomTarget - doom) * Math.min(1, dt * 0.45);
+  doom += (doomTarget - doom) * Math.min(1, dt * 0.45);
   if (Math.abs(doom - doomTarget) < 0.002) doom = doomTarget;
-  if (doom === was && doom === 0) return;
-  const c = mixc(SKY0, SKY1, doom), f = mixc(FOG0, FOG1, doom);
-  scene.clearColor = new Color4(c.r, c.g, c.b, 1); scene.fogColor = f; scene.fogDensity = 0.0022 + doom * 0.0009;
-  hemi.intensity = 0.85 - doom * 0.47; sun.intensity = 1.05 - doom * 0.6; sun.diffuse = new Color3(1, 1 - doom * 0.45, 1 - doom * 0.62);
+  if (title.running) return;   // the title screen lights itself
+  const hour = started ? ((360 + jobMin) / 60) % 24 : 12, elev = Math.sin(((hour - 6.5) / 13.25) * Math.PI);
+  const light = Math.max(0, Math.min(1, elev * 3 + 0.25)), night = Math.max(0, Math.min(1, 1 - (elev + 0.15) / 0.3));
+  const dawn = elev > -0.2 ? Math.max(0, Math.min(1, (1 - Math.abs(elev) * 4) * 1.4)) : 0;
+  const at = (n: number[], d: number[], day: number[]) => { const base = mixc(n, d, dawn); return mixc([base.r, base.g, base.b], day, light); };
+  const c0 = at(NIGHT_SKY, DAWN_SKY, SKY0), f0 = at(NIGHT_FOG, DAWN_FOG, FOG0);
+  const c = mixc([c0.r, c0.g, c0.b], SKY1, doom), f = mixc([f0.r, f0.g, f0.b], FOG1, doom);
+  scene.clearColor.set(c.r, c.g, c.b, 1); scene.fogColor = f; scene.fogDensity = 0.0022 + doom * 0.0009;
+  const hemiDay = 0.48 + 0.37 * light, sunDay = 0.2 + 0.85 * light;
+  hemi.intensity = hemiDay + (0.38 - hemiDay) * doom; sun.intensity = sunDay + (0.45 - sunDay) * doom; sun.diffuse = new Color3(1, 1 - doom * 0.45, 1 - doom * 0.62);
+  const az = ((hour - 6.5) / 13.25) * Math.PI; sun.direction.set(-Math.cos(az) * 0.8, -Math.max(0.12, elev), -0.45);
   const want = doom > 0.35; if (want !== doomStorm) { doomStorm = want; sky.doom(want); }
+  sky.night(night, doom > 0.2);
   // lightning in the ash: the whole sky and the ground light up for an instant
   flashAt -= dt; if (doom > 0.5 && flashAt <= 0) { flashV = 1; flashAt = 4 + Math.random() * 6; } flashV = Math.max(0, flashV - dt * 3.2);
-  if (flashV > 0) { const k = flashV * 0.5 * doom; scene.clearColor = new Color4(c.r + k * 0.8, c.g + k * 0.6, c.b + k * 0.5, 1); hemi.intensity += k * 0.9; }
+  if (flashV > 0) { const k = flashV * 0.5 * doom; scene.clearColor.set(c.r + k * 0.8, c.g + k * 0.6, c.b + k * 0.5, 1); hemi.intensity += k * 0.9; }
+
 }   // the sand piles are ground you can climb
 const cars = buildVehicles(scene, player, colliders, {
   toast, busy,
@@ -697,7 +708,7 @@ for (const ev of ["gesturestart", "gesturechange", "gestureend"]) document.addEv
 
 // ---------------- title, story, saves ----------------
 const title = new TitleScene(scene, engine, hemi, sun, player.cam);
-title.onSky = (on) => (on ? sky.dawn(true) : sky.storm(false));
+title.onSky = (on) => { sky.night(0, true); sky.storm(on); };   // the rolling storm deck over the title, fair weather out on location
 title.onThunder = () => setTimeout(() => sfx.thunder(), 400);
 loadStep(100);
 $("loading").hidden = true; $("intro").hidden = false; freeze(true); title.start();

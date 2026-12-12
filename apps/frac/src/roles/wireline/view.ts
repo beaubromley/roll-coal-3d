@@ -4,7 +4,7 @@ import { playJob, type JobStats } from "../shell.ts";
 import { FX } from "../sound.ts";
 
 /** Mount the perf game on a canvas. `onNext` (optional) adds "N: next job" to the end screen. Returns a function that removes it again. */
-export function mountWireline(cv: HTMLCanvasElement, onNext: (() => void) | null, nextLabel = "NEXT JOB", minStage = 0, onReach?: () => void, stats?: JobStats): () => void {
+export function mountWireline(cv: HTMLCanvasElement, onNext: (() => void) | null, nextLabel = "NEXT JOB", minStage = 0, onReach?: () => void, stats?: JobStats, straightIn = false): () => void {
 
   const c = cv.getContext("2d")!;
   const COLORS = ["#ef4444", "#f59e0b", "#22c55e", "#3b82f6", "#a855f7", "#ec4899"];
@@ -27,10 +27,10 @@ const KEYS: Record<string, number> = { KeyW: 0, KeyE: 1, KeyD: 2, KeyS: 3, KeyA:
   let travel = 0;   // distance up the hole: never resets, so the tunnel does not jump when a stage changes
   // the holes you have shot: fixed to the casing, so they slide past as you travel up the hole
   let holes: { lane: number; at: number; born: number; good: boolean }[] = [], shake = 0;
-  function start() { run = new WirelineRun(seed++); if (stageParam) run.jumpTo(stageParam); flash = []; holes = []; toast.t = 0; }
+  function start() { run = new WirelineRun(seed++); if (stageParam) run.jumpTo(stageParam); if (straightIn) run.t = -2.5; flash = []; holes = []; toast.t = 0; }   // the first shots hold back while you get your hands set
   function fire(lane: number) {
     if (!run) { start(); return; }
-    if (run.over) return;
+    if (run.over || run.t < -0.3) return;
     // where the perf point was when you fired (a hair ahead or behind the ring), so the hole lands where the dot was
     let off = 0, near = 0.14;
     for (const cl of run.pattern.clusters) for (const sh of cl.shots) if (sh.lane === lane && sh.hit === null && Math.abs(sh.t - run.t) <= near) { near = Math.abs(sh.t - run.t); off = sh.t - run.t; }
@@ -72,6 +72,7 @@ const KEYS: Record<string, number> = { KeyW: 0, KeyE: 1, KeyD: 2, KeyS: 3, KeyA:
     }
     draw(dt); requestAnimationFrame(frame);
   }
+  if (straightIn) start();
   requestAnimationFrame(frame);
 
   function text(s: string, x: number, y: number, size: number, color: string, font = F1, align: CanvasTextAlign = "center") {
@@ -160,7 +161,8 @@ const KEYS: Record<string, number> = { KeyW: 0, KeyE: 1, KeyD: 2, KeyS: 3, KeyA:
         else text(toast.text, cx, H * 0.135 + 24 + small * 1.5, small * 1.1, toast.color);
       }
       if (run !== poppedRun || run.stage !== popped) { poppedRun = run; popped = run.stage; popT = 1.2; }
-      if (popT > 0 && !run.over) {
+      if (run.t < 0 && !run.over) text("GET READY", cx, cy + small, Math.min(R * 0.3, W / 10), "#7fe3ff");
+      else if (popT > 0 && !run.over) {
         popT -= dt;
         const grow = 1 + Math.max(0, popT - 1) * 2;
         c.globalAlpha = Math.max(0, Math.min(1, popT / 0.4)); text(`STAGE ${Math.min(run.stage, STAGES)}`, cx, cy + small, Math.min(R * 0.34, W / 9) * grow, "#ffd24a"); c.globalAlpha = 1;
@@ -189,5 +191,5 @@ const KEYS: Record<string, number> = { KeyW: 0, KeyE: 1, KeyD: 2, KeyS: 3, KeyA:
 
 /** The job as an overlay on the game: FINISH once `minStage` is reached, QUIT TO PAD at any time. */
 export function playWireline(done: (r: JobStats) => void, quit: (r: JobStats) => void, minStage = 0) {
-  playJob((cv, next, onReach, stats) => mountWireline(cv, next, "FINISH JOB", minStage, onReach, stats), minStage, done, quit, "wireline");
+  playJob((cv, next, onReach, stats) => mountWireline(cv, next, "FINISH JOB", minStage, onReach, stats, true), minStage, done, quit, "wireline");
 }

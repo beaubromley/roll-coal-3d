@@ -12,7 +12,7 @@ const DONE = ["Fixed. Do not ask how.", "It's running. Nobody look at it.", "Onl
 const JOINS: Record<number, string> = { 2: "Second mechanic on location. He brought his own wrench and opinions.", 3: "Third mechanic. He is the trainee. Nobody tell the pumps." };
 const TC = ["#f59e0b", "#a16207", "#38bdf8", "#a855f7", "#ef4444", "#22c55e"];
 
-export function mountPumps(cv: HTMLCanvasElement, onNext: (() => void) | null, minStage = 0, onReach?: () => void, stats?: JobStats): () => void {
+export function mountPumps(cv: HTMLCanvasElement, onNext: (() => void) | null, minStage = 0, onReach?: () => void, stats?: JobStats, straightIn = false): () => void {
   const c = cv.getContext("2d")!, q = new URLSearchParams(location.search), stageParam = Number(q.get("stage")) || 0;
   let run: PumpRun | null = null, seed = 1, tool = 0, alive = true, last = performance.now(), reached = 0, notified = false;
   let guys = new Map<number, { text: string; done: boolean; t: number; skin: string; hat: string }>(), working = new Set<number>(), join = { text: "", t: 0 }, crewSeen = 1;
@@ -21,7 +21,8 @@ export function mountPumps(cv: HTMLCanvasElement, onNext: (() => void) | null, m
   const dpr = () => Math.min(2, window.devicePixelRatio || 1);
   const resize = () => { cv.width = innerWidth * dpr(); cv.height = innerHeight * dpr(); };
   addEventListener("resize", resize); resize();
-  const start = () => { run = new PumpRun(seed++); if (stageParam) run.jumpTo(stageParam); guys.clear(); working.clear(); crewSeen = 1; join.t = 0; };
+  let wait = 0;   // the moment before the first pump can break
+  const start = () => { if (straightIn) wait = 2; run = new PumpRun(seed++); if (stageParam) run.jumpTo(stageParam); guys.clear(); working.clear(); crewSeen = 1; join.t = 0; };
   const onKey = (e: KeyboardEvent) => {
     if (e.repeat || cv.dataset.paused || e.code === "KeyP" || e.code === "Escape") return;
     if (!run) { start(); return; }
@@ -38,7 +39,7 @@ export function mountPumps(cv: HTMLCanvasElement, onNext: (() => void) | null, m
   function frame(now: number) {
     if (!alive) return;
     const dt = cv.dataset.paused ? 0 : Math.min(0.05, (now - last) / 1000); last = now;
-    if (run && !run.over) for (let acc = 0; acc < dt - 1e-9; acc += 0.02) run.step(Math.min(0.02, dt - acc));
+    if (wait > 0) wait -= dt; else if (run && !run.over) for (let acc = 0; acc < dt - 1e-9; acc += 0.02) run.step(Math.min(0.02, dt - acc));
     if (run) {
       // a mechanic comes out for each job, and stays a moment to say how it went
       for (const j of run.jobs) if (!working.has(j.pump)) { working.add(j.pump); guys.set(j.pump, { text: pick(WORKING), done: false, t: 0, skin: pick(["#c68b63", "#e0b48f", "#8d5a3a"]), hat: pick(["#f4f4f4", "#e8b923", "#2457b8", "#ef7d1a"]) }); }
@@ -58,6 +59,7 @@ export function mountPumps(cv: HTMLCanvasElement, onNext: (() => void) | null, m
     }
     draw(); requestAnimationFrame(frame);
   }
+  if (straightIn) start();
   requestAnimationFrame(frame);
   function text(s: string, x: number, y: number, size: number, color: string, align: CanvasTextAlign = "center") {
     c.font = `${size}px ${F1}`; c.textAlign = align; c.lineJoin = "round"; c.lineWidth = Math.max(2, size / 5); c.strokeStyle = "#0b0f1c"; c.strokeText(s, x, y); c.fillStyle = color; c.fillText(s, x, y);
@@ -143,6 +145,7 @@ export function mountPumps(cv: HTMLCanvasElement, onNext: (() => void) | null, m
       cells.push({ x, y, w: pw, h: ph, i });
     });
     if (join.t > 0) { c.globalAlpha = Math.min(1, join.t / 0.5); const s = Math.max(12, Math.min(18, W * 0.018)); c.font = `${s}px ${F1}`; const tw = Math.min(W - 20, c.measureText(join.text).width + 32); c.fillStyle = "#ffd24a"; rrect(W / 2 - tw / 2, H * 0.5, tw, s * 2.6, 8); c.fill(); c.lineWidth = 3; c.strokeStyle = "#14100c"; c.stroke(); c.fillStyle = "#14100c"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(join.text, W / 2, H * 0.5 + s * 1.3, tw - 20); c.textBaseline = "alphabetic"; c.globalAlpha = 1; }
+    if (wait > 0) text("GET READY", W / 2, H * 0.5, Math.min(64, W * 0.08), "#7fe3ff");
     if (run.note) text(run.note, W / 2, top - 2, small * 0.8, "#ffb4a2");
     if (run.over) {
       c.fillStyle = "rgba(5,7,12,.86)"; c.fillRect(0, 0, W, H);
@@ -157,5 +160,5 @@ export function mountPumps(cv: HTMLCanvasElement, onNext: (() => void) | null, m
 }
 
 export function playPumps(done: (r: JobStats) => void, quit: (r: JobStats) => void, minStage = 0) {
-  playJob((cv, next, onReach, stats) => mountPumps(cv, next, minStage, onReach, stats), minStage, done, quit, "pumps");
+  playJob((cv, next, onReach, stats) => mountPumps(cv, next, minStage, onReach, stats, true), minStage, done, quit, "pumps");
 }

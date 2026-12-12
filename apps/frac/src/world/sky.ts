@@ -53,7 +53,26 @@ export function buildSky(scene: Scene) {
   }
   const warm = new Color3(1, 0.8, 0.66);
 
+  // ---------------- night: stars on a dome and a moon ----------------
+  const starDome = MeshBuilder.CreateSphere("stardome", { diameter: 1700, segments: 16, sideOrientation: Mesh.BACKSIDE }, scene);
+  {
+    const tex = new DynamicTexture("starsT", { width: 2048, height: 1024 }, scene, false), c = tex.getContext() as CanvasRenderingContext2D;
+    c.clearRect(0, 0, 2048, 1024);
+    for (let i = 0; i < 900; i++) { const x = R() * 2048, y = R() * 560, s = R() < 0.06 ? 3 : R() < 0.35 ? 2 : 1; c.fillStyle = R() < 0.2 ? "#ffd8a0" : "#ffffff"; c.globalAlpha = 0.4 + R() * 0.6; c.fillRect(x, y, s, s); }
+    tex.update(); tex.hasAlpha = true;
+    const mat = new StandardMaterial("starsM", scene); mat.diffuseColor = Color3.Black(); mat.specularColor = Color3.Black(); mat.emissiveTexture = tex; mat.opacityTexture = tex; mat.disableLighting = true; mat.fogEnabled = false; mat.backFaceCulling = false;
+    starDome.material = mat; starDome.isPickable = false; starDome.infiniteDistance = true; starDome.setEnabled(false);
+  }
+  const moon = MeshBuilder.CreateSphere("moon", { diameter: 46, segments: 12 }, scene);
+  { const mat = new StandardMaterial("moonM", scene); mat.diffuseColor = Color3.Black(); mat.specularColor = Color3.Black(); mat.emissiveColor = new Color3(0.92, 0.93, 0.85); mat.disableLighting = true; mat.fogEnabled = false; moon.material = mat; moon.isPickable = false; moon.infiniteDistance = true; moon.position.set(-420, 430, 520); moon.setEnabled(false); }
+  const nightCloud = new Color3(0.1, 0.13, 0.2), dayCloud = new Color3(1, 1, 1);
+
   return {
+    /** 0 is broad day, 1 is the middle of the night: stars and moon come out and the clouds go dark. \`hide\` while the sky is doing something else. */
+    night(k: number, hide = false) {
+      const show = !hide && k > 0.15; starDome.setEnabled(show); moon.setEnabled(show); starDome.visibility = Math.min(1, k * 1.2);
+      Color3.LerpToRef(dayCloud, nightCloud, Math.min(1, k * 1.15), white.emissiveColor);
+    },
     /** sunrise behind the title: gradient sky, warm puffs, no storm deck */
     dawn(on: boolean) { dome.setEnabled(on); for (const d of deck) d.mesh.setEnabled(false); for (const p of puffs) p.root.setEnabled(true); white.emissiveColor = on ? warm : new Color3(1, 1, 1); },
     /** true behind the title screen, false out on location */

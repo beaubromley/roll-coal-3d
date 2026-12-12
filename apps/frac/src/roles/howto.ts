@@ -32,7 +32,7 @@ function ring(c: C, w: number, h: number, dots: { lane: number; k: number }[], l
 }
 const WIRELINE: Step[] = [
   { say: "Perf points come up the hole toward the ring.", draw: (c, w, h, u) => ring(c, w, h, [{ lane: 1, k: u * 1.3 }, { lane: 4, k: u * 1.3 - 0.35 }], -1, 0) },
-  { say: "When one reaches the ring, hit that key (or tap the lane).", draw: (c, w, h, u) => { const hit = u >= 0.55; ring(c, w, h, hit ? [] : [{ lane: 1, k: u / 0.55 }], hit ? 1 : -1, hit ? (u - 0.55) / 0.4 : 0); } },
+  { say: "When one reaches the ring, hit that key (Q W E, A S D) or tap the lane.", draw: (c, w, h, u) => { const hit = u >= 0.55; ring(c, w, h, hit ? [] : [{ lane: 1, k: u / 0.55 }], hit ? 1 : -1, hit ? (u - 0.55) / 0.4 : 0); } },
   { say: "Two at once? Hit both. Misses and early shots cost approval.", draw: (c, w, h, u) => { const hit = u >= 0.55; ring(c, w, h, hit ? [] : [{ lane: 5, k: u / 0.55 }, { lane: 0, k: u / 0.55 }], hit ? 0 : -1, hit ? (u - 0.55) / 0.4 : 0); } },
 ];
 
@@ -74,7 +74,7 @@ function tools(c: C, w: number, h: number, on: number) {
 const label = (c: C, w: number, y: number, words: string, fill: string) => { c.fillStyle = fill; c.fillRect(w / 2 - 80, y, 160, 22); word(c, words, w / 2, y + 12, 13, "#14100c"); };
 const PUMPS: Step[] = [
   { say: "A pump has a problem. The label says what.", draw: (c, w, h, u, t) => { const b = unit(c, w, h, u > 0.25 ? "heat" : null, t); if (u > 0.25) label(c, w, b.y + b.ph + 4, "RUNNING HOT", "#fbbf24"); tools(c, w, h, -1); } },
-  { say: "Pick the matching tool. Here: the fan.", draw: (c, w, h, u, t) => { const b = unit(c, w, h, "heat", t); label(c, w, b.y + b.ph + 4, "RUNNING HOT", "#fbbf24"); const at = tools(c, w, h, u > 0.55 ? 2 : -1); finger(c, lerp(w * 0.9, at.x, u / 0.5), lerp(h * 0.5, at.y, u / 0.5), (u - 0.55) / 0.3); } },
+  { say: "Pick the matching tool (keys 1 to 6). Here: the fan.", draw: (c, w, h, u, t) => { const b = unit(c, w, h, "heat", t); label(c, w, b.y + b.ph + 4, "RUNNING HOT", "#fbbf24"); const at = tools(c, w, h, u > 0.55 ? 2 : -1); finger(c, lerp(w * 0.9, at.x, u / 0.5), lerp(h * 0.5, at.y, u / 0.5), (u - 0.55) / 0.3); } },
   { say: "Then tap the pump. A mechanic goes to work.", draw: (c, w, h, u, t) => { const b = unit(c, w, h, u < 0.85 ? "heat" : null, t); tools(c, w, h, 2); if (u < 0.3) finger(c, lerp(w * 0.9, b.x + b.pw * 0.5, u / 0.22), lerp(h * 0.9, b.y + b.ph * 0.6, u / 0.22), (u - 0.22) / 0.2); else { drawGuy(c, b.x, b.y, b.pw, b.ph, "#c68b63", "#e8b923", t, u >= 0.85); c.fillStyle = "#0b0f1c"; c.fillRect(b.x, b.y + b.ph + 6, b.pw, 9); c.fillStyle = "#7fe3ff"; c.fillRect(b.x, b.y + b.ph + 6, b.pw * Math.min(1, (u - 0.3) / 0.55), 9); } } },
   { say: "You start with one mechanic. A second and third join, and it gets much faster.", draw: (c, w, h, u, t) => { const n = 1 + Math.min(2, Math.floor(u * 3)), pw = w / 3 - 12; for (let i = 0; i < 3; i++) { const x = 6 + i * (w / 3); drawPump(c, x, h * 0.28, pw, pw * 0.53, i < n ? "heat" : null, false, t + i); if (i < n) drawGuy(c, x, h * 0.28, pw, pw * 0.53, "#e0b48f", ["#f4f4f4", "#e8b923", "#2457b8"][i], t + i, false); } word(c, n === 1 ? "1 MECHANIC" : n + " MECHANICS", w / 2, h - 22, 18, "#ffd24a"); } },
 ];
@@ -99,7 +99,7 @@ export function showHowTo(id: JobId, done: () => void) {
   let t0 = performance.now(), first = 0, alive = true;
   const frame = (now: number) => {
     if (!alive) return;
-    const t = (now - t0) / 1000, i = (first + Math.floor(t / SECS)) % job.steps.length, u = (t % SECS) / SECS;
+    const t = Math.max(0, now - t0) / 1000, i = (first + Math.floor(t / SECS)) % job.steps.length, u = (t % SECS) / SECS;
     const D = Math.min(2, window.devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight;
     if (cv.width !== Math.round(w * D)) { cv.width = Math.round(w * D); cv.height = Math.round(h * D); }
     c.setTransform(D, 0, 0, D, 0, 0); c.clearRect(0, 0, w, h); job.steps[i].draw(c, w, h, u, t);

@@ -138,24 +138,23 @@ export function buildGearItem(id: string, sc: Scene, a: Anchors): Built {
     ball(0.1, 0, -0.39, 0, "#aab4c0", g, { shine: true }).scaling.z = 0.35;
     straps("#3a2a1c");
   } else if (id === "sandsack") {
-    // a burlap sack of sand on the back: slumped belly, tied neck, the top folded open with sand showing, a stencil, and a leak
-    const sack = new TransformNode("sack", sc); sack.parent = a.root; sack.position.set(0, 0.93, -0.27); sack.rotation.x = -0.07;
-    const weave = new DynamicTexture("burlap", { width: 128, height: 128 }, sc, true), w = weave.getContext() as CanvasRenderingContext2D;
-    w.fillStyle = "#c29a5e"; w.fillRect(0, 0, 128, 128);
-    for (let i = 0; i < 128; i += 4) { w.fillStyle = "rgba(90,60,25,.35)"; w.fillRect(i, 0, 1.6, 128); w.fillRect(0, i, 128, 1.6); w.fillStyle = "rgba(255,230,180,.28)"; w.fillRect(i + 2, 0, 1, 128); }
-    weave.update();
-    const burlap = new StandardMaterial("burlapm", sc); burlap.diffuseTexture = weave; burlap.emissiveColor = new Color3(0.14, 0.11, 0.07); burlap.specularColor = Color3.Black(); burlap.backFaceCulling = false;
-    const shape: [number, number][] = [[0, 0], [0.13, 0.006], [0.182, 0.06], [0.188, 0.15], [0.165, 0.26], [0.128, 0.35], [0.075, 0.415], [0.058, 0.44], [0.072, 0.47], [0.108, 0.515]];
-    const body = put(MeshBuilder.CreateLathe("g", { shape: shape.map(([r, y]) => new Vector3(r, y, 0)), tessellation: 28, sideOrientation: Mesh.DOUBLESIDE }, sc), burlap, 0, 0, 0, sack);
-    body.scaling.z = 0.66;
-    for (const y of [0.428, 0.446]) torus(0.124, 0.014, 0, y, 0, "#5a3a1a", sack).scaling.z = 0.66;            // the tie
-    for (const [x, len] of [[-0.02, 0.1], [0.025, 0.075]]) wire([[x, 1.36, -0.335], [x * 2.6, 1.36 - len * 0.5, -0.36], [x * 3.2, 1.36 - len, -0.355]], 0.006, "#5a3a1a");
-    ball(0.17, 0, 0.482, 0, "#e3c489", sack).scaling.set(1, 0.45, 0.66);                                        // the sand at the top
-    const tag = new DynamicTexture("sacktag", { width: 256, height: 160 }, sc, true), c2 = tag.getContext() as CanvasRenderingContext2D;
-    c2.clearRect(0, 0, 256, 160); c2.fillStyle = "#6e1a10"; c2.textAlign = "center"; c2.font = "900 64px 'Arial Black', Arial"; c2.fillText("SAND", 128, 68); c2.font = "900 40px 'Arial Black', Arial"; c2.fillText("100 MESH", 128, 124); c2.lineWidth = 8; c2.strokeStyle = "#6e1a10"; c2.strokeRect(10, 8, 236, 140); tag.hasAlpha = true; tag.update();
-    const ink = new StandardMaterial("sackink", sc); ink.diffuseTexture = tag; ink.useAlphaFromDiffuseTexture = true; ink.emissiveColor = new Color3(0.2, 0.2, 0.2); ink.specularColor = Color3.Black(); ink.zOffset = -4;
-    put(MeshBuilder.CreatePlane("g", { width: 0.22, height: 0.138 }, sc), ink, 0, 0.175, -0.129, sack);
-    for (const [x, y] of [[0.15, 1.02], [0.158, 0.96], [0.15, 0.9], [0.162, 0.83], [0.154, 0.75], [0.166, 0.66]]) ball(0.018, x, y, -0.3, "#e3c489");   // the leak
+    // a brass sand hourglass strapped to the back: two glass bulbs, the sand running through (the id is the old one, so saves keep wearing it)
+    const brass = "#c9962e", shine = { shine: true, glow: 0.25 }, sand = "#c98a2c", lit = { glow: 0.25 };
+    const glass = new TransformNode("hourglass", sc); glass.parent = a.root; glass.position.set(0, 1.19, -0.31);
+    for (const y of [-0.3, 0.3]) { cyl(0.33, 0.33, 0.035, 0, y, 0, brass, glass, shine); cyl(0.27, 0.27, 0.02, 0, y * 1.085, 0, "#8a6418", glass, shine); ball(0.045, 0, y * 1.15, 0, brass, glass, shine); }
+    for (const [x, z] of [[-0.14, 0], [0.14, 0], [0, 0.14]]) { cyl(0.024, 0.024, 0.57, x, 0, z, brass, glass, shine); for (const y of [-0.22, 0, 0.22]) ball(0.038, x, y, z, brass, glass, shine); }
+    const clear = mat("#bfe6ff", { alpha: 0.24, shine: true, glow: 0.5 }); clear.backFaceCulling = false;
+    const bulb: [number, number][] = [[0.018, 0], [0.05, 0.035], [0.098, 0.09], [0.118, 0.15], [0.108, 0.22], [0.07, 0.268], [0.05, 0.285]];
+    for (const up of [1, -1]) put(MeshBuilder.CreateLathe("g", { shape: bulb.map(([r, y]) => new Vector3(r, y, 0)), tessellation: 24, sideOrientation: Mesh.DOUBLESIDE }, sc), clear, 0, 0, 0, glass).scaling.y = up;
+    cyl(0.05, 0.05, 0.03, 0, 0, 0, brass, glass, shine);
+    cyl(0.16, 0.03, 0.085, 0, 0.065, 0, sand, glass, lit);                              // what is left up top
+    cyl(0.02, 0.19, 0.11, 0, -0.228, 0, sand, glass, lit);                              // the pile below
+    cyl(0.008, 0.008, 0.19, 0, -0.085, 0, sand, glass, lit);                            // the thread of sand through the neck
+    // grains falling down the thread
+    const grains = [0, 1, 2, 3].map(() => ball(0.02, 0, 0, 0, "#e8b04a", glass, { glow: 0.4 }));
+    let t = 0;
+    const fall = sc.onBeforeRenderObservable.add(() => { t += sc.getEngine().getDeltaTime() / 1000; grains.forEach((g, i) => { g.position.y = 0.012 - ((t * 0.9 + i / grains.length) % 1) * 0.19; }); });
+    grains[0].onDisposeObservable.add(() => sc.onBeforeRenderObservable.remove(fall));
     straps("#5a3a1a");
   } else if (id === "jetpack") {
     box(0.22, 0.26, 0.06, 0, 1.2, -0.16, "#3a3f47");

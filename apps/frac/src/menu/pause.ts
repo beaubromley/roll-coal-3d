@@ -53,7 +53,7 @@ export function renderPause(el: HTMLElement, d: PauseData) {
     const got = ACHIEVEMENTS.filter((a) => have.includes(a.id)).length, stage = (id: MissionId) => best[id]?.stage ?? 0;
     const streak = Math.max(0, ...Object.values(best).map((s) => s?.streak ?? 0));
     // how far along the countable ones are: [have, need]
-    const PROG: Record<string, [number, number]> = { depth: [stage("wireline"), 15], engineered: [stage("wireline"), 50], streak: [streak, 25], valves: [stage("manifold"), 10], wrench: [stage("pumprow"), 15], silo: [stage("sandtrucks"), 12], tourist: [SIDE_MISSIONS.filter((m) => seen.includes(m.id)).length, SIDE_MISSIONS.length] };
+    const PROG: Record<string, [number, number]> = { depth: [stage("wireline"), 15], engineered: [stage("wireline"), 40], streak: [streak, 25], valves: [stage("manifold"), 10], wrench: [stage("pumprow"), 15], silo: [stage("sandtrucks"), 12], tourist: [SIDE_MISSIONS.filter((m) => seen.includes(m.id)).length, SIDE_MISSIONS.length] };
     const bar = (id: string) => { const q = PROG[id]; if (!q || have.includes(id)) return ""; const h = Math.max(0, Math.min(q[1], Math.floor(q[0]))); return `<div class="abar"><i style="width:${Math.round((h / q[1]) * 100)}%"></i></div>${h} / ${q[1]}`; };
     body = `<div class="tmarks">${got} / ${ACHIEVEMENTS.length} earned</div>` + ACHIEVEMENTS.map((a) => row(have.includes(a.id) ? "ok" : "wait", have.includes(a.id) ? "+" : "-", a.name, a.desc + bar(a.id), state(have.includes(a.id) ? "EARNED" : "LOCKED"))).join("");
   }

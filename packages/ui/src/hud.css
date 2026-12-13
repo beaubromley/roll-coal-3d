@@ -3,7 +3,7 @@
 .hud-radio { position: absolute; left: 22px; bottom: var(--radio-bottom, 340px); width: min(560px, 46vw); display: flex; flex-direction: column; gap: 6px; }
 .rmsg { display: flex; gap: 14px; background: rgba(8,13,20,.9); border-left: 4px solid var(--gold, #f4c04a); padding: 12px 14px; box-shadow: 0 4px 14px rgba(0,0,0,.5); animation: slidein .25s ease-out; }
 .rmsg.alarm { background: rgba(90,16,20,.92); border-left-color: var(--red, #e5483b); }
-.rmsg img { width: 62px; height: 62px; object-fit: cover; border: 1px solid #3a4a5c; }
+.rmsg img { flex: none; width: 64px; height: 64px; image-rendering: pixelated; object-fit: cover; border: 1px solid #3a4a5c; }
 .rmsg .face { flex: none; display: grid; place-items: center; width: 62px; height: 62px; background: var(--f); color: #fff; font: 900 28px system-ui, sans-serif; font-style: normal; border: 1px solid #3a4a5c; }
 .rmsg .who { font-size: 14px; letter-spacing: 1.6px; color: var(--gold, #f4c04a); text-transform: uppercase; font-weight: 800; }
 .rmsg .txt { font-size: 18px; line-height: 1.35; }
@@ -25,4 +25,4 @@ body.touch #toast { top: 18%; }
 body.touch #district { bottom: 70px; font-size: 26px; }
 body.touch .hud-radio { left: max(12px, env(safe-area-inset-left)); top: 112px; bottom: auto; width: 40vw; max-width: 330px; }
 body.touch .hud-radio .rmsg:nth-last-child(n+3) { display: none; }
-body.touch .rmsg img, body.touch .rmsg .face { width: 30px; height: 30px; font-size: 14px; } body.touch .rmsg .txt { font-size: 11px; } body.touch .rmsg .who { font-size: 9px; }
+body.touch .rmsg img, body.touch .rmsg .face { width: 32px; height: 32px; font-size: 14px; } body.touch .rmsg .txt { font-size: 11px; } body.touch .rmsg .who { font-size: 9px; }

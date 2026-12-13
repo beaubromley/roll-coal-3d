@@ -26,7 +26,7 @@ import { SideJobs, SIDE_HOW } from "./world/sidejobs.ts";
 import { DroneJob } from "./roles/side/drone.ts";
 import { playPumps } from "./roles/pumps/view.ts";
 import { SandJob } from "./roles/sand/world.ts";
-import { goalsHTML, mission, recordBest, unlock, unlocked, visit, visited, type MissionId } from "./missions.ts";
+import { bests, goalsHTML, mission, recordBest, unlock, unlocked, visit, visited, type MissionId } from "./missions.ts";
 import { showMissionCard, showSideCard, showFinaleCard } from "./menu/missioncard.ts";
 import { finaleScore, NEED_COOL, NEED_PLUG } from "./sim/volcano.ts";
 import type { VolcanoRun } from "./sim/volcano.ts";
@@ -85,6 +85,8 @@ const player = new Player(scene, canvas, colliders, { shirt: "#e6dfc8", pants: "
 player.touch = isTouch; if (isTouch) player.lockFailed = true;
 // a card or a screen is up: the mouse stays yours, even if a capture asked for just before it lands late
 player.canLock = () => !document.body.classList.contains("modal");
+// the wireline achievement moved down to stage 40: anyone who has already been that far has it
+if ((bests().wireline?.stage ?? 0) >= 40) unlock("engineered");
 player.slick = { x0: -9999, x1: -9998, z0: 0, z1: 0, dx: -1, dz: 0, end: 0 };      // no greasy V-door out here
 player.bound = WORLD_EDGE;
 player.teleport(52.5, 0.3, -99, 0.45);
@@ -552,7 +554,7 @@ function record(id: "wireline" | "manifold" | "pumprow" | "sandtrucks", r: Stat)
   if (!r.stage) return;
   ms[id] = bestOf(ms[id], { ...r }); recordBest(id, r);
   if (r.streak >= 25) award("streak");
-  if (id === "wireline") { if (r.stage >= 15) award("depth"); if (r.stage >= 50) award("engineered"); }
+  if (id === "wireline") { if (r.stage >= 15) award("depth"); if (r.stage >= 40) award("engineered"); }
   if (id === "manifold" && r.stage >= 10) award("valves");
   if (id === "pumprow" && r.stage >= 15) award("wrench");
   if (id === "sandtrucks" && r.stage >= 12) award("silo");

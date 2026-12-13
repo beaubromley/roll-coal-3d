@@ -108,9 +108,9 @@ const KEYS: Record<string, number> = { KeyW: 0, KeyE: 1, KeyD: 2, KeyS: 3, KeyA:
     // perf points coming up the hole
     if (run) {
       const p = run.pattern, list: { s: number; lane: number; hit: string | null; d: number }[] = [];
-      for (const cl of p.clusters) for (const sh of cl.shots) { const d = sh.t - run.t; if (d > look * 1.15 || d < -0.25 || (sh.hit && sh.hit !== "miss")) continue; list.push({ s: persp(d), lane: sh.lane, hit: sh.hit, d }); }
+      for (const cl of p.clusters) for (const sh of cl.shots) { const d = sh.t - run.t; if (run.t < 0 || d > look * 1.15 || d < -0.25 || (sh.hit && sh.hit !== "miss")) continue; list.push({ s: persp(d), lane: sh.lane, hit: sh.hit, d }); }
       list.sort((a, b) => a.s - b.s);
-      for (const n of list) { const rr = R * n.s, fade = n.d > look ? Math.max(0, 1 - (n.d - look) / (look * 0.15)) : n.d < 0 ? Math.max(0, 1 + n.d / 0.25) : 1; ball(cx + Math.cos(ang(n.lane)) * rr, cy + Math.sin(ang(n.lane)) * rr, Math.max(3, R * 0.11 * n.s), COLORS[n.lane], (n.hit === "miss" ? 0.35 : 1) * fade); }
+      for (const n of list) { const rr = R * n.s, fade = Math.min(1, run.t / 0.25) * n.d > look ? Math.max(0, 1 - (n.d - look) / (look * 0.15)) : n.d < 0 ? Math.max(0, 1 + n.d / 0.25) : 1; ball(cx + Math.cos(ang(n.lane)) * rr, cy + Math.sin(ang(n.lane)) * rr, Math.max(3, R * 0.11 * n.s), COLORS[n.lane], (n.hit === "miss" ? 0.35 : 1) * fade); }
     }
     // the hit ring: where perf points arrive, with the six lanes keyed on it
     c.lineWidth = R * 0.07; c.strokeStyle = "#aab4c0"; c.beginPath(); c.arc(cx, cy, R, 0, 7); c.stroke();
@@ -163,7 +163,9 @@ const KEYS: Record<string, number> = { KeyW: 0, KeyE: 1, KeyD: 2, KeyS: 3, KeyA:
         else text(toast.text, cx, H * 0.135 + 24 + small * 1.5, small * 1.1, toast.color);
       }
       if (run !== poppedRun || run.stage !== popped) { poppedRun = run; popped = run.stage; popT = 1.2; }
-      if (run.t < 0 && !run.over) text("GET READY", cx, cy + small, Math.min(R * 0.3, W / 10), "#7fe3ff");
+      // the first stage counts you in; every later one is announced on an empty hole before anything starts up it
+      if (run.t < 0 && !run.over && run.stage > 1) { popT = 0.8; text(`STAGE ${Math.min(run.stage, STAGES)}`, cx, cy + small, Math.min(R * 0.34, W / 9), "#ffd24a"); }
+      else if (run.t < 0 && !run.over) text("GET READY", cx, cy + small, Math.min(R * 0.3, W / 10), "#7fe3ff");
       else if (popT > 0 && !run.over) {
         popT -= dt;
         const grow = 1 + Math.max(0, popT - 1) * 2;

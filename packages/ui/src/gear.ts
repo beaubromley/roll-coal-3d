@@ -41,7 +41,7 @@ export const GEAR: GearItem[] = [
   { id: "necktie", name: "Lawyer's Necktie", slot: "neck", color: "#1f3f8f", via: [F("legal", "Reviewed By Legal")] },
   { id: "cape", name: "Well Log Cape", slot: "back", color: "#f4efe0", via: [F("engineered", "Engineered Completion")] },
   { id: "wrench", name: "Gears' Giant Wrench", slot: "back", color: "#aab4c0", via: [F("wrench", "Gears Noticed")] },
-  { id: "sandsack", name: "Sand Sack", slot: "back", color: "#cfae72", via: [F("silo", "Never Ran Dry")] },
+  { id: "sandsack", name: "Sand Hourglass", slot: "back", color: "#e8c46a", via: [F("silo", "Never Ran Dry")] },
   { id: "golfclub", name: "The Sand Wedge", slot: "bag", color: "#c9d2dc", via: [F("ramp", "Sand Wedge")] },
   { id: "jetpack", name: "Jetpack", slot: "back", color: "#ff8a00", via: [F("volcano", "Saved West Texas")] },
   { id: "fanny", name: "Tourist Fanny Pack", slot: "waist", color: "#8e2fbf", via: [F("tourist", "Sightseer")] },

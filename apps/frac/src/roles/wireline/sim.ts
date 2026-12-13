@@ -4,6 +4,8 @@ export const LANES = 6;
 export const CLOCK = ["12", "2", "4", "6", "8", "10"];
 export const WINDOW = { perfect: 0.045, great: 0.09, ok: 0.14 };   // seconds either side of a note
 export const STAGES = 200, WELL_STAGES = 50;
+/** seconds the clock waits after a stage is announced before its perf points start up the hole */
+export const STAGE_PAUSE = 1.5;
 
 export interface Shot { lane: number; t: number; hit: "perfect" | "great" | "ok" | "miss" | null }
 export interface Cluster { t: number; shots: Shot[] }
@@ -54,7 +56,7 @@ export class WirelineRun {
   nextStage() {
     this.stage++;
     if (this.stage > STAGES) { this.cleared = true; this.over = true; return; }
-    this.pattern = generate(this.seed, this.stage); this.t = 0;
+    this.pattern = generate(this.seed, this.stage); this.t = this.stage > 1 ? -STAGE_PAUSE : 0;
   }
   /** practice: start at a given stage with a full approval bar */
   jumpTo(stage: number) { this.stage = Math.max(1, Math.min(STAGES, stage)) - 1; this.approval = 100; this.nextStage(); }

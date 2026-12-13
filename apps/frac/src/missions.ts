@@ -38,7 +38,7 @@ export function recordBest(id: MissionId, s: Stat) {
 export const ACHIEVEMENTS: { id: string; name: string; desc: string }[] = [
   { id: "signed", name: "In The Box", desc: "Sign in at the gate" },
   { id: "depth", name: "On Depth", desc: "Reach wireline stage 15" },
-  { id: "engineered", name: "Engineered Completion", desc: "Reach wireline stage 50" },
+  { id: "engineered", name: "Engineered Completion", desc: "Reach wireline stage 40" },
   { id: "streak", name: "Steady Hand", desc: "A streak of 25 in any job" },
   { id: "valves", name: "Close First", desc: "Reach manifold stage 10" },
   { id: "wrench", name: "Gears Noticed", desc: "Reach pump row stage 15" },

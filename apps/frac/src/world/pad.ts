@@ -235,49 +235,54 @@ export function buildPad(scene: Scene): Pad {
   // ---------------- cranes, lubricators, wireline ----------------
   for (const c of ITEMS.filter((i) => i.kind === "crane")) {
     const west = c.x < 0, { x, z } = c;
-    box("yellow", x, 0.9, z, 8.6, 0.9, 2.6, true); truckCab("yellow", x + (west ? -5.3 : 5.3), z, "x", west ? -1 : 1);
-    box("yellow", x, 1.8, z, 2.6, 1.3, 2.2, true); box("glass", x + (west ? 1.0 : -1.0), 2.3, z + 0.6, 0.7, 0.7, 1.0);
-    for (const u of [-3.6, 3.6]) { box("dsteel", x + u, 0.55, z, 0.4, 0.3, 6.4); for (const s of [-1, 1]) { box("dsteel", x + u, 0, z + s * 3, 0.9, 0.12, 0.9); box("steel", x + u, 0.1, z + s * 3, 0.2, 0.6, 0.2); } }
-    for (const u of [-2.8, -1.4, 2.8]) for (const s of [-1, 1]) wheel(x + u, z + s * 1.35, "x", 1.2);
-    const tip = V(c.boomTo![0], 17, c.boomTo![1]), foot = V(x, 3.0, z), midp = Vector3.Lerp(foot, tip, 0.55);
-    b.beam("white", foot, midp, 0.75, 6); b.beam("steel", midp, tip, 0.5, 6); b.beam("black", tip, V(tip.x, 8.5, tip.z), 0.06, 4); box("yellow", tip.x, 8.0, tip.z, 0.4, 0.6, 0.4);
-    // ---- the truck itself: cab trim, stack, mirrors and lights
-    { const d = west ? -1 : 1, cx = x + d * 5.3, nose = cx + d * 1.12;
-      box("dsteel", nose + d * 0.12, 0.7, z, 0.3, 0.35, 2.7); box("black", nose, 1.15, z, 0.05, 0.65, 1.2);                       // bumper and grille
-      for (const side of [-1, 1]) {
-        box("white", nose + d * 0.02, 1.3, z + side * 0.95, 0.06, 0.24, 0.32);                                                   // headlights
-        box("glass", cx + d * 0.25, 2.1, z + side * 1.26, 1.1, 0.7, 0.05); box("dsteel", cx - d * 0.45, 1.0, z + side * 1.27, 0.04, 1.85, 0.03);   // side window, door seam
-        box("black", nose - d * 0.1, 2.25, z + side * 1.55, 0.1, 0.55, 0.24); box("dsteel", nose - d * 0.1, 2.45, z + side * 1.38, 0.08, 0.06, 0.34);   // mirrors
-        box("dsteel", cx, 0.45, z + side * 1.35, 1.3, 0.1, 0.35);                                                                // cab step
-      }
-      b.cyl("dsteel", x + d * 3.9, 2.75, z + 0.85, 0.3, 2.3); b.cyl("black", x + d * 3.9, 3.95, z + 0.85, 0.36, 0.18);            // exhaust stack
-      box("orange", cx, 3.0, z, 0.35, 0.22, 0.7);                                                                                // beacon bar
-      // the deck: hazard stripes on both ends, toolboxes, handrails, the company name
-      for (const side of [-1, 1]) {
-        for (let k = 0; k < 5; k++) box(k % 2 ? "black" : "orange", x - d * (4.2 - k * 0.22), 0.92, z + side * 1.32, 0.22, 0.86, 0.03);
-        box("dsteel", x + d * 2.1, 0.35, z + side * 1.15, 1.1, 0.55, 0.45);
-        for (const u of [-4.1, -2.9, -1.7]) box("steel", x + d * u, 1.8, z + side * 1.24, 0.06, 0.8, 0.06);
-        box("steel", x - d * 2.9, 2.58, z + side * 1.24, 2.5, 0.06, 0.06);
-        sign("UPSY DAISY CRANE CO.\nDO NOT STAND UNDER IT", x, 1.33, z + side * 1.34, 3.4, 0.8, side < 0 ? 0 : Math.PI, "#f4c04a", "#14100c", 46);
-      }
-      for (let i = 0; i < 4; i++) box("steel", x - d * 4.45, 0.3 + i * 0.4, z, 0.08, 0.07, 0.7);                                  // ladder up the back
-      // the turntable, the operator's cab windows, the counterweight and the winch
-      b.cyl("dsteel", x, 1.9, z, 3.0, 0.2, { tess: 24 });
-      for (const side of [-1, 1]) box("glass", x, 2.3, z + side * 1.12, 1.9, 0.6, 0.04);
-      const tx = c.boomTo![0] - x, tz = c.boomTo![1] - z, len = Math.hypot(tx, tz), ux = tx / len, uz = tz / len;
-      box("dsteel", x - ux * 1.9, 1.85, z - uz * 1.9, 1.5, 1.1, 1.5); box("black", x - ux * 1.9, 2.95, z - uz * 1.9, 1.3, 0.12, 1.3);
-      b.cyl("black", x - ux * 0.9, 3.45, z - uz * 0.9, 0.8, 1.0, { axis: "z", tess: 18 }); for (const side of [-1, 1]) b.cyl("steel", x - ux * 0.9, 3.45, z - uz * 0.9 + side * 0.55, 1.0, 0.08, { axis: "z", tess: 18 });
+    const d = west ? -1 : 1, cx = x + d * 5.3, nose = cx + d * 1.12;
+    const tip = V(c.boomTo![0], 17, c.boomTo![1]), foot = V(x, 3.0, z);
+    // ---- the carrier: frame, deck, cab, five axles of big tires under fenders
+    box("dsteel", x + d * 0.4, 0.75, z, 9.4, 0.4, 2.0); box("yellow", x, 1.15, z, 8.6, 0.55, 2.5); box("dsteel", x, 1.7, z, 8.5, 0.08, 2.4);
+    b.blocker(x - 4.3, 0.9, z - 1.3, x + 4.3, 1.8, z + 1.3);
+    truckCab("yellow", cx, z, "x", d);
+    box("yellow", cx, 3.0, z, 2.3, 0.12, 2.6); box("black", nose + d * 0.02, 1.15, z, 0.05, 0.65, 1.3); box("dsteel", nose + d * 0.14, 0.62, z, 0.36, 0.42, 2.8);   // roof, grille, bumper
+    box("orange", cx, 3.12, z, 0.35, 0.2, 0.8);
+    for (const side of [-1, 1]) {
+      box("white", nose + d * 0.03, 1.3, z + side * 0.98, 0.06, 0.24, 0.32); box("glass", cx + d * 0.25, 2.1, z + side * 1.26, 1.1, 0.7, 0.05); box("dsteel", cx - d * 0.45, 1.0, z + side * 1.27, 0.04, 1.85, 0.03);
+      box("black", nose - d * 0.1, 2.25, z + side * 1.55, 0.1, 0.55, 0.24); box("dsteel", nose - d * 0.1, 2.45, z + side * 1.38, 0.08, 0.06, 0.34); box("dsteel", cx, 0.45, z + side * 1.35, 1.3, 0.1, 0.35);
+      for (const u of [-3.4, -1.95, 1.95, 3.4, 5.55]) { const wx = x + d * u; wheel(wx, z + side * 1.3, "x", 1.35); b.cyl("steel", wx, 0.675, z + side * 1.54, 0.62, 0.06, { axis: "z", tess: 16 }); b.cyl("yellow", wx, 0.675, z + side * 1.58, 0.24, 0.06, { axis: "z" }); box("black", wx, 1.4, z + side * 1.36, 1.3, 0.09, 0.42); }
+      // the deck rail, toolboxes and the company name
+      for (const u of [-4.1, -2.7, 2.7, 4.1]) box("steel", x + d * u, 1.74, z + side * 1.2, 0.06, 0.62, 0.06);
+      for (const u of [-3.4, 3.4]) box("steel", x + d * u, 2.33, z + side * 1.2, 1.5, 0.06, 0.06);
+      box("dsteel", x + d * 0.55, 0.45, z + side * 1.15, 1.5, 0.6, 0.45);
+      sign("UPSY DAISY CRANE CO.\nDO NOT STAND UNDER IT", x - d * 0.2, 1.42, z + side * 1.27, 3.2, 0.5, side < 0 ? 0 : Math.PI, "#f4c04a", "#14100c", 46);
     }
-    // ---- the boom: lift ram, collars where the sections slide, the head sheaves, the winch line and the slings
-    { const along = (k: number) => Vector3.Lerp(foot, tip, k), flat = tip.subtract(foot); flat.y = 0; flat.normalize();
-      const ramFoot = V(x + flat.x * 1.45, 2.0, z + flat.z * 1.45), ramHead = along(0.3), ramMid = Vector3.Lerp(ramFoot, ramHead, 0.55);
-      b.beam("dsteel", ramFoot, ramMid, 0.42, 8); b.beam("steel", ramMid, ramHead, 0.24, 8);
-      for (const k of [0.3, 0.55, 0.57]) b.beam("yellow", along(k - 0.012), along(k + 0.012), k < 0.56 ? 0.95 : 0.66, 8);
-      b.beam("black", V(x - flat.x * 0.9, 3.85, z - flat.z * 0.9), V(tip.x, tip.y + 0.3, tip.z), 0.05, 4);
-      b.beam("dsteel", along(0.975), along(1.012), 0.8, 8); b.cyl("black", tip.x, tip.y + 0.15, tip.z, 0.55, 0.16, { axis: "z", tess: 16 });
-      for (const side of [-1, 1]) b.beam("black", V(tip.x, 8.0, tip.z), V(tip.x + side * 0.2, 7.2, tip.z), 0.05, 4);
-      box("red", tip.x, 8.55, tip.z, 0.45, 0.14, 0.45);
-    }
+    for (let i = 0; i < 4; i++) box("steel", x - d * 4.35, 0.3 + i * 0.4, z, 0.08, 0.07, 0.7);                                  // ladder up the back
+    // ---- outriggers: beams run out both sides, rams down onto round pads on timber mats
+    for (const u of [-4.0, 4.0]) { box("yellow", x + u, 0.75, z, 0.42, 0.42, 4.4); for (const side of [-1, 1]) { const oz = z + side * 2.9; box("steel", x + u, 0.82, z + side * 2.4, 0.3, 0.28, 1.4); b.cyl("steel", x + u, 0.55, oz, 0.22, 0.9); b.cyl("dsteel", x + u, 0.92, oz, 0.4, 0.22); b.cyl("dsteel", x + u, 0.17, oz, 0.85, 0.1, { tess: 18 }); box("wood", x + u, 0, oz, 1.2, 0.12, 1.2); } }
+    // ---- the house that turns, lined up under the boom: engine cover, stacked counterweight, the operator's cab
+    const tx = tip.x - x, tz = tip.z - z, len = Math.hypot(tx, tz), ux = tx / len, uz = tz / len, turn = Math.atan2(-uz, ux);
+    const house = (m: string, fwd: number, side: number, y: number, l: number, h: number, w: number) => b.box(m, x + ux * fwd - uz * side, y, z + uz * fwd + ux * side, l, h, w, false, turn);
+    b.cyl("dsteel", x, 1.88, z, 3.0, 0.24, { tess: 28 }); b.cyl("black", x, 2.04, z, 2.5, 0.1, { tess: 28 });
+    house("yellow", -0.5, 0, 2.2, 3.6, 0.22, 2.3); house("yellow", -1.45, 0.35, 2.85, 2.0, 1.1, 1.55); house("black", -1.45, 0.35, 3.43, 1.6, 0.06, 1.15);
+    for (let i = 0; i < 5; i++) for (const side of [-0.44, 1.14]) house("black", -2.05 + i * 0.3, side, 2.85, 0.1, 0.7, 0.03);
+    for (let i = 0; i < 3; i++) house(i === 1 ? "black" : "dsteel", -2.85, 0, 2.3 + i * 0.4, 0.95 - i * 0.05, 0.37, 2.55);
+    for (let k = 0; k < 6; k++) house(k % 2 ? "black" : "orange", -3.34, -1.0 + k * 0.4, 2.3, 0.03, 0.35, 0.36);
+    house("white", 0.55, -0.82, 2.95, 1.45, 1.3, 0.82); house("glass", 0.68, -0.82, 3.15, 1.24, 0.72, 0.86); house("white", 0.55, -0.82, 3.66, 1.6, 0.1, 0.95);
+    for (const fwd of [0.0, 0.62]) house("white", fwd, -0.82, 3.15, 0.07, 0.72, 0.88);
+    b.cyl("black", x - ux * 1.0, 3.75, z - uz * 1.0, 0.75, 0.9, { axis: "z", tess: 18 });
+    // ---- the boom: three square sections sliding out of each other, the lift ram under it, the head with its sheaves
+    const along = (k: number) => Vector3.Lerp(foot, tip, k);
+    for (const side of [-0.42, 0.42]) b.beam("dsteel", V(x - uz * side - ux * 0.3, 2.25, z + ux * side - uz * 0.3), V(x - uz * side, 3.05, z + ux * side), 0.24, 4);
+    b.beam("yellow", along(-0.02), along(0.44), 0.92, 4); b.beam("white", along(0.42), along(0.72), 0.68, 4); b.beam("white", along(0.7), along(0.985), 0.5, 4);
+    for (const [k, w] of [[0.43, 1.04], [0.71, 0.8]]) b.beam("dsteel", along(k - 0.012), along(k + 0.012), w, 4);
+    for (const k of [0.14, 0.2]) b.beam("black", along(k), along(k + 0.025), 0.95, 4);                             // warning bands
+    b.cyl("steel", x, 3.0, z, 0.34, 1.1, { axis: "z", tess: 14 });
+    const ramFoot = V(x + ux * 1.35, 2.2, z + uz * 1.35), ramHead = along(0.3), ramMid = Vector3.Lerp(ramFoot, ramHead, 0.55);
+    b.beam("dsteel", ramFoot, ramMid, 0.46, 12); b.beam("steel", ramMid, ramHead, 0.26, 12); b.beam("black", ramHead, along(0.34), 0.3, 8);
+    b.beam("black", V(x - ux * 1.0, 4.15, z - uz * 1.0), V(tip.x, tip.y + 0.3, tip.z), 0.05, 4);
+    b.beam("yellow", along(0.975), along(1.015), 0.78, 4); b.cyl("black", tip.x, tip.y + 0.12, tip.z, 0.6, 0.16, { axis: "z", tess: 16 }); b.cyl("steel", tip.x, tip.y + 0.12, tip.z, 0.2, 0.22, { axis: "z" });
+    box("red", tip.x, tip.y + 0.5, tip.z, 0.18, 0.18, 0.18);
+    // the fall line, the striped hook block and the slings
+    b.beam("black", tip, V(tip.x, 8.5, tip.z), 0.06, 4);
+    box("yellow", tip.x, 8.0, tip.z, 0.5, 0.65, 0.34); box("black", tip.x, 8.18, tip.z, 0.52, 0.1, 0.36); box("black", tip.x, 7.96, tip.z, 0.52, 0.1, 0.36); box("red", tip.x, 8.66, tip.z, 0.45, 0.12, 0.45);
+    for (const side of [-1, 1]) b.beam("black", V(tip.x, 8.0, tip.z), V(tip.x + side * 0.2, 7.2, tip.z), 0.05, 4);
     // the lubricator, held by the hook and made up on top of the frac tree, with the grease head on top of it
     b.beam("dsteel", V(tip.x, 8.0, tip.z), V(tip.x, 4.25, tip.z), 0.35, 8); b.cyl("red", tip.x, 4.4, tip.z, 0.6, 0.3); b.cyl("black", tip.x, 8.0, tip.z, 0.5, 0.4);
   }

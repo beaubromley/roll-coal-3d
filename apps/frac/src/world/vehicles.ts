@@ -238,7 +238,7 @@ export function buildVehicles(scene: Scene, player: Player, colliders: AABB[], h
     // up the piles and off the top: follow the ground while on it, fly when it falls away faster than you do
     const gnd = hooks.ground?.(v.x, v.z) ?? 0, fx = Math.sin(v.yaw), fz = Math.cos(v.yaw);
     const slope = ((hooks.ground?.(v.x + fx, v.z + fz) ?? 0) - (hooks.ground?.(v.x - fx, v.z - fz) ?? 0)) / 2;
-    v.vy -= 24 * dt; v.y += v.vy * dt;
+    v.vy -= 24 * dt * (player.body.hat === "helmet" ? 0.3 : 1); v.y += v.vy * dt;
     if (v.y <= gnd) {
       if (v.air && v.vy < -8) { hooks.sound("thud"); hooks.toast("SENT IT", "The pickup lands. Nobody saw. Probably."); }
       v.vy = v.air ? 0 : Math.max(-30, Math.min(16, (gnd - v.gy) / Math.max(dt, 1e-3))); v.y = gnd; v.air = false;

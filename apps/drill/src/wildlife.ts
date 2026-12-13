@@ -147,7 +147,7 @@ export class Wildlife {
       }
       let speed = 0, tgt = a.h;
       if (FLEE.has(a.kind)) {
-        const threat = d < (riding ? 70 : (a.tr ?? 42));
+        const threat = d < (riding ? 70 : (a.tr ?? 42)) && !(!riding && this.g.player.body.hat === "tinfoil");   // in the camo boonie, on foot, they never see you
         if (threat) { a.state = "flee"; a.t = 3; }
         if (a.state === "flee") { tgt = Math.atan2(-dx, -dz) + Math.sin(this.t + a.ph) * 0.4; speed = a.fs ?? 10; if (!threat && a.t <= 0) a.state = "roam"; }
         else { if (a.t <= 0) { a.t = rnd(2, 7); a.sp = Math.random() < 0.6 ? 0 : rnd(0.6, 1.2); a.h += rnd(-1.5, 1.5); } speed = a.sp; tgt = a.h; }

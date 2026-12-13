@@ -1,5 +1,6 @@
 /** The sand wedge: an item you carry. Click and you swing; a ball leaves your feet the way you are looking, bounces off whatever is out there
  *  and gets you a yardage. Look down to hit it low, up to hit it high. Nothing it hits is an incident. */
+import { ck } from "@rcmh2/ui/career";
 import { Color3, Mesh, MeshBuilder, Quaternion, Scene, StandardMaterial, TransformNode, Vector3 } from "@babylonjs/core";
 import type { Player } from "./player";
 
@@ -79,7 +80,7 @@ export function buildGolf(scene: Scene, player: Player, hooks: GolfHooks, world:
   const trail = Array.from({ length: 24 }, (_, i) => { const t = MeshBuilder.CreateSphere("golftrail" + i, { diameter: 0.09, segments: 4 }, scene); t.material = white; t.isPickable = false; t.visibility = 0.45; t.setEnabled(false); return t; });
 
   const floorAt = (x: number, z: number) => world.ground?.(x, z) ?? 0;
-  let best = 0; try { best = Number(localStorage.getItem(BEST)) || 0; } catch { /* storage off */ }
+  let best = 0; try { best = Number(localStorage.getItem(ck(BEST))) || 0; } catch { /* storage off */ }
   let swing = -1, struck = false, flying = false, age = 0, remarked = false, shank = false, drop = 0, wasThird = false;
   const p = { x: 0, y: 0, z: 0 }, v = { x: 0, y: 0, z: 0 }, from = { x: 0, z: 0 };
   let yaw = 0, loft = 0.75;
@@ -88,7 +89,7 @@ export function buildGolf(scene: Scene, player: Player, hooks: GolfHooks, world:
   const tee = () => { const face = yaw + Math.PI / 2; p.x = player.pos.x + Math.sin(face) * BALL; p.y = player.pos.y + 0.07; p.z = player.pos.z + Math.cos(face) * BALL; ball.position.set(p.x, p.y, p.z); };
   const strike = () => {
     shank = Math.random() < 0.08;
-    const speed = (shank ? 12 + Math.random() * 5 : 23 + Math.random() * 5) * (driver ? 1.55 : 1), dir = yaw + (shank ? (Math.random() < 0.5 ? -1 : 1) * (0.5 + Math.random() * 0.4) : (Math.random() - 0.5) * 0.07), up = shank ? 0.25 : loft;
+    const speed = (shank ? 12 + Math.random() * 5 : 23 + Math.random() * 5) * (driver ? 1.81 : 1), dir = yaw + (shank ? (Math.random() < 0.5 ? -1 : 1) * (0.5 + Math.random() * 0.4) : (Math.random() - 0.5) * 0.07), up = shank ? 0.25 : loft;
     tee(); from.x = p.x; from.z = p.z;
     v.x = Math.sin(dir) * Math.cos(up) * speed; v.y = Math.sin(up) * speed; v.z = Math.cos(dir) * Math.cos(up) * speed;
     flying = true; age = 0; remarked = false; drop = 0; trail.forEach((t) => t.setEnabled(false)); ball.setEnabled(true); hooks.sound("hit"); hooks.struck?.(player.pos.y);
@@ -97,7 +98,7 @@ export function buildGolf(scene: Scene, player: Player, hooks: GolfHooks, world:
   const rest = (inPond: boolean) => {
     flying = false; if (inPond) ball.setEnabled(false);
     const yards = Math.round(Math.hypot(p.x - from.x, p.z - from.z) * 1.0936);
-    if (!inPond && yards > best) { best = yards; try { localStorage.setItem(BEST, String(best)); } catch { /* storage off */ } }
+    if (!inPond && yards > best) { best = yards; try { localStorage.setItem(ck(BEST), String(best)); } catch { /* storage off */ } }
     if (inPond) hooks.say(...world.wet);
     hooks.landed(yards, best, inPond);
   };

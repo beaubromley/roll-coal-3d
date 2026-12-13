@@ -73,6 +73,8 @@ export function buildSky(scene: Scene) {
       const show = !hide && k > 0.15; starDome.setEnabled(show); moon.setEnabled(show); starDome.visibility = Math.min(1, k * 1.2);
       Color3.LerpToRef(dayCloud, nightCloud, Math.min(1, k * 1.15), white.emissiveColor);
     },
+    /** 0 to 1: the fair-weather clouds turn heavy and gray for a daytime storm */
+    gloom(k: number) { Color3.LerpToRef(white.emissiveColor, new Color3(0.32, 0.34, 0.4), k, white.emissiveColor); },
     /** sunrise behind the title: gradient sky, warm puffs, no storm deck */
     dawn(on: boolean) { dome.setEnabled(on); for (const d of deck) d.mesh.setEnabled(false); for (const p of puffs) p.root.setEnabled(true); white.emissiveColor = on ? warm : new Color3(1, 1, 1); },
     /** true behind the title screen, false out on location */

@@ -1,3 +1,4 @@
+import { openSlots, resumeRestart } from "@rcmh2/ui/slots";
 import { loadStep, paint } from "@rcmh2/ui/loadbar";
 /** It'll Frac: walk the location. The frac runs behind you, and HoleTruth in the data van is where you run it. */
 import { Color3, Color4, DirectionalLight, Engine, HemisphericLight, Matrix, Scene, ShadowGenerator, Vector3 } from "@babylonjs/core";
@@ -13,6 +14,7 @@ import { neonLetters } from "@rcmh2/ui/logo";
 import { buildLand, ARC, SPOTS, POND, WORLD_EDGE, flamingoAt, pileHeight, LOST } from "./world/land.ts";
 import { buildRooms, DESKS } from "./world/rooms.ts";
 import { buildSky } from "./world/sky.ts";
+import { Tornado } from "./world/tornado.ts";
 import { buildVehicles } from "./world/vehicles.ts";
 import { items, radio, toast, district, status, type PhoneChoice } from "./hud.ts";
 import { Hole, fmt, type StageRows, type FinaleResult } from "./hole.ts";
@@ -47,7 +49,7 @@ import { setMuted } from "./roles/sound.ts";
 import { buildBeacon } from "./world/beacon.ts";
 import { buildCritters } from "./world/critters.ts";
 import { buildVolcano, HUMP } from "./world/volcano.ts";
-import { openSlotPicker, openHighScores, openFeedback, loadSlot, saveSlot, postScore, showBoard } from "./menu/menus.ts";
+import { openHighScores, openFeedback, loadSlot, saveSlot, postScore, showBoard } from "./menu/menus.ts";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const isTouch = detectTouch();
@@ -142,7 +144,7 @@ function closePanel() { $("panel").hidden = true; freeze(false); if (!isTouch) p
 type Phase = "sign" | "wireline" | "manifold" | "pumprow" | "sandtrucks" | "order" | "lineup" | "pump" | "volcano" | "after";
 /** what you scored on each main mission this shift */
 interface Stat { score: number; stage: number; streak: number }
-let ms: { wireline: Stat | null; manifold: Stat | null; pumprow: Stat | null; sandtrucks: Stat | null; vanScore: number; vanStages: number; sides: Record<string, number>; finale: number; hourStep?: number } = { wireline: null, manifold: null, pumprow: null, sandtrucks: null, vanScore: 0, vanStages: 0, sides: {}, finale: 0 };
+let ms: { wireline: Stat | null; manifold: Stat | null; pumprow: Stat | null; sandtrucks: Stat | null; vanScore: number; vanStages: number; sides: Record<string, number>; finale: number; hourStep?: number; storm?: number } = { wireline: null, manifold: null, pumprow: null, sandtrucks: null, vanScore: 0, vanStages: 0, sides: {}, finale: 0 };
 const bestOf = (a: Stat | null, b: Stat): Stat => (!a || b.score >= a.score ? b : a);
 let star = false;   // finished the finale: the save keeps a star
 let phase: Phase = "sign", order: Order | null = null, stageNo = 1, cost = 0, redHits = 0;
@@ -187,6 +189,7 @@ function goal(): { title: string; text: string; at: Vector3 } {
   if (sand.active) { const [px, pz] = where(), n = sand.nearest(px, pz); return n ? { title: n.label, text: n.label === "STUCK" ? "Drive up close and tow it from the cab (E)" : "Drive to the marker, get out and press E", at: new Vector3(n.x, 0, n.z) } : { title: "Sand Trucks", text: "Trucks are rolling. Stand by", at: new Vector3(SANDSTN.x, 0, SANDSTN.z) }; }
   if (side.active) { const tg = side.target(); return { title: side.title, text: tg?.text ?? "Side mission", at: tg ? new Vector3(tg.x, 0, tg.z) : player.pos.clone() }; }
   if (sideOn) return { title: sideOn.title, text: `Side mission at ${sideOn.site.toLowerCase()}. Follow the yellow beam`, at: new Vector3(sideOn.x, 0, sideOn.z) };
+  if (tornado.active) return { title: "Tornado", text: `Dodge it. ${Math.floor(tornado.left / 60)}:${String(Math.floor(tornado.left % 60)).padStart(2, "0")} until it lifts`, at: player.pos.clone() };
   if (vanReplay) return { title: "The Data Van", text: "Sit down at HoleTruth", at: vanPin() };
   if (deferred) return { title: "Free Roam", text: "Open the pause menu to activate your next mission", at: player.pos.clone() };
   if (phase === "pumprow") return { title: "Pump Row", text: "Gears is by the pumps. Take over the pump row", at: new Vector3(PUMPROW.x, 0, PUMPROW.z) };
@@ -467,11 +470,37 @@ const mixc = (a: number[], b: number[], t: number) => new Color3(a[0] + (b[0] - 
 function setDoom(target: number, hard = false) { doomTarget = target; if (hard) doom = target; }
 /** the sky and the light: the time of day off the job clock (the same curve as the Drilling game), with the end of the world laid over it */
 const NIGHT_SKY = [0.03, 0.05, 0.1], DAWN_SKY = [0.93, 0.6, 0.42], NIGHT_FOG = [0.05, 0.07, 0.12], DAWN_FOG = [0.85, 0.62, 0.5];
+/** the tornado: once a career by itself, somewhere after the manifold and before the finale; again from the pause menu */
+const tornado = new Tornado(scene);
+let gloom = 0, stormWait = 0, stormHits = 0;
+function startTornado() {
+  const [px, pz] = where();
+  tornado.start(px, pz); stormHits = 0; sfx.horn(); toast("TORNADO WARNING", "Stay away from the funnel until it lifts.");
+  say("Buck", "Tornado on location! Do not stand there admiring it, Floyd. Move!", true, 8);
+}
+function weather(dt: number) {
+  const calm = started && !over && !title.running && !busy() && !standing && !hole.live;
+  if (!tornado.active) {
+    const due = !ms.storm && ["pumprow", "sandtrucks", "order", "lineup", "pump"].includes(phase);
+    if (due && calm && !sand.active && !side.active && !sideOn && !drone.active) stormWait += dt; else stormWait = 0;
+    if (stormWait > 40) { stormWait = 0; startTornado(); }
+    return;
+  }
+  if (busy() || standing) return;   // a job or a card up: it holds off until you are back outside
+  const [px, pz] = where(), r = tornado.update(dt, px, pz);
+  if (r === "over") { ms.storm = 1; save(); say("Buck", stormHits ? "It lifted. We found most of you." : "It lifted, and it never laid a hand on you. Back to work.", false, 8); toast("ALL CLEAR", stormHits ? "Picked up " + stormHits + (stormHits === 1 ? " time." : " times.") : "Not a scratch."); }
+  if (r === "hit") {
+    stormHits++; sfx.thud(); if (cars.active) cars.eject();
+    player.teleport(-30 + Math.random() * 60, 0.1, -78 + Math.random() * 20);
+    if (stormHits === 1) incident("Picked up by a tornado.", 2500); else { morale = Math.max(0, morale - 3); toast("AIRBORNE AGAIN", "That one set you down by the trailers too."); }
+  }
+}
 function applyDoom(dt: number) {
   doom += (doomTarget - doom) * Math.min(1, dt * 0.45);
   if (Math.abs(doom - doomTarget) < 0.002) doom = doomTarget;
   if (title.running) return;   // the title screen lights itself
-  const hour = started ? ((360 + jobMin) / 60) % 24 : 12, elev = Math.sin(((hour - 6.5) / 13.25) * Math.PI);
+  gloom += ((tornado.active ? 1 : 0) - gloom) * Math.min(1, dt * 0.6);
+  const hour = tornado.active ? 13 : started ? ((360 + jobMin) / 60) % 24 : 12, elev = Math.sin(((hour - 6.5) / 13.25) * Math.PI);
   const light = Math.max(0, Math.min(1, elev * 3 + 0.25)), night = Math.max(0, Math.min(1, 1 - (elev + 0.15) / 0.3));
   const dawn = elev > -0.2 ? Math.max(0, Math.min(1, (1 - Math.abs(elev) * 4) * 1.4)) : 0;
   const at = (n: number[], d: number[], day: number[]) => { const base = mixc(n, d, dawn); return mixc([base.r, base.g, base.b], day, light); };
@@ -483,6 +512,11 @@ function applyDoom(dt: number) {
   const az = ((hour - 6.5) / 13.25) * Math.PI; sun.direction.set(-Math.cos(az) * 0.8, -Math.max(0.12, elev), -0.45);
   const want = doom > 0.35; if (want !== doomStorm) { doomStorm = want; sky.doom(want); }
   sky.night(night, doom > 0.2);
+  if (gloom > 0.01) {   // the tornado's sky: still daytime, under a gray lid
+    const g = gloom * 0.65, c2 = mixc([scene.clearColor.r, scene.clearColor.g, scene.clearColor.b], [0.33, 0.36, 0.42], g);
+    scene.clearColor.set(c2.r, c2.g, c2.b, 1); scene.fogColor = mixc([scene.fogColor.r, scene.fogColor.g, scene.fogColor.b], [0.4, 0.42, 0.46], g);
+    hemi.intensity *= 1 - 0.25 * gloom; sun.intensity *= 1 - 0.55 * gloom; sky.gloom(gloom);
+  }
   // lightning in the ash: the whole sky and the ground light up for an instant
   flashAt -= dt; if (doom > 0.5 && flashAt <= 0) { flashV = 1; flashAt = 4 + Math.random() * 6; } flashV = Math.max(0, flashV - dt * 3.2);
   if (flashV > 0) { const k = flashV * 0.5 * doom; scene.clearColor.set(c.r + k * 0.8, c.g + k * 0.6, c.b + k * 0.5, 1); hemi.intensity += k * 0.9; }
@@ -677,7 +711,7 @@ function announce(call: boolean) {
 function dripSides(dt: number) {
   if (!started || over || paused || cardOpen) return;
   sideWait -= dt;
-  if (sideWait > 0 || !sideQueue.length || phase === "volcano" || busy() || cars.active || side.active || sand.active || drone.active) return;
+  if (tornado.active || sideWait > 0 || !sideQueue.length || phase === "volcano" || busy() || cars.active || side.active || sand.active || drone.active) return;
   const m = sideQueue.shift()!; m.announced = true; sideWait = SIDE_GAP;
   say(m.who, m.call, false, 7); sideCard(m);
 }
@@ -802,8 +836,11 @@ function begin(n: number, cont: boolean) {
   say("Radio", s?.signed ? "Welcome back to the pad." : isTouch ? "Left thumb walks, right thumb looks. Walk up to the gate shack." : "WASD to walk, mouse to look, E to use. Walk up to the gate shack.");
 }
 $<HTMLButtonElement>("contBtn").disabled = ![1, 2, 3].some((n) => loadSlot(n));
-$("startBtn").onclick = () => { sfx.init(); sfx.click(); openSlotPicker("new", (n) => { title.stop(); $("intro").hidden = true; playStory(() => begin(n, false)); }); };
-$("contBtn").onclick = () => { sfx.init(); sfx.click(); openSlotPicker("continue", (n) => begin(n, true)); };
+const startIn = (n: number, cont: boolean) => { if (cont) begin(n, true); else { title.stop(); $("intro").hidden = true; playStory(() => begin(n, false)); } };
+$("startBtn").onclick = () => { sfx.init(); sfx.click(); openSlots({ game: "frac", mode: "new", start: startIn }); };
+$("contBtn").onclick = () => { sfx.init(); sfx.click(); openSlots({ game: "frac", mode: "continue", start: startIn }); };
+// the page reloaded to switch to another slot: carry on into it
+resumeRestart("frac", (n, cont) => { sfx.init(); startIn(n, cont); });
 $("vanbtn").onclick = () => openVanWall(vanData, () => {});
 $("hsBtn").onclick = () => { sfx.init(); sfx.click(); openHighScores(); };
 $("hubBtn").onclick = () => { sfx.init(); sfx.click(); location.href = "../"; };   // back to the RCMH 2 title (the site root)
@@ -820,7 +857,7 @@ function pauseHeader() {
 function togglePause(on: boolean) {
   if (!started || paused === on) return;
   paused = on; $("pause").hidden = !on;
-  if (on) { player.enabled = false; player.unlock(); player.keys.clear(); releaseTouch(); pauseHeader(); renderPause($("pbody"), { dress: () => dress(player.body, unlocked()), sides: ms.sides, replay: phase === "after" ? { van: () => { togglePause(false); replayVan(); }, finale: () => { togglePause(false); startFinale(true); } } : null, current: (phase === "order" || phase === "lineup" ? "pump" : phase) as MissionId, deferred, touch: isTouch, shift: ms, vanScore: ms.vanScore, vanStages: ms.vanStages, activate: () => { deferred = false; sideOn = null; togglePause(false); introduce(); }, sideOn: sideOn?.id ?? null, goSide: (id: string) => { sideOn = SIDE_MISSIONS.find((m) => m.id === id) ?? null; togglePause(false); if (sideOn) toast("SIDE MISSION", `${sideOn.title}. Follow the yellow beam.`); }, quitSand: sand.active ? () => { togglePause(false); sand.quit(); } : null }); }
+  if (on) { player.enabled = false; player.unlock(); player.keys.clear(); releaseTouch(); pauseHeader(); renderPause($("pbody"), { dress: () => dress(player.body, unlocked()), sides: ms.sides, storm: ms.storm && !tornado.active && !sand.active && !side.active ? () => { togglePause(false); startTornado(); } : null, replay: phase === "after" ? { van: () => { togglePause(false); replayVan(); }, finale: () => { togglePause(false); startFinale(true); } } : null, current: (phase === "order" || phase === "lineup" ? "pump" : phase) as MissionId, deferred, touch: isTouch, shift: ms, vanScore: ms.vanScore, vanStages: ms.vanStages, activate: () => { deferred = false; sideOn = null; togglePause(false); introduce(); }, sideOn: sideOn?.id ?? null, goSide: (id: string) => { sideOn = SIDE_MISSIONS.find((m) => m.id === id) ?? null; togglePause(false); if (sideOn) toast("SIDE MISSION", `${sideOn.title}. Follow the yellow beam.`); }, quitSand: sand.active ? () => { togglePause(false); sand.quit(); } : null }); }
   else if ($("panel").hidden && !hole.visible && !phone!.open) { player.enabled = true; if (!isTouch) player.lock(); }
 }
 $("pResume").onclick = () => togglePause(false);
@@ -960,6 +997,7 @@ engine.runRenderLoop(() => {
   if (shakeT > 0 && !paused) { shakeT -= dt; const k = shakeAmp * Math.min(1, shakeT); player.cam.position.x += (Math.random() - 0.5) * k; player.cam.position.y += (Math.random() - 0.5) * k * 0.7; } else if (shakeT <= 0) shakeAmp = 0;
   // early clues: from the pump row on, the ground now and then moves, and nobody wants to talk about it
   if (started && !paused && !over && !busy() && phase !== "volcano" && phase !== "after" && progress() >= 3) { tremorAt -= dt; if (tremorAt <= 0) { tremorAt = 200 + Math.random() * 180; shakeCam(1.4, 0.035); const q = ["Did the ground just move?", "That is the third one this week.", "Preston says it is the model. The model is not that big.", "Sterling says it is his machine. It is not his machine."]; toast("TREMOR", "The ground just moved."); say(["Buck", "Gears", "Preston", "Dusty"][(Math.random() * 4) | 0], q[(Math.random() * q.length) | 0], false, 6); } }
+  if (!paused) weather(dt);
   applyDoom(paused ? 0 : dt); hump.update(paused ? 0 : dt);
   sky.update(paused ? 0 : dt, title.running ? title.lightning : 0);
   pad.animate(clock, paused ? 0 : dt, crewPumping() && !standing);

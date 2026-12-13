@@ -36,24 +36,6 @@ export async function showBoard(el: HTMLElement, posted = true) {
   drawBoard(el, rows ?? scores()); if (note) el.insertAdjacentHTML("beforeend", `<div class="thint">${note}</div>`);
 }
 
-/** a gold star for a finished save, drawn, not a character */
-const STAR = '<svg class="star" viewBox="0 0 24 24" width="18" height="18" aria-label="finished" style="vertical-align:-3px"><path d="M12 2l3 7 7.5.6-5.7 4.9 1.8 7.4L12 18l-6.6 3.9 1.8-7.4L1.5 9.6 9 9z" fill="#f4c04a" stroke="#0b0e12" stroke-width="1.2" stroke-linejoin="round"/></svg>';
-export function openSlotPicker(mode: "new" | "continue", pick: (slot: number) => void) {
-  const rows = [1, 2, 3].map((n) => {
-    const s = loadSlot(n);
-    const label = s ? `${s.star ? STAR + " " : ""}${s.star ? "FINISHED" : s.phase === "volcano" ? "THE FINALE" : `STAGE ${s.stageNo}`} · $${Math.round(s.cost).toLocaleString("en-US")}<small>${new Date(s.at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</small>` : "EMPTY<small>nothing saved here</small>";
-    return `<button class="tslot" data-n="${n}" ${mode === "continue" && !s ? "disabled" : ""}><b>SLOT ${n}</b><span>${label}</span></button>`;
-  }).join("");
-  const d = overlay(`<div class="ttitle">${mode === "new" ? "START NEW: PICK A SLOT" : "CONTINUE: PICK A SAVE"}</div>${rows}<div class="thint" id="tmsg">${mode === "new" ? "Starting over a used slot replaces that save." : ""}</div><button class="tbtn2 alt" id="tmx">CANCEL</button>`);
-  let armed = 0;
-  d.querySelectorAll<HTMLButtonElement>(".tslot").forEach((b) => (b.onclick = () => {
-    const n = Number(b.dataset.n);
-    if (mode === "new" && loadSlot(n) && armed !== n) { armed = n; d.querySelector("#tmsg")!.textContent = `Slot ${n} has a save. Press it again to replace it.`; b.classList.add("warn"); return; }
-    d.remove(); pick(n);
-  }));
-  d.querySelector<HTMLElement>("#tmx")!.onclick = () => d.remove();
-}
-
 export function openHighScores() {
   const d = overlay(`<div class="ttitle">HIGH SCORES</div><div class="hsbody"></div><button class="tbtn2 alt" id="hsx">CLOSE</button>`);
   d.querySelector<HTMLElement>("#hsx")!.onclick = () => d.remove();

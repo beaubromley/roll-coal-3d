@@ -1,5 +1,5 @@
 /** The weather behind the title screen: a tornado wandering the far side of the pad, junk going round it, and the wind taking everything
- *  else sideways. None of it ever happens in the game. */
+ *  else sideways. world/tornado.ts brings the same funnel out on location. */
 import { Color3, DynamicTexture, Mesh, MeshBuilder, Scene, StandardMaterial, Texture, TransformNode } from "@babylonjs/core";
 
 export function buildTwister(scene: Scene) {
@@ -52,11 +52,12 @@ export function buildTwister(scene: Scene) {
   return {
     show: on,
     /** `around` is the camera's angle about the pad: the funnel keeps to the far side of it, wandering */
-    update(dt: number, around: number) {
+    /** out on location it is told where to stand */
+    update(dt: number, around: number, at?: { x: number; z: number }) {
       t += dt;
       // kept off to one side, clear of the menu buttons
       const a = around + Math.PI + 0.62 + Math.sin(t * 0.17) * 0.14, d = 92 + Math.sin(t * 0.11) * 12;
-      root.position.set(Math.sin(a) * d, 0, 14 + Math.cos(a) * d);
+      if (at) root.position.set(at.x, 0, at.z); else root.position.set(Math.sin(a) * d, 0, 14 + Math.cos(a) * d);
       rings.forEach((m, k) => { m.rotation.y = t * (6 - k * 0.25) + k; m.position.x = Math.sin(t * 1.3 + k * 0.42) * k * 0.75; m.position.z = Math.cos(t * 0.9 + k * 0.37) * k * 0.5; });
       puffs.forEach((m, i) => { const q = t * 2.4 + (i / puffs.length) * 6.28; m.position.set(Math.cos(q) * (8 + (i % 3) * 3), 2.5 + Math.sin(q * 2 + i) * 1.5, Math.sin(q) * (8 + (i % 3) * 3)); });
       for (const j of junk) { j.k = (j.k + dt * 0.055) % 1; const k = j.k * LAYERS, r = radius(k) + j.out * 0.5; j.a += dt * j.sp; j.m.position.set(Math.cos(j.a) * r + Math.sin(t * 1.3 + k * 0.42) * k * 0.75, j.k * H * 0.85 + 2, Math.sin(j.a) * r); j.m.rotation.set(t * j.sp, j.a, t * 1.7); }

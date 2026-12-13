@@ -953,7 +953,7 @@ export class Vehicles {
       }
       if (v.air) {
         // airborne: gravity, until the ground comes back up to meet you
-        v.vy -= 18 * dt; v.gy = gy0 + v.vy * dt; v.airT = (v.airT ?? 0) + dt;
+        v.vy -= 18 * dt * (this.player.body.hat === "helmet" ? 0.3 : 1); v.gy = gy0 + v.vy * dt; v.airT = (v.airT ?? 0) + dt;
         if (v.gy <= top) {
           const imp = -v.vy, air = v.airT ?? 0;
           v.gy = top; v.air = false; v.vy = 0; v.airT = 0; v.vyEst = 0; v.vyG = 0; v.prevTop = top;   // landed: forget the climb rate from before the jump, or the truck re-launches off it

@@ -1,3 +1,5 @@
+import { LightningStorm } from "./lightning";
+import { ck } from "@rcmh2/ui/career";
 import { VDoorKey } from "./vkey";
 import { KeyCard } from "./keys";
 import { CementView } from "./cement";
@@ -302,17 +304,17 @@ export class Game {
     dressBody(this.player.body, id, pr.gear, { drill: this.ownedAch() });
   }
   /** what stays yours from one hitch to the next: the shotgun, the stolen laser and the hat you wear (achievements are kept the same way) */
-  private readGear(): { rod?: boolean; shotgun?: boolean; laser?: boolean; hat?: string; belt?: boolean } { try { return JSON.parse(localStorage.getItem("rcmh2.gear") ?? "{}") || {}; } catch { return {}; } }
+  private readGear(): { rod?: boolean; shotgun?: boolean; laser?: boolean; hat?: string; belt?: boolean } { try { return JSON.parse(localStorage.getItem(ck("rcmh2.gear")) ?? "{}") || {}; } catch { return {}; } }
   private keepGear(f: Record<string, any> = this.flags) {
     const g = this.readGear(); if (f.items?.shotgun) g.shotgun = true; if (f.items?.rod) g.rod = true; if (f.laserUnlocked) g.laser = true; if (f.hat) g.hat = f.hat; if (f.belt !== undefined) g.belt = !!f.belt;
-    try { localStorage.setItem("rcmh2.gear", JSON.stringify(g)); } catch { /* ignore */ }
+    try { localStorage.setItem(ck("rcmh2.gear"), JSON.stringify(g)); } catch { /* ignore */ }
   }
   /** before a new game wipes a slot: gather the gear and achievements out of every save */
   gatherFromSaves() {
     try {
       const ach = this.globalAch();
-      for (const n of [1, 2, 3]) { const raw = localStorage.getItem(Game.slotKey(n)); if (!raw) continue; const f = JSON.parse(raw).flags ?? {}; for (const id of Object.keys(f.ach ?? {})) ach.add(id); this.keepGear(f); }
-      localStorage.setItem("rcmh2.ach", JSON.stringify([...ach]));
+      for (const n of [this.slot]) { const raw = localStorage.getItem(Game.slotKey(n)); if (!raw) continue; const f = JSON.parse(raw).flags ?? {}; for (const id of Object.keys(f.ach ?? {})) ach.add(id); this.keepGear(f); }
+      localStorage.setItem(ck("rcmh2.ach"), JSON.stringify([...ach]));
     } catch { /* a bad save carries nothing over */ }
   }
   /** hand a fresh game the gear you already own */
@@ -328,7 +330,7 @@ export class Game {
   /** achievements */
   private achT = 1; private edrFeed: Screens | null = null;
   hasAward(id: string) { return !!(this.flags.ach && this.flags.ach[id]) || this.globalAch().has(id); }
-  private globalAch(): Set<string> { try { return new Set<string>(JSON.parse(localStorage.getItem("rcmh2.ach") ?? "[]")); } catch { return new Set<string>(); } }
+  private globalAch(): Set<string> { try { return new Set<string>(JSON.parse(localStorage.getItem(ck("rcmh2.ach")) ?? "[]")); } catch { return new Set<string>(); } }
   /** a vehicle went off the end of one of the three pasture ramps */
   rampDone(i: number) {
     const done: boolean[] = (this.flags.ramps ??= [false, false, false]);
@@ -339,7 +341,7 @@ export class Game {
   award(id: string) {
     const a = ACHIEVEMENTS.find((x) => x.id === id); if (!a || this.hasAward(id)) return;
     (this.flags.ach ??= {})[id] = Math.round(this.realT);
-    try { const set = this.globalAch(); set.add(id); localStorage.setItem("rcmh2.ach", JSON.stringify([...set])); } catch { /* ignore */ }
+    try { const set = this.globalAch(); set.add(id); localStorage.setItem(ck("rcmh2.ach"), JSON.stringify([...set])); } catch { /* ignore */ }
     const hat = unlockedBy("drill", id)[0];
     this.sfx.good(); this.ui.toast(hat ? "ACHIEVEMENT + HAT" : "ACHIEVEMENT", hat ? a.name + " · " + hat.name : a.name); this.gain(0, 2);
   }
@@ -358,7 +360,7 @@ export class Game {
     };
     let body = "";
     const main = this.allMissions, side = this.sideList, sd = side.filter((m) => this.doneIds.has(m.id)).length, md = main.filter((m) => this.doneIds.has(m.id)).length;
-    if (tab === "main") body = `<div class="tmarks">${md} / ${main.length} done</div>${main.map(row).join("")}`;
+    if (tab === "main") body = `<div class="tmarks">${md} / ${main.length} done</div>${main.map(row).join("")}` + (this.flags.storm && !this.storm?.active ? `<div class="trow ok"><b>▶</b><div><div class="tt">Thunderstorm</div><div class="ts">Weather. Dodge the lightning again.</div></div><button class="tact" data-act="storm">REPLAY</button></div>` : "");
     else if (tab === "side") body = `<div class="tmarks">${sd} / ${side.length} done</div>${side.map(row).join("")}`;
     else if (tab === "hats") { const have = HATS.filter((h) => this.hatOwned(h.id)).length; const pr = profile.read(); body = `<div class="tmarks">${have} / ${HATS.length} hats and gear</div><div class="agrid">${HATS.map((h) => { const own = this.hatOwned(h.id), on = h.slot ? pr.gear[h.slot] === h.id : pr.head === h.id, pic = own ? (h.slot ? slotIcon(h.slot, h.color!) : hatIcon(h.hat!)) : hatLocked; return `<button class="hatb ${own ? "own" : ""} ${on && own ? "on" : ""}" data-hat="${h.id}" ${own ? "" : "disabled"}><i>${pic}</i><div><div class="tt">${own ? h.name : "???"}</div>${PERKS[h.id] ? `<div class="ts" style="color:#f4c04a">${PERKS[h.id]}</div>` : ""}<div class="ts">${own ? (h.slot === "bag" ? "In your item bar: Q or 4" : on ? (h.slot ? "Wearing it. Click to take it off" : "Wearing it") : "Click to wear") : unlockLine(h, "drill")}</div></div></button>`; }).join("")}</div>`; }
     else if (tab === "items") { body = `<div class="trow ok"><b>☎</b><div><div class="tt">Cell phone</div><div class="ts">Press 1. Call the driller (shut in, weight on bit, trip), the engineer for help on what to do next, the directional driller, the superintendent, Houston, or Mom.</div></div><em>OWNED</em></div><div class="trow ${this.items.has("shotgun") ? "ok" : "wait"}"><b>${this.items.has("shotgun") ? "✔" : "?"}</b><div><div class="tt">${this.items.has("shotgun") ? "Shotgun" : "???"}</div><div class="ts">${this.items.has("shotgun") ? "Press 2 to ready it, click to fire. It only fires out in the country where the animals are, never around people." : "Somebody out there might lend you one."}</div></div><em>${this.items.has("shotgun") ? "OWNED" : ""}</em></div><div class="trow ${this.items.has("rod") ? "ok" : "wait"}"><b>${this.items.has("rod") ? "✔" : "?"}</b><div><div class="tt">${this.items.has("rod") ? "Fishing rod" : "???"}</div><div class="ts">${this.items.has("rod") ? "Press 3 to take it out, click to cast. Only near the pond or from the boat." : "There is one down by the water."}</div></div><em>${this.items.has("rod") ? "OWNED" : ""}</em></div>`; }
@@ -369,7 +371,11 @@ export class Game {
     const list = box.querySelector(".tbody"); if (list) list.scrollTop = at;
     box.querySelectorAll<HTMLButtonElement>(".ttab").forEach((b) => b.onclick = () => { this.tallyTab = b.dataset.t!; this.renderTally(); });
     box.querySelectorAll<HTMLButtonElement>(".hatb.own").forEach((b) => b.onclick = () => { const id = b.dataset.hat!; if (gearItem(id)?.slot) profile.write({ gear: toggleGear(profile.read().gear, id) }); else { this.flags.hat = id; profile.write({ head: id }); } this.keepGear(); this.applyHat(); this.sfx.click(); this.renderTally(); });
-    box.querySelectorAll<HTMLButtonElement>(".tact").forEach((b) => b.onclick = () => { this.togglePause(false); this.activateSide(b.dataset.act!); });
+    box.querySelectorAll<HTMLButtonElement>(".tact").forEach((b) => b.onclick = () => {
+      this.togglePause(false);
+      if (b.dataset.act !== "storm") { this.activateSide(b.dataset.act!); return; }
+      if (this.wellQuiet() && !this.astMode) this.startStorm(); else this.ui.toast("NOT NOW", "Deal with the well first.");
+    });
     $("curvewrap").style.display = tab === "depth" ? "block" : "none"; if (tab === "depth") this.drawCurve();
   }
   /** daylight on the lease (about 7am to 6pm) */
@@ -1188,8 +1194,35 @@ export class Game {
         this.clouds.push({ root, speed: 2 + R() * 3 });
       }
     }
-    const m = this.cloudMat!; m.emissiveColor = Color3.Lerp(new Color3(1, 1, 1), new Color3(0.1, 0.13, 0.2), clamp(night * 1.15, 0, 1)); m.alpha = this.astMode ? 0 : 0.9 * (1 - dk);
+    const m = this.cloudMat!; m.emissiveColor = Color3.Lerp(Color3.Lerp(new Color3(1, 1, 1), new Color3(0.1, 0.13, 0.2), clamp(night * 1.15, 0, 1)), new Color3(0.3, 0.32, 0.38), this.gloom); m.alpha = this.astMode ? 0 : 0.9 * (1 - dk);
     for (const c of this.clouds) { c.root.position.x += c.speed * dt; if (c.root.position.x > 800) c.root.position.x = -800; c.root.setEnabled(!this.astMode); }
+  }
+  // ---------- the thunderstorm: once by itself, somewhere past half way and well short of the finale; again from the tally book ----------
+  storm: LightningStorm | null = null; private gloom = 0; private stormWait = 0; private stormHits = 0;
+  private wellQuiet() { const s = this.sim.s; return !s.kick.active && !s.kick.shut && !s.kick.alarm && s.kill.stage === "none" && s.mode !== "killing" && s.mode !== "shutin"; }
+  /** nothing on screen or in your hands that a storm would interrupt */
+  private free() { return this.started && !this.paused && !this.ui.panelOpen && !this.sleeping && !this.outskirts.isFishing() && !this.outskirts.boat.aboard && !this.astMode && !this.flags.finish; }
+  startStorm() {
+    this.storm ??= new LightningStorm(this.scene, () => this.sfx.thunder());
+    this.storm.start(); this.stormHits = 0; this.ui.toast("LIGHTNING", "The ground flashes where it is about to strike. Do not be there.");
+    this.radio("earl", "Storm on top of us! Watch the ground, and do not be where it lights up.", 9000);
+  }
+  private weather(dt: number) {
+    this.gloom += ((this.storm?.active ? 1 : 0) - this.gloom) * Math.min(1, dt * 0.6);
+    if (!this.storm?.active) {
+      const depth = this.sim.s.depth, due = !this.flags.storm && depth >= WELL.td / 2 && depth < WELL.td - 600;
+      if (due && this.free() && this.wellQuiet() && !this.veh.riding) this.stormWait += dt; else this.stormWait = 0;
+      if (this.stormWait > 20) { this.stormWait = 0; this.startStorm(); }
+      return;
+    }
+    if (!this.wellQuiet() || this.astMode || this.flags.finish) { this.storm.stop(); this.ui.toast("STORM MOVED OFF", "It will be back. Look after your well."); return; }
+    if (!this.free()) return;   // a box on screen: the sky waits
+    const r = this.storm.update(dt, this.player.pos);
+    if (r === "over") { this.flags.storm = true; this.ui.toast("ALL CLEAR", this.stormHits ? "Struck " + this.stormHits + (this.stormHits === 1 ? " time." : " times.") : "Not a scratch."); this.save(); }
+    if (r === "hit") {
+      this.stormHits++; this.sfx.thud(); if (!this.veh.riding) { this.player.vel.y = 6; this.player.grounded = false; }
+      if (this.stormHits === 1) this.inc(1, "STRUCK BY LIGHTNING"); else { this.gain(0, -4); this.ui.toast("STRUCK AGAIN", "Your hair will lie down eventually."); }
+    }
   }
   private updateSky(hour: number, night: number) {
     const k = this.sky; if (!k) return;
@@ -1220,7 +1253,7 @@ export class Game {
   /** what is in a slot, for the picker */
   /** how many times this player has beaten the game: the star stays with you, whatever happens to the save */
   wins(): number {
-    let n = 0; try { n = Number(localStorage.getItem("rcmh2.wins")) || 0; } catch { /* ignore */ }
+    let n = 0; try { n = Number(localStorage.getItem(ck("rcmh2.wins"))) || 0; } catch { /* ignore */ }
     return n || (this.globalAch().has("world") ? 1 : 0);   // beaten before the count was kept
   }
   slotInfo(n: number): { day: number; depth: number; at: number; done: number; beaten: boolean; grade: string; stars: number } | null {
@@ -1582,7 +1615,7 @@ export class Game {
       ["Office approval", this.approval.toFixed(1) + " ★"], ["Crew morale", Math.round(this.morale) + "%"], ["Incidents", String(this.incidents)], ["Kicks killed", String(s.stats.kicksKilled)],
     ];
     // keep the save (it is from just before the finale) and mark the slot with a star
-    try { localStorage.setItem("rcmh2.wins", String((Number(localStorage.getItem("rcmh2.wins")) || 0) + 1)); } catch { /* ignore */ }
+    try { localStorage.setItem(ck("rcmh2.wins"), String((Number(localStorage.getItem(ck("rcmh2.wins"))) || 0) + 1)); } catch { /* ignore */ }
     try { const k = Game.slotKey(this.slot), raw = localStorage.getItem(k); if (raw) { const d = JSON.parse(raw); d.beaten = true; d.grade = grade; localStorage.setItem(k, JSON.stringify(d)); } } catch { /* ignore */ }
     this.award("world"); this.award("td"); if (this.incidents === 0) this.award("zero");
     $("endgrade").textContent = grade; $("endgrade").style.display = "none";
@@ -1751,6 +1784,7 @@ export class Game {
   update(dt: number, realDt: number) {
     if (!this.paused) this.realT += realDt;
     this.trailT += realDt;
+    this.weather(realDt);
     document.body.classList.toggle("playing", this.started);
     document.body.classList.toggle("panelopen", this.ui.panelOpen);
     if (this.sleeping && (this.sim.s.t >= this.sleepUntil)) this.wake("Alarm clock");
@@ -1820,6 +1854,10 @@ export class Game {
     };
     const dawn = clamp(1 - Math.abs(elev) * 4, 0, 1) * (elev > -0.2 ? 1 : 0);
     let col = sky(day, dawn);
+    // a thunderstorm is a daytime sky with the lid on: brighter than night, grayer than day, white for an instant at each bolt
+    const g = this.gloom, flash = this.storm?.flash ?? 0;
+    if (g > 0.01) col = Color3.Lerp(Color3.Lerp(col, sky(1, 0), g), new Color3(0.3, 0.33, 0.4), 0.7 * g);
+    if (flash > 0) col = Color3.Lerp(col, new Color3(0.85, 0.88, 1), flash * 0.6);
     const dark = this.asteroidT >= 0 ? Math.min(1, this.asteroidT / 6) : 0;     // the asteroid is in the sky: the day goes dark
     if (dark > 0) col = Color3.Lerp(col, new Color3(0.012, 0.01, 0.022), dark);
     if (this.astMode) { col = new Color3(0.008, 0.007, 0.018); }
@@ -1827,6 +1865,7 @@ export class Game {
     this.scene.fogColor = col.clone();
     this.env.hemi.intensity = this.astMode ? 0.32 : (0.5 + 0.4 * day) * (1 - 0.45 * dark);
     this.env.sun.intensity = this.astMode ? 1.15 : (0.2 + 1.05 * day) * (1 - 0.7 * dark);
+    if (g > 0.01) { this.env.hemi.intensity = this.env.hemi.intensity * (1 - g) + 0.62 * g + flash * 0.9; this.env.sun.intensity = this.env.sun.intensity * (1 - g) + 0.35 * g; }
     const az = (hour - 6.5) / 13.25 * Math.PI;
     const ex = Math.cos(az), ey = Math.max(0.12, elev);
     this.env.sun.direction.set(-ex * 0.8, -ey, -0.45);

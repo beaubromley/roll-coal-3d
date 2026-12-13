@@ -1,6 +1,7 @@
 /** The hat and gear catalog both games share: one list of everything you can wear, and the achievements (in either game) that unlock it.
  *  A hat that exists in both games (the cone, the beanie, the cowboy hat and so on) is one item with two ways to win it.
  *  Both games keep their achievements in browser storage on the same site, so each can read the other's. */
+import { ck } from "@rcmh2/ui/career";
 import type { HatKind } from "@rcmh2/engine/npcs";
 
 export type GameId = "drill" | "frac";
@@ -20,8 +21,9 @@ const F = (ach: string, name: string): Via => ({ game: "frac", ach, name });
 
 /** what some hats do besides looking good */
 export const PERKS: Record<string, string> = {
-  cowboy: "Perk: you run 25% faster",
-  helmet: "Perk: moon jumps, and no fall ever hurts",
+  cowboy: "Perk: you run twice as fast",
+  tinfoil: "Perk: animals do not run from you",
+  helmet: "Perk: moon gravity, on foot and at the wheel",
   cap: "Perk: the truck's nitrous lasts twice as long",
   bucket: "Perk: fish bite twice as fast",
 };
@@ -40,7 +42,7 @@ export const GEAR: GearItem[] = [
   { id: "fur", name: "Squatch Fur Hat", hat: "fur", via: [D("bigfoot", "Squatch Watch")] },
   { id: "bucket", name: "Old Sixty Bucket Hat", hat: "bucket", via: [D("sixty", "Old Sixty")] },
   { id: "party", name: "Zero Harm Party Hat", hat: "party", via: [D("zero", "Zero Harm")] },
-  { id: "tinfoil", name: "Tinfoil Hat", hat: "tinfoil", via: [D("nightcall", "Dead of Night")] },
+  { id: "tinfoil", name: "Camo Boonie", hat: "tinfoil", via: [D("nightcall", "Dead of Night")] },
   { id: "antlers", name: "Prize Buck Antlers", hat: "antlers", via: [D("trophy", "Trophy Buck")] },
   // everything else: all won in Completions
   { id: "aviators", name: "Aviator Safety Glasses", slot: "face", color: "#d9b54a", via: [F("signed", "In The Box")] },
@@ -68,7 +70,7 @@ export const unlockedBy = (game: GameId, ach: string) => GEAR.filter((g) => g.vi
 const KEYS: Record<GameId, string> = { drill: "rcmh2.ach", frac: "pp.ach" };
 const read = (k: string): string[] => { try { const j = JSON.parse(localStorage.getItem(k) ?? "[]"); return Array.isArray(j) ? j : []; } catch { return []; } };
 /** every achievement either game has saved */
-export const earned = (): Record<GameId, Set<string>> => ({ drill: new Set(read(KEYS.drill)), frac: new Set(read(KEYS.frac)) });
+export const earned = (): Record<GameId, Set<string>> => ({ drill: new Set(read(ck(KEYS.drill))), frac: new Set(read(ck(KEYS.frac))) });
 /** whether an item is yours: nothing is needed, or any one of its achievements (in either game) is earned. `extra` adds achievements the page knows about that are not saved yet. */
 export function owns(item: GearItem, extra?: Partial<Record<GameId, Iterable<string>>>): boolean {
   if (!item.via.length) return true;
@@ -103,8 +105,8 @@ export const LEGACY_IDS: Record<string, string> = { white: "hardhat", ash: "helm
 /** The shared character: one worn hat, belt and name for both games, in `rcmh2.profile`. The first time it is read it starts from what the game played last was wearing, so nobody loses their hat. */
 export interface Profile { linked: boolean; head: string; gear: Wearing; name: string }
 const PKEY = "rcmh2.profile";
-const rawProfile = (): Partial<Profile> => { try { return JSON.parse(localStorage.getItem(PKEY) ?? "{}") || {}; } catch { return {}; } };
-const saveProfile = (p: Partial<Profile>) => { try { localStorage.setItem(PKEY, JSON.stringify(p)); } catch { /* storage off */ } };
+const rawProfile = (): Partial<Profile> => { try { return JSON.parse(localStorage.getItem(ck(PKEY)) ?? "{}") || {}; } catch { return {}; } };
+const saveProfile = (p: Partial<Profile>) => { try { localStorage.setItem(ck(PKEY), JSON.stringify(p)); } catch { /* storage off */ } };
 export const profile = {
   /** always true: the character is shared (kept so the games read the same way either way) */
   linked: () => true,
@@ -124,7 +126,7 @@ export const profile = {
 /** what each game had on before the character was shared (read once, to start the shared record) */
 export function ownWorn(game: GameId): { head: string; belt: boolean; name: string } {
   try {
-    if (game === "frac") { const w = JSON.parse(localStorage.getItem("pp.wear") ?? "{}"); return { head: LEGACY_IDS[w.head] ?? (w.head === "cap" ? "stanolind" : w.head) ?? "hardhat", belt: !!w.belt, name: localStorage.getItem("pp.name") ?? "" }; }
-    const g = JSON.parse(localStorage.getItem("rcmh2.gear") ?? "{}"); return { head: LEGACY_IDS[g.hat] ?? g.hat ?? "hardhat", belt: !!g.belt, name: localStorage.getItem("rcmh2.name") ?? "" };
+    if (game === "frac") { const w = JSON.parse(localStorage.getItem(ck("pp.wear")) ?? "{}"); return { head: LEGACY_IDS[w.head] ?? (w.head === "cap" ? "stanolind" : w.head) ?? "hardhat", belt: !!w.belt, name: localStorage.getItem("pp.name") ?? "" }; }
+    const g = JSON.parse(localStorage.getItem(ck("rcmh2.gear")) ?? "{}"); return { head: LEGACY_IDS[g.hat] ?? g.hat ?? "hardhat", belt: !!g.belt, name: localStorage.getItem("rcmh2.name") ?? "" };
   } catch { return { head: "hardhat", belt: false, name: "" }; }
 }

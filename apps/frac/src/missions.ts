@@ -1,3 +1,4 @@
+import { ck } from "@rcmh2/ui/career";
 /** The six main missions (their cards and best scores) and the achievements. */
 export type MissionId = "sign" | "wireline" | "manifold" | "pumprow" | "sandtrucks" | "pump";
 export interface Mission { id: MissionId; n: number; title: string; who: string; brief: string; how: string; goal: number }
@@ -25,8 +26,8 @@ export const MISSIONS: Mission[] = [
 export const mission = (id: MissionId) => MISSIONS.find((m) => m.id === id)!;
 
 export interface Stat { score: number; stage: number; streak: number }
-const read = <T,>(k: string, f: T): T => { try { const v = localStorage.getItem(k); return v ? (JSON.parse(v) as T) : f; } catch { return f; } };
-const write = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage off */ } };
+const read = <T,>(k: string, f: T): T => { try { const v = localStorage.getItem(ck(k)); return v ? (JSON.parse(v) as T) : f; } catch { return f; } };
+const write = (k: string, v: unknown) => { try { localStorage.setItem(ck(k), JSON.stringify(v)); } catch { /* storage off */ } };
 
 /** the best this browser has ever done on each job */
 export const bests = () => read<Partial<Record<MissionId, Stat>>>("pp.best", {});

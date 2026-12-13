@@ -1,3 +1,4 @@
+import { resumeRestart } from "@rcmh2/ui/slots";
 import { loadStep, paint } from "@rcmh2/ui/loadbar";
 import { openSlotPicker, openFeedback, openHighScores } from "./titlemenus";
 import {
@@ -142,8 +143,11 @@ const begin = (cont: boolean, slot = 1) => {
   // the animated controls, at the start of a new game: the rig waits underneath
   if (!cont) { game.paused = true; player.unlock(); showControls(isTouch, () => { game.paused = false; if (!isTouch) player.lock(); }); }
 };
-$("startBtn").addEventListener("click", () => { sfx.init(); sfx.click(); openSlotPicker(game, "new", (slot) => { $("intro").style.display = "none"; fx.stop(); story.play(() => begin(false, slot)); }); });
-$("contBtn").addEventListener("click", () => { sfx.init(); sfx.click(); if (!($("contBtn") as HTMLButtonElement).disabled) openSlotPicker(game, "continue", (slot) => begin(true, slot), (slot) => { $("intro").style.display = "none"; fx.stop(); story.play(() => begin(false, slot)); }); });
+const opening = (slot: number) => { $("intro").style.display = "none"; fx.stop(); story.play(() => begin(false, slot)); };
+$("startBtn").addEventListener("click", () => { sfx.init(); sfx.click(); openSlotPicker(game, "new", opening); });
+$("contBtn").addEventListener("click", () => { sfx.init(); sfx.click(); if (!($("contBtn") as HTMLButtonElement).disabled) openSlotPicker(game, "continue", (slot) => begin(true, slot), opening); });
+// the page reloaded to switch to another slot: carry on into it
+resumeRestart("drill", (n, cont) => (cont ? begin(true, n) : opening(n)));
 $("pSwitch").addEventListener("click", () => { sfx.init(); sfx.click(); game.save(); location.href = "../frac/"; });   // over to the other half (this run is saved first)
 $("hubBtn").addEventListener("click", () => { sfx.init(); sfx.click(); location.href = "../"; });   // back to the RCMH 2 title (the site root)
 $("fbBtn").addEventListener("click", () => { sfx.init(); sfx.click(); openFeedback(String(import.meta.env.VITE_BUILD ?? "dev")); });

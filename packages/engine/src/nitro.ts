@@ -2,7 +2,7 @@
 import { Color3, Mesh, MeshBuilder, Scene, StandardMaterial, TransformNode } from "@babylonjs/core";
 
 /** how much harder it pulls, and how much higher the top speed goes */
-export const NITRO_PULL = 2.4, NITRO_TOP = 1.35;
+export const NITRO_PULL = 2.4, NITRO_TOP = 1.675;   // 90 mph becomes 150
 const BURN = 3, REFILL = 9;   // seconds to empty and to fill
 
 export class Nitro {

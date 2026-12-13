@@ -1386,18 +1386,24 @@ export function buildRig(scene: Scene, opts: { bump?: boolean; kit?: Kit | null 
   const flameMat = new StandardMaterial("flamem", scene);
   flameMat.emissiveColor = new Color3(1, 0.55, 0.1); flameMat.diffuseColor = Color3.Black(); flameMat.alpha = 0.85;
   flame.material = flameMat; flame.position.set(-22, 19.5, -64);
-  // pumpjacks
+  // pumpjacks, the same machine as the ones beside the Completions pad: skid, A-frame, wellhead, gearbox, walking beam, red horsehead
+  b.defMat("jackblue", "#2457b8"); b.defMat("jackdark", "#22262c"); b.defMat("jackred", "#b3231c"); b.defMat("jackgreen", "#1f8a4c");
   const pumpjacks: TransformNode[] = [];
-  for (const [x, z, r] of [[110, 40, -Math.PI / 2], [-120, 90, Math.PI / 2], [95, -90, -Math.PI / 2]]) {
-    b.slab("dsteel", x - 2, 0, z - 1, x + 2, 0.5, z + 1);
-    b.slab("blue", x - 0.2, 0, z - 0.2, x + 0.2, 4.2, z + 0.2);
-    const walk = node("pj", scene, x, 4.2, z); walk.rotation.y = r;
-    const beam = MeshBuilder.CreateBox("pjb", { width: 0.4, height: 0.5, depth: 7 }, scene);
-    beam.material = b.getMat("blue"); beam.parent = walk;
-    const head = MeshBuilder.CreateBox("pjh", { width: 0.5, height: 1.4, depth: 0.5 }, scene);
-    head.material = b.getMat("blue"); head.parent = walk; head.position.z = 3.4; head.position.y = -0.5;
+  [[110, 40, -Math.PI / 2], [-120, 90, Math.PI / 2], [95, -90, -Math.PI / 2]].forEach(([x, z, r], i) => {
+    const d = Math.sin(r), at = (u: number) => x + d * u;   // the horsehead faces +u
+    const slab = (m: string, u0: number, u1: number, y0: number, y1: number, half: number) => b.slab(m, Math.min(at(u0), at(u1)), y0, z - half, Math.max(at(u0), at(u1)), y1, z + half);
+    slab("dsteel", -3.5, 3.5, 0, 0.4, 1.1);
+    for (const s of [-0.8, 0.8]) for (const u of [-1.4, 1.4]) b.beam(i % 2 ? "jackgreen" : "jackblue", v(at(u), 0, z + s), v(at(0), 4.4, z), 0.28);
+    b.cyl("dsteel", at(3.8), 1.3, z, 0.25, 2.6);                       // the polished rod at the well
+    slab("dsteel", -4.1, -2.3, 0.4, 1.8, 0.8);                          // gearbox and motor
+    b.blocker(Math.min(at(-4.2), at(4)), 0, z - 1.2, Math.max(at(-4.2), at(4)), 2.2, z + 1.2);
+    const walk = node("pj", scene, x, 4.5, z); walk.rotation.y = r;
+    const part = (name: string, w: number, h: number, depth: number, y: number, u: number, m: string) => { const k = MeshBuilder.CreateBox(name, { width: w, height: h, depth }, scene); k.material = b.getMat(m); k.parent = walk; k.position.set(0, y, u); k.isPickable = false; };
+    part("pjb", 0.55, 0.45, 6.8, 0, 0, i % 2 ? "jackdark" : "jackblue");
+    part("pjh", 0.8, 1.7, 0.7, -0.35, 3.5, "jackred");
+    part("pjw", 0.9, 1.0, 1.2, -0.3, -3.2, "jackdark");
     pumpjacks.push(walk);
-  }
+  });
   // scrub brush
   const scrub = MeshBuilder.CreateSphere("scrub", { diameter: 1, segments: 4 }, scene);
   const sm = new StandardMaterial("scrubm", scene); sm.diffuseColor = Color3.FromHexString("#6f7a4a"); sm.specularColor = Color3.Black();

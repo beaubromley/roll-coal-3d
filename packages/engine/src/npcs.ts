@@ -113,15 +113,14 @@ function hatParts(sc: Scene, kind: HatKind): { mesh: Mesh; x: number; y: number;
     }
     case "helmet": ball(0.5, 0, -0.04, 0, "#bfe8ff", { alpha: 0.32, shine: true }); cyl("neckring", 0.4, 0.42, 0.06, -0.24, "#cfd8e0", { shine: true }); break;
     case "tophat": cyl("tbrim", 0.38, 0.38, 0.012, 0.0, "#15171a", { shine: true }); cyl("tcrown", 0.21, 0.21, 0.28, 0.14, "#15171a", { shine: true }); cyl("tband", 0.215, 0.215, 0.045, 0.04, "#c4231c"); break;
-    case "tinfoil": {   // folded from the kitchen roll: a crinkled, lopsided peak with a rolled-up edge
-      const N = 20, noise = (i: number, j: number) => { const v = Math.sin((i % N) * 91.7 + j * 47.3) * 43758.5453; return v - Math.floor(v) - 0.5; };
-      // [radius, height] from the turned-out edge up to the twisted tip
-      const prof: [number, number][] = [[0.178, 0.004], [0.158, -0.016], [0.134, 0.012], [0.131, 0.05], [0.118, 0.095], [0.094, 0.14], [0.068, 0.185], [0.044, 0.23], [0.024, 0.272], [0.012, 0.305], [0.002, 0.33]];
-      const rows = prof.map(([r, y], j) => Array.from({ length: N + 1 }, (_, i) => { const an = (i / N) * Math.PI * 2, k = 1 + noise(i, j) * (j < 3 ? 0.14 : 0.24), lean = Math.pow(j / (prof.length - 1), 3) * 0.055;
-        return new Vector3(Math.cos(an) * r * k + lean, y + noise(i + 7, j) * (j < 3 ? 0.012 : 0.022), Math.sin(an) * r * 1.07 * k); }));
-      const foil = MeshBuilder.CreateRibbon("hatfoil", { pathArray: rows, closePath: false, sideOrientation: 2, updatable: true }, sc); foil.convertToFlatShadedMesh(); out.push({ mesh: foil, x: 0, y: 0, z: 0, hex: "#c9d2dc", shine: true });
-      const lip = MeshBuilder.CreateTube("hatfoillip", { path: rows[0], radius: 0.008, tessellation: 5, sideOrientation: 2 }, sc); lip.convertToFlatShadedMesh(); out.push({ mesh: lip, x: 0, y: 0, z: 0, hex: "#e6ecf2", shine: true });
-      ball(0.022, 0.058, 0.333, 0, "#e6ecf2", { shine: true });
+    case "tinfoil": {   // the camo boonie (it took the tinfoil hat's place): a soft crown, a wavy brim all round, a loop band and blotches
+      lathe([[0.118, 0.012], [0.116, 0.07], [0.108, 0.108], [0.085, 0.126], [0.0, 0.132]], "#6b7a43");
+      lathe([[0.19, -0.012], [0.165, 0.008], [0.118, 0.022]], "#5f6d3a");
+      cyl("camoband", 0.238, 0.238, 0.02, 0.038, "#3f4a28");
+      for (let i = 0; i < 26; i++) {
+        const a = i * 2.39996, up = i % 3 !== 0, r = up ? 0.108 : 0.152, y = up ? 0.052 + (i % 4) * 0.02 : 0.008;
+        ball(0.034 + (i % 3) * 0.012, Math.cos(a) * r, y, Math.sin(a) * r, ["#4a3b22", "#2f3a1e", "#a89a62"][i % 3], { sy: 0.35 });
+      }
       break;
     }
     case "sombrero": cyl("sbrim", 0.74, 0.74, 0.012, 0.0, "#e8c860", { sz: 1.05 }); cyl("scrown", 0.1, 0.22, 0.2, 0.1, "#e8c860"); cyl("sband", 0.225, 0.225, 0.04, 0.03, "#c4231c"); cyl("sedge", 0.74, 0.74, 0.02, 0.0, "#2f9e5a", { sz: 1.05 }).scaling.x = 0.97; break;
@@ -153,11 +152,13 @@ function hatParts(sc: Scene, kind: HatKind): { mesh: Mesh; x: number; y: number;
       break;
     }
     case "party": {   // a paper party hat: a neat striped cone, a tinsel fringe, a fluffy pom and the elastic under the chin
-      const base = 0.072, top = 0.354, rAt = (y: number) => 0.092 * (1 - (y - base) / (top - base)) + 0.003, cols = ["#e8308a", "#ffd24a", "#2ec4e6", "#ffffff", "#e8308a", "#ffd24a", "#2ec4e6"];
+      const base = 0.006, top = 0.29, rAt = (y: number) => 0.088 * (1 - (y - base) / (top - base)) + 0.003, cols = ["#e8308a", "#ffd24a", "#2ec4e6", "#ffffff", "#e8308a", "#ffd24a", "#2ec4e6"];
       cols.forEach((c, i) => { const y0 = base + (i / cols.length) * (top - base), y1 = base + ((i + 1) / cols.length) * (top - base); lathe([[rAt(y0), y0], [rAt(y1), y1]], c, { shine: true }); });
-      ring(22, 0.094, base + 0.004, 0.026, "#ffd24a", 0.006);
+      ring(22, 0.091, base + 0.004, 0.026, "#ffd24a", 0.006);
       ball(0.05, 0, top + 0.016, 0, "#e8308a"); for (let i = 0; i < 12; i++) { const a = i * 2.4, k = 1 - (i / 11) * 2, r = Math.sqrt(1 - k * k) * 0.03; ball(0.024, Math.cos(a) * r, top + 0.016 + k * 0.028, Math.sin(a) * r, i % 2 ? "#ff6ab8" : "#ffd24a"); }
-      for (const s of [-1, 1]) { rod(new Vector3(s * 0.09, base, 0), new Vector3(s * 0.122, -0.04, 0.02), 0.005, "#f4f4f0"); rod(new Vector3(s * 0.122, -0.04, 0.02), new Vector3(0, -0.185, 0.095), 0.005, "#f4f4f0"); }
+      // the elastic lies against the face: down in front of each ear, along the jaw and under the chin
+      const strap: [number, number, number][] = [[0.088, base, 0.012], [0.108, -0.072, 0.034], [0.081, -0.142, 0.059], [0.048, -0.184, 0.056], [0, -0.197, 0.068]];
+      for (const s of [-1, 1]) for (let i = 1; i < strap.length; i++) { const [a, b] = [strap[i - 1], strap[i]]; rod(new Vector3(s * a[0], a[1], a[2]), new Vector3(s * b[0], b[1], b[2]), 0.005, "#f4f4f0"); }
       break;
     }
     case "robot": box(0.44, 0.44, 0.42, 0, -0.04, 0, "#9aa4b0", { shine: true }); box(0.34, 0.1, 0.02, 0, 0.0, 0.215, "#10151c"); for (const s of [-1, 1]) ball(0.05, s * 0.07, 0.0, 0.225, "#2ee6ff", { glow: true }); box(0.2, 0.025, 0.02, 0, -0.14, 0.215, "#2a3446"); cyl("rant", 0.012, 0.012, 0.16, 0.26, "#cfd8e0"); ball(0.045, 0, 0.35, 0, "#ff3ad6", { glow: true }); for (const s of [-1, 1]) cyl("rear", 0.07, 0.07, 0.06, -0.04, "#6a7480").rotation.z = Math.PI / 2; break;

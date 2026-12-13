@@ -227,6 +227,8 @@ export class Outskirts {
     let h = 0;
     for (const [hx, hz, H, s] of HILLS) { const dx = x - hx, dz = z - hz; h += H * Math.exp(-(dx * dx + dz * dz) / (2 * s * s)); }
     for (const [mx, mz, rx, rz, H, ed] of MESAS) { const u = Math.pow(Math.pow(Math.abs(x - mx) / rx, 3) + Math.pow(Math.abs(z - mz) / rz, 3), 1 / 3); if (u < 1 + ed) { const k = Math.max(0, Math.min(1, (1 + ed - u) / (2 * ed))); h += H * k * k * (3 - 2 * k) * (0.96 + 0.04 * Math.sin(x * 0.4) * Math.cos(z * 0.35)); } }
+    // the pumpjacks out here stand on leveled pads, not on a hillside
+    for (const [jx, jz] of [[110, 40], [95, -90]]) h *= Math.max(0, Math.min(1, (Math.hypot(x - jx, z - jz) - 8) / 10));
     return h < 0.04 ? 0 : h;
   };
   /** the ground height at (x, z): the base ground plus whatever the backhoe has done to it */

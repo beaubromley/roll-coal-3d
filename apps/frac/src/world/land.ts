@@ -1,5 +1,6 @@
 /** Everything past the pad: flat West Texas under a banded caprock, and Watts-Up Completions fracking with lightning.
  *  +x east, +z north, meters. The ground is flat everywhere you can walk; the caprock is out beyond the world's edge. */
+import { ck } from "@rcmh2/ui/career";
 import { Color3, Mesh, MeshBuilder, PointLight, Scene, StandardMaterial, TransformNode, Vector3 } from "@babylonjs/core";
 import { ROUTE as SAND_ROUTE } from "../roles/sand/sim.ts";
 import { Builder } from "@rcmh2/engine/builder";
@@ -123,7 +124,7 @@ export function buildLand(scene: Scene): Land {
   }
   // an inflatable flamingo, loose on the pond (once you have caught it, it is gone for good)
   const flamingo = new TransformNode("flamingo", scene);
-  let flamingoGone = false; try { flamingoGone = localStorage.getItem("pp.flamingo") === "1"; } catch { /* storage off */ }
+  let flamingoGone = false; try { flamingoGone = localStorage.getItem(ck("pp.flamingo")) === "1"; } catch { /* storage off */ }
   flamingo.setEnabled(!flamingoGone);
   { const pm = own("flamingom", "#ff6fae", 0.15), bm = own("beakm", "#222222");
     const ring = MeshBuilder.CreateTorus("float", { diameter: 2.4, thickness: 0.8, tessellation: 20 }, scene); part(ring, pm, 0, 0, 0, flamingo);
@@ -304,7 +305,7 @@ export function buildLand(scene: Scene): Land {
     strike() { if (firing > 0) return; firing = 1.1; redraw = 0; wait = 10 + Math.random() * 7; land.onStrike(Math.hypot(px - cx, pz - cz)); },
     flamingoHere: () => !flamingoGone,
     /** take the flamingo out of the pond for good */
-    catchFlamingo() { flamingoGone = true; flamingo.setEnabled(false); try { localStorage.setItem("pp.flamingo", "1"); } catch { /* storage off */ } },
+    catchFlamingo() { flamingoGone = true; flamingo.setEnabled(false); try { localStorage.setItem(ck("pp.flamingo"), "1"); } catch { /* storage off */ } },
     animate(t, dt, x, z) {
       px = x; pz = z;
             for (const j of jacks) j.beam.rotation.z = Math.sin(t * 1.2 + j.ph) * 0.22;

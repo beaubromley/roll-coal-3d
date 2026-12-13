@@ -11,10 +11,10 @@ export function saves(game: GameId): SaveInfo[] {
     if (game === "drill") {
       const d = readJson(n === 1 ? "rcmh2.save.v1" : "rcmh2.save.v1." + n); if (!d) continue;
       const day = Math.floor((6 * 60 + 5 + (d.s?.t ?? 0)) / 1440) + 1, ft = Math.round(d.s?.depth ?? 0);
-      out.push({ slot: n, at: d.at ?? 0, beaten: !!d.beaten, line: `Day ${day} · ${ft.toLocaleString("en-US")} ft` });
+      out.push({ slot: n, at: d.at ?? 0, beaten: !!d.beaten, line: `Day ${day} · ${ft.toLocaleString("en-US")} ft${d.beaten ? " · beaten" + (d.grade ? " (" + d.grade + ")" : "") : ""}` });
     } else {
       const d = readJson("pp.slot" + n); if (!d) continue;
-      out.push({ slot: n, at: d.at ?? 0, beaten: false, line: `Stage ${Math.min(d.stageNo ?? 1, 2)} of 2` });
+      out.push({ slot: n, at: d.at ?? 0, beaten: false, line: d.star ? "Finished" : d.phase === "volcano" ? "The finale" : d.phase === "after" ? "Free roam" : `Stage ${Math.min(d.stageNo ?? 1, 2)} of 2` });
     }
   }
   return out.sort((a, b) => b.at - a.at);

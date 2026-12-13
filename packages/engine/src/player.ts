@@ -171,8 +171,8 @@ export class Player {
     const len = Math.hypot(ix, iz);
     const sprint = this.keys.has("ShiftLeft") || this.keys.has("ShiftRight") || this.sprintLatch || this.stickSprint;
     const wet = this.pos.y < -0.4;   // wading or swimming: slow, no sprint, no jumping
-    const hat = this.body.hat, moon = hat === "helmet";   // hat perks: the cowboy hat runs faster, the space helmet jumps like it is on the moon
-    const speed = (hat === "cowboy" ? 1.25 : 1) * (sprint && !wet ? 10.5 : 6.0) * this.speedMul * (wet ? 0.55 : 1) * (joy ? Math.min(1, Math.max(0.35, len)) : 1);
+    const hat = this.body.hat, moon = hat === "helmet";   // hat perks: the cowboy hat runs twice as fast, the space helmet brings moon gravity
+    const speed = (hat === "cowboy" ? 2 : 1) * (sprint && !wet ? 10.5 : 6.0) * this.speedMul * (wet ? 0.55 : 1) * (joy ? Math.min(1, Math.max(0.35, len)) : 1);
     let vx = 0, vz = 0;
     if (len > 0) {
       ix /= len; iz /= len;
@@ -194,8 +194,8 @@ export class Player {
       else if (this.sliding && !this.grounded) { /* airborne off the side: let the fall logic judge it */ this.sliding = false; this.slipTop = 0; }
     }
     // jump
-    if (this.enabled && this.grounded && !wet && this.keys.has("Space")) { this.vel.y = moon ? 8.5 : 5.0; this.grounded = false; this.fallStart = this.pos.y; this.onJump(); }
-    this.vel.y -= G * this.gScale * dt;
+    if (this.enabled && this.grounded && !wet && this.keys.has("Space")) { this.vel.y = moon ? 5.5 : 5.0; this.grounded = false; this.fallStart = this.pos.y; this.onJump(); }
+    this.vel.y -= G * this.gScale * (moon ? 0.3 : 1) * dt;   // the space helmet brings the moon with it
     // the jetpack: hold jump to climb, let go to come down. No fall counts while you have it on
     const jet = this.body.wearing("jetpack");
     this.body.thrusting = jet && this.enabled && !wet && this.keys.has("Space");

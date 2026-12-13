@@ -9,7 +9,7 @@ import { hatIcon, hatLocked, slotIcon } from "@rcmh2/ui/haticons";
 export interface PauseData {
   sides: Record<string, number>; current: MissionId; deferred: boolean; touch: boolean;
   shift: Partial<Record<MissionId, Stat | null>>; vanScore: number; vanStages: number;
-  activate(): void; sideOn: string | null; goSide(id: string): void; quitSand: (() => void) | null; dress(): void; /** free roam after the finale: what can be played again */ replay: { van(): void; finale(): void } | null;
+  activate(): void; sideOn: string | null; goSide(id: string): void; quitSand: (() => void) | null; dress(): void; /** free roam after the finale: what can be played again */ replay: { van(): void; finale(): void } | null; /** run the tornado again, once it has been through */ storm: (() => void) | null;
 }
 type Tab = "missions" | "side" | "scores" | "ach" | "gear" | "controls";
 let tab: Tab = "missions";
@@ -36,6 +36,7 @@ export function renderPause(el: HTMLElement, d: PauseData) {
     }).join("");
     if (at < 0) body += row(finale ? "now" : "ok", finale ? ">" : "+", "Mount Pettibone", finale ? "The finale. Get to the data van and sit down at HoleTruth. She waits until you do." : "The finale. She is asleep. Wake her up again here or at the data van.", d.replay ? btn("REPLAY", `data-a="replayfinale"`) : state(finale ? "NOW" : "DONE"));
   }
+  if (tab === "missions" && d.storm) body += row("ok", "+", "Tornado", "Weather. Dodge it again.", btn("REPLAY", `data-a="storm"`));
   if (tab === "side") {
     const done = SIDE_MISSIONS.filter((m) => d.sides[m.id] !== undefined).length;
     body = `<div class="tmarks">${done} / ${SIDE_MISSIONS.length} done</div>` + SIDE_MISSIONS.map((m) => {
@@ -80,6 +81,7 @@ export function renderPause(el: HTMLElement, d: PauseData) {
     if (b.dataset.a === "activate") d.activate();
     if (b.dataset.a === "replayvan") d.replay?.van();
     if (b.dataset.a === "replayfinale") d.replay?.finale();
+    if (b.dataset.a === "storm") d.storm?.();
     if (b.dataset.a === "quitsand") d.quitSand?.();
     if (b.dataset.a === "side") d.goSide(b.dataset.id!);
     if (b.dataset.a === "wear") { const at = el.querySelector(".tbody")?.scrollTop ?? 0; wear(b.dataset.g!); d.dress(); renderPause(el, d); el.querySelector(".tbody")!.scrollTop = at; }

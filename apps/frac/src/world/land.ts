@@ -249,8 +249,11 @@ export function buildLand(scene: Scene): Land {
   // ---------------- the lost sand truck, not as lost as advertised ----------------
   { const { x, z } = LOST, at = (m: string, u: number, y0: number, v: number, w: number, h: number, d: number) => box(m, x + u, y0, z + v, w, h, d);
     at("red", 6.6, 0.9, 0, 2.4, 2.4, 2.6); at("glass", 7.83, 2.1, 0, 0.05, 0.8, 2.2); at("dsteel", 0, 0.8, 0, 12.6, 0.35, 2.2);
-    for (const u of [-4, -0.6, 2.8]) { at("white", u, 2.0, 0, 3.2, 1.5, 2.5); b.cyl("white", x + u, 1.6, z, 1.9, 0.9, { tess: 4, dia2: 2.9 }); at("dsteel", u, 3.5, 0, 1.0, 0.14, 1.0); }
-    for (const u of [-5.4, -4.2, 4.6, 6, 7.2]) for (const s of [-1.25, 1.25]) b.cyl("black", x + u, 0.55, z + s, 1.1, 0.45, { axis: "z", tess: 14 });
+    b.cyl("white", x - 0.7, 3.15, z, 2.5, 9.6, { axis: "x", tess: 20 });
+    for (const u of [-5.5, 4.1]) b.sphere("white", x + u, 3.15, z, 2.3, 10);
+    for (const u of [-3, -0.9, 1.2]) { b.cyl("white", x + u, 1.82, z, 0.5, 1.35, { tess: 14, dia2: 2.3 }); at("dsteel", u, 4.4, 0, 0.8, 0.14, 0.8); }
+    for (const s of [-0.9, 0.9]) { at("steel", -5.9, 0.9, s, 0.16, 2.0, 0.16); at("steel", 4.3, 0.9, s, 0.16, 1.6, 0.16); }
+    for (const u of [-5.3, -4.1, 4.4, 5.6, 7.2]) for (const s of [-1.25, 1.25]) b.cyl("black", x + u, 0.55, z + s, 1.1, 0.45, { axis: "z", tess: 14 });
     // the driver: a lawn chair, an umbrella, a cooler and no intention of going back
     at("sand", -2, 0.02, -5.5, 8, 0.05, 4.5);
     at("blue", -2, 0.45, -5.4, 0.9, 0.12, 0.9); at("blue", -2, 0.5, -4.95, 0.9, 0.9, 0.1); for (const u of [-2.4, -1.6]) at("steel", u, 0, -5.4, 0.08, 0.45, 0.8);

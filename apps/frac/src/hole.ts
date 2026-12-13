@@ -22,7 +22,8 @@ export class Hole {
   lineup: string[] = ["1H", "2H"];
   stageNo = 1;
   private panels: Panel[] = [];
-  private picking = -1; private pick: number | null = null; private shownKeys = ""; private walling: boolean[] = [];
+  /** the sides waiting on an ISIP (all of them up at once), and what you have tapped for each */
+  private picking: number[] = []; private picks: (number | null)[] = []; private shownKeys = ""; private walling: boolean[] = [];
   private offerDiverter = -1; private calledBack = false;
   /** the finale: Mount Pettibone's summit pressure, alongside the stage */
   volcano: VolcanoRun | null = null; private eruptT = 0;
@@ -36,7 +37,7 @@ export class Hole {
     $("pumpUp").onclick = () => { const s = this.stage; if (!s || s.maxRate >= 110) return; s.standbyPump(); this.say("Gears", "Standby pump is online. Rate is yours again."); };
     $("frSwap").onclick = () => { this.stage?.swapFrPump(); this.say("Doc", "Standby FR pump is on. You never saw that."); };
     document.querySelectorAll<HTMLButtonElement>("#sandRow .kd[data-k], #sandRow .ku[data-k]").forEach((b) => { b.onclick = () => this.nudge(b.dataset.k!, Number(b.dataset.d)); });
-    this.cut.onclick = () => { if (!this.stage) return; this.sand.value = "0"; this.setSand(); this.say("Buck", `Sand is off. Flush ${fmt(this.stage.wells[0].well.casing)} barrels, then shut down.`); };
+    this.cut.onclick = () => { if (!this.stage) return; this.sand.value = "0"; this.setSand(); this.say("Buck", this.stage.flushing ? `Sand is off. Flush ${fmt(this.stage.wells[0].well.casing)} barrels, then shut down.` : "Sand is off. Do not shut down: sweep it, then bring the sand back."); };
     $("quit").onclick = () => this.hide();
     window.addEventListener("keydown", (e) => {
       if (!this.stage || !this.visible) return;
@@ -69,7 +70,7 @@ export class Hole {
     $("job").classList.toggle("finale", finale); $("feed").hidden = !finale;
     const sides = lineup.map((id) => (SIDES.A.includes(id as never) ? "A" : "B")) as ("A" | "B")[];
     const stage = (this.stage = new Stage(lineup.length === 1 ? "zipper" : "simul", { stage: stageNo, sides, sandLimit: finale ? Infinity : this.hooks.sandLimit?.() }));
-    this.picking = -1; this.pick = null; this.shownKeys = "?"; this.walling = stage.wells.map(() => false); this.offerDiverter = -1; this.calledBack = false;
+    this.picking = []; this.picks = []; $("plots").classList.remove("picking"); this.shownKeys = "?"; this.walling = stage.wells.map(() => false); this.offerDiverter = -1; this.calledBack = false;
     this.sand.value = "0"; $<HTMLInputElement>("fr").value = "1"; $<HTMLInputElement>("div").value = "0";
     $("ticket").textContent = `Stg ${stageNo} · ${stage.mode === "zipper" ? "zipper" : "simulfrac"} · flush ${fmt(stage.wells[0].well.casing)} bbl`;
     const plots = $("plots"), rates = $("rates"); plots.innerHTML = ""; rates.innerHTML = "";
@@ -112,17 +113,18 @@ export class Hole {
   private actions() {
     const s = this.stage!;
     const extras: [string, string, () => void][] = [];
+    if (s.sweeping) extras.push(["Call the flush early", "amber", () => { s.earlyFlush = true; this.say("Buck", `Calling it early. Flush ${fmt(s.wells[0].well.casing)} barrels, then shut down.`); }]);
     const live = s.wells.map((w, i) => ({ w, i })).filter((x) => x.w.shutAt === null && !x.w.well.screenedOut);
-    const picked = this.picking >= 0;
+    const picked = this.picking.length > 0;
     const key = extras.map((e) => e[0]).join() + "|" + live.map((x) => x.i).join() + "|" + s.flushing + "|" + picked;
     if (key === this.shownKeys) return;
     this.shownKeys = key;
     const make = (host: HTMLElement, [label, cls, act]: [string, string, () => void]) => { const b = document.createElement("button"); b.className = "b " + cls; b.textContent = label; b.onclick = () => { act(); this.shownKeys = "?"; }; host.appendChild(b); };
     $("extras").innerHTML = ""; extras.forEach((e) => make($("extras"), e));
     const shut = $("shut"); shut.innerHTML = "";
-    if (picked) make(shut, ["That is the ISIP", "", () => this.confirmPick()]);
+    if (picked) make(shut, [this.picking.length > 1 ? "Those are the ISIPs" : "That is the ISIP", "", () => this.confirmPick()]);
     else if (live.length > 1 && s.flushing) live.forEach(({ w, i }) => make(shut, [`Shut ${w.name}`, "red", () => s.shutDown(i)]));
-    else if (live.length) make(shut, ["Shut down", "red", () => live.forEach(({ i }) => s.shutDown(i))]);
+    else if (live.length) make(shut, [live.length < s.wells.length ? `Shut down ${live[0].w.name}` : "Shut down", "red", () => live.forEach(({ i }) => s.shutDown(i))]);
     $("sandRow").hidden = $("rates").hidden = this.cut.hidden = picked;
   }
 
@@ -132,33 +134,33 @@ export class Hole {
     else if (e.kind === "breakdown") this.say("Buck", `${two}She broke. Start your sand, gently.`);
     else if (e.kind === "kickout") this.say("Buck", `${two}Kickout: the pumps tripped. Press the red RESET button under its rate, bring the rate back up slowly, and ease the sand.`, true);
     else if (e.kind === "popoff") this.say("Gears", `${two}The pop-off lifted, so pressure is too high. Press - on that side's rate before it trips again.`, true);
-    else if (e.kind === "screenout") this.say("Buck", `${two}She screened out and she is dead. Press SHUT DOWN for that side and finish the other one.`, true);
+    else if (e.kind === "screenout") this.say("Buck", `${two}${this.stage!.wells.length > 1 ? "She screened out. That side is done, nothing to press for it. Keep pumping the other one." : "She screened out. That is the stage."}`, true);
     else if (e.kind === "frPumpQuit") this.say("Doc", "Friction reducer pump quit. Press SWAP FR PUMP next to the FR slider, or raise FR to make up for it.", true);
     else if (e.kind === "diverterCall") this.say("Preston", `${two}Cluster efficiency is slipping. A little diverter would open more holes. Do not overdo it.`);
     else if (e.kind === "blenderJam") this.say("Gears", "Blender screw jammed. No sand is going in. Take the sand to zero and bring it back up.", true);
     else if (e.kind === "pumpDown") this.say("Gears", "One of the pumps just went down. Rate is capped at 70. Press + on the PUMPS row to bring the standby online.", true);
-    else if (e.kind === "fracHit") this.say("Preston", `${two}Frac hit from the neighbor. Pressure is spiking. Ease the rate or shut that side in.`, true);
+    else if (e.kind === "fracHit") this.say("Preston", `${two}Frac hit from the neighbor. Pressure is bumping up. Ease the rate or shut that side in.`, true);
     else if (e.kind === "sandOut") this.say("Dusty", "Silo is dry. That is all the sand there is. Cut sand and flush.", true);
   }
 
   private nextPick() {
     const s = this.stage!;
-    const i = s.wells.findIndex((w) => w.isipPick === null && !w.well.screenedOut && w.shutAt !== null);
-    if (i < 0) { this.finish(); return; }
+    const due = s.wells.map((w, i) => ({ w, i })).filter((x) => x.w.isipPick === null && !x.w.well.screenedOut && x.w.shutAt !== null);
+    if (!due.length) { this.finish(); return; }
     if (!this.visible) { if (!this.calledBack) { this.calledBack = true; this.say("Preston", "Pumps are off. Come pick your ISIP in the data van."); } return; }
-    if (s.t - s.wells[i].shutAt! < 5) return;
-    this.picking = i; this.pick = null; this.shownKeys = "?";
-    this.panels.forEach((p, n) => (p.cv.parentElement!.hidden = n !== i));
-    this.say("Preston", `Tap the plot where ${s.wells[i].name}'s ISIP is. I have mine.`);
+    if (due.some((x) => s.t - x.w.shutAt! < 5)) return;
+    this.picking = due.map((x) => x.i); this.picks = []; this.shownKeys = "?"; $("plots").classList.add("picking");
+    this.say("Preston", due.length > 1 ? "Tap each plot where its ISIP is. I have mine." : `Tap the plot where ${due[0].w.name}'s ISIP is. I have mine.`);
   }
   private choose(i: number, e: PointerEvent) {
-    if (this.picking !== i) return;
+    if (!this.picking.includes(i)) return;
     const cv = this.panels[i].cv, r = cv.getBoundingClientRect(), [lo, hi] = zoomRange(this.stage!.wells[i]);
-    this.pick = Math.round((lo + ((r.bottom - e.clientY - PLOT_BOTTOM) / (r.height - PLOT_TOP - PLOT_BOTTOM)) * (hi - lo)) / 10) * 10;
+    this.picks[i] = Math.round((lo + ((r.bottom - e.clientY - PLOT_BOTTOM) / (r.height - PLOT_TOP - PLOT_BOTTOM)) * (hi - lo)) / 10) * 10;
   }
   private confirmPick() {
-    if (this.pick === null) { this.say("Preston", "Tap the plot first."); return; }
-    this.stage!.wells[this.picking].isipPick = this.pick; this.picking = -1; this.pick = null;
+    const missing = this.picking.find((i) => this.picks[i] == null);
+    if (missing !== undefined) { this.say("Preston", `Tap the plot for ${this.stage!.wells[missing].name} too.`); return; }
+    this.picking.forEach((i) => { this.stage!.wells[i].isipPick = this.picks[i]!; }); this.picking = []; $("plots").classList.remove("picking");
   }
 
   private finish() {
@@ -170,7 +172,9 @@ export class Hole {
   update(real: number) {
     const s = this.stage;
     if (!s) return;
-    if (this.picking < 0) {
+    // the mountain waits for you: away from the screen with the pumps off, the finale's clock does not run
+    if (this.volcano && !this.visible && !this.live && !this.volcano.erupted) { if (s.done && !this.picking.length) this.nextPick(); return; }
+    if (!this.picking.length) {
       const scale = s.done ? 0.8 : s.flushing ? 0.25 : 1;      // minutes per second
       const evs = s.step(real * scale);
       for (const e of evs) this.react(e);
@@ -216,12 +220,10 @@ export class Hole {
     const q = (sel: string) => document.querySelector(sel);
     const wallingAt = s.wells.findIndex((w, i) => this.walling[i] && w.shutAt === null && !w.well.screenedOut);
     const psiAt = s.wells.findIndex((w) => w.shutAt === null && !w.well.screenedOut && !w.well.tripped && w.well.rate > 0.5 && w.well.pressure >= KICKOUT * 0.94);
-    const deadAt = s.wells.findIndex((w) => w.well.screenedOut && w.shutAt === null);
     let text = "", cls = "", small = `Blender ${s.ppa.toFixed(2)} ppa · at the perfs ${perfs} ppa · FR ${s.frSet.toFixed(1)} gpt` + (this.volcano ? ` · summit ${Math.round(this.volcano.p * 100)}%` : "");
-    const hit = s.wells.find((w) => w.well.hitPsi > 300), dry = s.wells.find((w) => w.well.sandSurface >= s.sandLimit);
-    if (this.picking >= 0) { text = "Pumps are off. Tap the plot where the pressure levels off, then confirm the ISIP."; cls = "act"; }
+    const hit = s.wells.find((w) => w.well.hitPsi > 150), dry = s.wells.find((w) => w.well.sandSurface >= s.sandLimit);
+    if (this.picking.length) { text = this.picking.length > 1 ? "Pumps are off. Tap BOTH plots where the pressure levels off, then confirm." : "Pumps are off. Tap the plot where the pressure levels off, then confirm the ISIP."; cls = "act"; }
     else if (s.wells.some((w) => w.well.tripped && !w.well.screenedOut && w.shutAt === null)) { const i = s.wells.findIndex((w) => w.well.tripped && !w.well.screenedOut && w.shutAt === null); text = `PUMPS TRIPPED on ${s.wells[i].name}. DO THIS: press the red RESET button under its rate, then bring the rate back up slowly.`; cls = "bad"; hintEls = [this.panels[i].reset]; }
-    else if (deadAt >= 0) { text = `${s.wells[deadAt].name.toUpperCase()} SCREENED OUT. It is dead: nothing more will go in. DO THIS: press SHUT DOWN for that side${s.wells.length > 1 ? ", then finish the other side" : ""}.`; cls = "bad"; hintEls = [...document.querySelectorAll("#shut button")]; }
     else if (wallingAt >= 0) { const nm = s.wells[wallingAt].name; text = `${nm.toUpperCase()} IS WALLING UP: net pressure is climbing. DO THIS NOW: press CUT SAND${s.mode === "simul" ? ` and CLEAN ${nm.slice(-1)}` : ""}, hold the rate steady, and bring sand back (below design) only once the pressure stops climbing.`; cls = "bad"; hintEls = [q("#cut"), this.panels[wallingAt].clean]; }
     else if (psiAt >= 0) { const w = s.wells[psiAt]; text = `PRESSURE HIGH on ${w.name}: ${fmt(w.well.pressure)} psi, and she kicks out at ${fmt(KICKOUT)}. DO THIS NOW: press - on its rate, or raise FR toward 1.0, or ease the sand.`; cls = "bad"; hintEls = [this.panels[psiAt].rateBox.querySelector(".down"), q("#kFr")]; }
     else if (s.maxRate < 110) { text = "A PUMP IS DOWN: rate is capped. DO THIS: press + on the flashing PUMPS row to bring the standby online."; cls = "bad"; hintEls = [q("#pumpUp")]; }
@@ -231,6 +233,7 @@ export class Hole {
     else if (this.volcano && this.volcano.p > 0.85) { text = `SUMMIT AT ${Math.round(this.volcano.p * 100)} PERCENT. Keep the rate up and get water and sand in faster, and stay out of trouble.`; cls = "bad"; }
     else if (hit) { text = `FRAC HIT on ${hit.name}: the neighbor's frac is pushing pressure up. DO THIS: press - on that side's rate until the pressure comes back, or shut that side in.`; cls = "bad"; hintEls = [this.panels[s.wells.indexOf(hit)]?.rateBox.querySelector(".down") ?? null]; }
     else if (s.done) { text = this.volcano && !this.volcano.contained ? "Shut down short: she is not cooled and plugged yet. Pick the ISIP and you will get another stage." : "Both sides are done. Wait for the shut-in, then pick the ISIP."; cls = "ok"; }
+    else if (s.sweeping) { text = `SWEEP: sand is off in the middle of the stage. Keep pumping and do not shut down. Bring the sand back${cur.kind === "ramp" ? ` to ${cur.ppa} ppa` : ""} once the pressure settles.`; cls = "act"; hintEls = [q("#kSand")]; }
     else if (this.volcano && (cur.kind === "end" || s.flushing) && !this.volcano.contained) { text = `NOT ENOUGH YET: water ${Math.round(this.volcano.cool * 100)} of ${Math.round(NEED_COOL * 100)} percent, sand plug ${Math.round(this.volcano.plug * 100)} of ${Math.round(NEED_PLUG * 100)} percent. Keep pumping.`; cls = "bad"; }
     else if (s.flushing) { const f = rates.find((w) => w.well.sandSurface > 0); text = f ? `FLUSH: ${fmt(f.well.flushBbl)} of ${fmt(f.well.casing)} bbl. Shut down at the number (plus or minus 10).` : "Flush done."; cls = "act"; }
     else if (minRate < d.rate - 5 && cur.kind !== "end") { text = `Bring the rate up to ${d.rate} bpm${s.mode === "simul" ? " on each side" : ""} (arrow up, or the + buttons).`; cls = "act"; }
@@ -250,7 +253,8 @@ export class Hole {
     set("sandNote", s.blenderJam ? "SCREW JAMMED: take to 0" : dry && s.ppa > 0 ? "SILO DRY" : cur.kind === "ramp" ? `design ${cur.ppa} ppa` : cur.kind === "end" ? "design: off" : "design: 0 (water)", s.blenderJam || (dry && s.ppa > 0) ? "bad" : cur.kind === "ramp" && Math.abs(s.ppa - cur.ppa) <= 0.13 ? "on" : "warn");
     set("frNote", s.frQuit ? "PUMP QUIT: fading" : s.frSet > 1.15 ? "extra FR costs money" : s.frSet < 0.85 ? "low: pressure up, screenout risk" : "design 1.0", s.frQuit ? "bad" : s.frSet > 1.15 || s.frSet < 0.85 ? "warn" : "on");
     const lb = Math.max(...s.wells.map((w) => w.well.divLb));
-    set("divNote", lb > DIVERT_OK_LB ? `${fmt(lb)} lb: PLUGGING` : lb > 0 ? `${fmt(lb)} lb in, +${(lb * DIVERT_HOLES_PER_LB).toFixed(1)} holes` : "off: opens holes, costs $8/lb", lb > DIVERT_OK_LB ? "bad" : lb > 0 ? "on" : "");
+    const inPipe = Math.max(...s.wells.map((w) => w.well.divPumped - w.well.divLb));
+    set("divNote", lb > DIVERT_OK_LB ? `${fmt(lb)} lb: PLUGGING` : lb >= 1 ? `${fmt(lb)} lb landed, +${(lb * DIVERT_HOLES_PER_LB).toFixed(1)} holes` : inPipe >= 1 ? `${fmt(inPipe)} lb on the way down` : "off: opens holes, costs $8/lb", lb > DIVERT_OK_LB ? "bad" : lb >= 1 ? "on" : inPipe >= 1 ? "warn" : "");
     $("frSwap").hidden = !s.frQuit;
     // the pumps: ten lit pips while all are up, fewer when one goes down; + brings the standby online
     const online = Math.round(s.maxRate / 11);
@@ -281,6 +285,6 @@ export class Hole {
     p.reset && (p.reset.hidden = !(well.tripped && !well.screenedOut && w.shutAt === null));
     p.rate.textContent = String(w.rateSet) + (s.maxRate < 110 ? ` (max ${s.maxRate})` : "");
     p.clean?.classList.toggle("on", w.clean);
-    draw(p.cv, w, s.t, { isipZoom: s.done, pick: this.picking === i ? this.pick : null, tint: WELL_COLORS[this.lineup[i]], label: `${this.lineup[i]} Stg ${this.stageNo}` });
+    draw(p.cv, w, s.t, { isipZoom: s.done, pick: this.picking.includes(i) ? this.picks[i] ?? null : null, tint: WELL_COLORS[this.lineup[i]], label: `${this.lineup[i]} Stg ${this.stageNo}` });
   }
 }

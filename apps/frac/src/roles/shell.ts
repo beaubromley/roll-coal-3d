@@ -1,4 +1,5 @@
 import { showHowTo, howToSeen, type JobId } from "./howto.ts";
+import { goalsHTML } from "../missions.ts";
 /** The frame every station job shares: a full-screen overlay with PAUSE and BACK TO PAD, which finishes the job once the target stage is reached.
  *  While paused the canvas carries data-paused, and each job stops its clock and ignores its keys. */
 export interface JobStats { score: number; stage: number; streak: number }
@@ -28,6 +29,7 @@ export function playJob(mount: Mount, minStage: number, done: (r: JobStats) => v
   bar.append(pause, out);
   if (howto) { const help = document.createElement("button"); help.textContent = "?"; help.title = "How to play"; help.setAttribute("aria-label", "How to play"); help.style.cssText = BTN + ";min-width:0;width:44px;padding:10px 0;background:#7fe3ff;color:#111"; help.onpointerdown = (e) => e.stopPropagation(); help.onclick = (e) => { e.stopPropagation(); help.blur(); explain(); };
     const top = document.createElement("div"); top.style.cssText = "display:flex;gap:8px"; pause.style.minWidth = "0"; pause.style.flex = "1"; top.append(help, pause); bar.prepend(top); }   // beside PAUSE, so the buttons do not grow down over the job
+  const goals = document.createElement("div"); goals.style.cssText = "position:absolute;left:10px;top:46px;max-width:min(160px,22vw);pointer-events:none"; goals.innerHTML = howto ? goalsHTML(howto) : ""; wrap.appendChild(goals);
   wrap.appendChild(bar); document.body.appendChild(wrap);
   let stop: () => void = () => {}, closed = false;
   const close = (then: (r: JobStats) => void) => { if (closed) return; closed = true; removeEventListener("keydown", esc); document.removeEventListener("visibilitychange", hidden); stop(); wrap.remove(); then(stats); };

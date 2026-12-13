@@ -128,7 +128,11 @@ export function buildGolf(scene: Scene, player: Player, hooks: GolfHooks, marks:
         if (!struck && swing >= T.impact) { struck = true; strike(); }
         if (swing > T.done) { swing = -1; arms(null); idle(); player.body.root.rotation.y = yaw; player.third = wasThird; }
       }
-      if (!flying) return;
+      if (!flying) {
+        // the dots do not stay: once the ball stops they go out one at a time, oldest first
+        drop += dt; while (drop > 0.03 && trail.some((t) => t.isEnabled(false))) { drop -= 0.03; const t = trail.shift()!; t.setEnabled(false); trail.push(t); }
+        return;
+      }
       age += dt;
       for (let i = 0; i < 4 && flying; i++) step(Math.min(dt, 0.05) / 4);
       ball.position.set(p.x, p.y, p.z);

@@ -39,14 +39,17 @@ function pumper(c: C, x: number, y: number, o: { body?: string; cab?: string; al
   if (o.smoke) { glow(c, x + 14, y - 42, 8, "#aab4be"); disc(c, "#cfd4d8", x + 17, y - 46, 4); disc(c, "#9aa4ad", x + 22, y - 53, 5); }
   if (o.alarm) { disc(c, "#ff3a2a", x + 30, y - 28, 3); glow(c, x + 30, y - 28, 9, "#ff5a4a"); }
 }
-/** a sand truck facing right: belly-dump trailer with a heaped load */
-function sander(c: C, x: number, y: number, o: { body?: string; load?: string; tilt?: number } = {}) {
-  const body = o.body ?? "#b3231c";
-  R(c, "#22262c", x, y - 7, 64, 3);
-  R(c, "#d8c690", x + 2, y - 24, 38, 3); R(c, "#d8c690", x + 6, y - 27, 30, 3); R(c, "#cdb878", x + 10, y - 29, 20, 2);
-  R(c, "#8a929c", x + 2, y - 21, 38, 12); R(c, "#6b7480", x + 2, y - 21, 38, 2); for (let k = 0; k < 4; k++) R(c, "#a8b2bd", x + 6 + k * 9, y - 19, 2, 8);
-  R(c, body, x + 44, y - 20, 16, 13); R(c, "#9fd3e8", x + 52, y - 18, 7, 6); R(c, "#22262c", x + 59, y - 11, 4, 4);
-  for (const wx of [10, 20, 30, 52]) { disc(c, "#0d0d0f", x + wx, y - 4, 4); disc(c, "#8a929c", x + wx, y - 4, 1); }
+/** a sand truck facing right: a round pneumatic tank with cone hoppers under it */
+function sander(c: C, x: number, y: number, o: { body?: string } = {}) {
+  const body = o.body ?? "#2457b8";
+  R(c, "#22262c", x, y - 8, 64, 2);
+  for (const hx of [9, 19, 29]) for (let k = 0; k < 7; k++) R(c, "#a8b2bd", x + hx + k * 0.7, y - 13 + k, 10 - k * 1.4, 1);
+  R(c, "#cfd7df", x + 4, y - 26, 36, 13); R(c, "#cfd7df", x + 2, y - 24, 40, 9); R(c, "#f4f7fa", x + 4, y - 24, 36, 2); R(c, "#98a2ad", x + 4, y - 15, 36, 2);
+  for (const sx of [13, 23, 33]) R(c, "#98a2ad", x + sx, y - 26, 1, 13);
+  for (const hx of [10, 20, 30]) R(c, "#6b7480", x + hx, y - 28, 4, 2);
+  line(c, "#6b7480", x, y - 6, x + 4, y - 26, 1); line(c, "#6b7480", x + 3, y - 6, x + 6, y - 24, 1);
+  R(c, body, x + 44, y - 20, 16, 13); R(c, "#9fd3e8", x + 52, y - 18, 7, 6); R(c, "#22262c", x + 59, y - 11, 4, 4); R(c, "#aab4be", x + 43, y - 27, 2, 8);
+  for (const wx of [6, 15, 44, 56]) { disc(c, "#0d0d0f", x + wx, y - 4, 4); disc(c, "#8a929c", x + wx, y - 4, 1); }
 }
 /** a frac tree: stacked valves with a colored cap, base at (x, y) */
 function tree(c: C, x: number, y: number, col: string, h = 28) {

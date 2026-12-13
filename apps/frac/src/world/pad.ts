@@ -321,8 +321,6 @@ export function buildPad(scene: Scene): Pad {
     for (let k = 0; k < 8; k++) b.slab(k % 2 ? "white" : "red", 55.9 - (k + 1) * 0.95, 1.0, -87.08, 55.9 - k * 0.95, 1.16, -86.92);
     b.blocker(48.3, 0, -87.2, 56.5, 2.2, -86.8);   // down means down: no walking, hopping or driving through it (go round the end)
   }
-  // a hint: what the drone is good for
-  post("DRONE PILOTS: SOMETHING IS SWIMMING\nIN THE TOP OF MOUNT PETTIBONE.\nLOOK DOWN ON THE WAY.", 38, 8, 4.6, "#e9eef3", "#14253a");
   post("ROADRUNNER PAD", 43.5, -84, 6.5, "#e9eef3", "#14253a");
   for (const id of ["musterA", "musterB"]) { const it = item(id); box("dsteel", it.x, 0, it.z, 0.12, 2.4, 0.12, true); sign("MUSTER POINT", it.x, 2.7, it.z, 2.2, 0.8, 0, "#1d7a3a", "#ffffff", 60); }
   for (const [i, [x, z]] of (L.pickups as [number, number][]).entries()) pickup(x, z, ["white", "white", "dred", "steel", "black"][i % 5]);

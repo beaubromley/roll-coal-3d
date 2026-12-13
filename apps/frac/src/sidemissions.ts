@@ -20,7 +20,7 @@ export const SIDE_MISSIONS: SideMission[] = [
   { id: "hours", at: 3, who: "Buck", call: "Floyd, Houston is on the other line asking how we calculate pumping hours. How ARE we calculating that?", site: "The data van", title: "Show Your Work", x: 26.9, z: 14, r: 1.4,
     blurb: "Houston wants to know how the pumping hours are figured. Sit down at the computer in the data van or your trailer and keep recalculating until the number beats Fleet 7's record. Then nobody will ask again." },
   { id: "drone", at: 5, who: "Buck", call: "There is something swimming in the top of Mount Pettibone. Put the drone up and get it on video.", site: "The drone", title: "Something In The Crater", x: 36, z: 4, r: 3,
-    blurb: "Something is doing laps in the lava on Mount Pettibone. Fly the drone out past the caprock, climb over the rim and keep the camera on it. Stay out of the lava, and get the footage home before the battery says three percent." },
+    blurb: "Something is doing laps in the lava on Mount Pettibone. Fly the drone out past the caprock, climb over the rim and keep the camera on it. Don't touch the fire. Unless you want to get an achievement. I mean burned. Get the footage home before the battery says three percent." },
   { id: "store", at: 2, who: "Cashier", call: "Your crew called in fourteen burritos. Somebody has to come get them.", site: "The gas station", title: "Fourteen Burritos", x: SPOTS.store.x - 2, z: SPOTS.store.z + 6, r: 6,
     blurb: "The whole crew gave you an order: fourteen people, fourteen different burritos, one roller grill, and the cashier says everything is steak. Get them all back to location before the data van goes cold." },
 ];

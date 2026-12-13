@@ -2,14 +2,16 @@
 import { Color3, Mesh, MeshBuilder, Scene, StandardMaterial, TransformNode } from "@babylonjs/core";
 import type { AABB } from "@rcmh2/engine/builder";
 import { SandRun, TROUBLE } from "./sim.ts";
+import { Chatter } from "./chatter.ts";
 import type { JobStats } from "../shell.ts";
 import { FX } from "../sound.ts";
 
-export interface SandHooks { done(r: JobStats): void; quit(r: JobStats): void; failed(r: JobStats, stage: number): void; say(text: string): void }
+export interface SandHooks { done(r: JobStats): void; quit(r: JobStats): void; failed(r: JobStats, stage: number): void; say(text: string, who?: string): void }
 interface Rig { root: TransformNode; marker: Mesh; mat: StandardMaterial }
 
 export class SandJob {
   run: SandRun | null = null;
+  private chat: Chatter | null = null;
   private heard = { bad: 0, best: 0, stage: 0 }; private alarmT = 0;
   private rigs: Rig[] = []; private el: HTMLDivElement | null = null; private seed = 1; private min = 0; private clock = 0; private paintT = 0;
   private stats: JobStats = { score: 0, stage: 0, streak: 0 };
@@ -24,7 +26,7 @@ export class SandJob {
   get canFinish() { return !!this.run && this.run.stage >= this.min; }
 
   start(minStage: number) {
-    this.stop(); this.min = minStage; this.run = new SandRun(this.seed++); this.stats = { score: 0, stage: 0, streak: 0 };
+    this.stop(); this.min = minStage; this.run = new SandRun(this.seed++); this.chat = new Chatter((who, text) => this.hooks.say(text, who)); this.stats = { score: 0, stage: 0, streak: 0 };
     this.el = document.createElement("div"); this.el.id = "sandhud"; document.body.appendChild(this.el);
     this.el.addEventListener("pointerdown", (e) => e.stopPropagation()); this.el.addEventListener("mousedown", (e) => e.stopPropagation());
     this.el.addEventListener("click", (e) => { const a = (e.target as HTMLElement).dataset.a; if (a === "quit") this.quit(); if (a === "finish") this.finish(); });
@@ -41,12 +43,12 @@ export class SandJob {
   private rig(i: number): Rig {
     if (this.rigs[i]) return this.rigs[i];
     const sc = this.scene, root = new TransformNode("sandtruck" + i, sc);
-    // a sand hauler, nose toward +z: a conventional tractor with a sleeper, pulling a pneumatic sand trailer on cone hoppers
-    const body = ["#e9ecef", "#b3231c", "#2457b8", "#1f8a4c", "#e8a21c", "#6a3fa0"][i % 6], stripe = ["#b3231c", "#2457b8", "#e8a21c", "#1f8a4c", "#6a3fa0", "#e9ecef"][i % 6];
+    // a sand hauler, nose toward +z: a conventional tractor with a sleeper, pulling a pneumatic tanker (a round polished tank, cone hoppers under it)
+    const body = ["#e9ecef", "#3a3f47", "#2457b8", "#1f8a4c", "#e8a21c", "#6a3fa0"][i % 6], stripe = ["#b3231c", "#2457b8", "#e8a21c", "#1f8a4c", "#6a3fa0", "#e9ecef"][i % 6];
     const box = (hex: string, w: number, h: number, d: number, x: number, y: number, z: number, glow = 0, spec = 0.1) => { const k = MeshBuilder.CreateBox("sb", { width: w, height: h, depth: d }, sc); k.parent = root; k.position.set(x, y, z); k.material = this.m(hex, glow, spec); k.isPickable = false; return k; };
     const cyl = (hex: string, dia: number, h: number, x: number, y: number, z: number, axis: "x" | "y" | "z" = "y", dia2 = dia, tess = 14, spec = 0.1) => { const k = MeshBuilder.CreateCylinder("sc", { diameterTop: dia2, diameterBottom: dia, height: h, tessellation: tess }, sc); k.parent = root; k.position.set(x, y, z); if (axis === "x") k.rotation.z = Math.PI / 2; if (axis === "z") k.rotation.x = Math.PI / 2; k.material = this.m(hex, 0, spec); k.isPickable = false; return k; };
     // frame, fifth wheel, fuel tanks
-    for (const x of [-0.55, 0.55]) box("#22262c", 0.22, 0.34, 15.2, x, 0.92, -0.9);
+    for (const x of [-0.55, 0.55]) box("#22262c", 0.22, 0.34, 7.3, x, 0.92, 3.05);
     box("#3a3f47", 1.5, 0.12, 1.6, 0, 1.15, 0.9);
     for (const x of [-1.22, 1.22]) cyl("#c9ced4", 0.62, 1.7, x, 0.95, 2.1, "z", 0.62, 16, 0.5);
     // hood and grille
@@ -61,18 +63,30 @@ export class SandJob {
     for (const x of [-1.5, 1.5]) { box("#22262c", 0.5, 0.06, 0.06, x * 0.9, 2.55, 3.7); box("#22262c", 0.14, 0.7, 0.14, x, 2.55, 3.7); }   // mirrors
     // stacks
     for (const x of [-1.15, 1.15]) { cyl("#c9ced4", 0.22, 3.0, x, 2.7, 0.15, "y", 0.22, 10, 0.6); cyl("#4a4f58", 0.28, 0.14, x, 4.25, 0.15, "y", 0.3, 10); }
-    // sand trailer: a long body on three cone hoppers, hatches on top, ladder, hoses, and a stripe
-    box("#c9ced4", 2.5, 0.2, 9.2, 0, 1.6, -4.7, 0, 0.4);
-    box("#d4d9de", 2.55, 1.5, 9.0, 0, 2.55, -4.7, 0, 0.3); box("#cfd4d9", 2.2, 0.3, 8.8, 0, 3.45, -4.7);
-    box(stripe, 2.6, 0.32, 9.0, 0, 2.7, -4.7); box("#8a6a3a", 2.58, 0.4, 9.0, 0, 1.95, -4.7);          // company band, and the sand stain along the bottom
-    for (let k = 0; k < 3; k++) { const z = -2.3 - k * 2.9; cyl("#bfc5cb", 1.9, 0.9, 0, 1.2, z, "y", 0.5, 16, 0.3); cyl("#8a8f96", 0.5, 0.25, 0, 0.7, z, "y", 0.5, 12); cyl("#e8a21c", 0.9, 0.12, 0, 3.66, z, "y", 0.9, 14); cyl("#6b7077", 0.32, 0.16, 0, 3.75, z); }
-    box("#22262c", 0.1, 1.5, 0.06, -0.5, 2.6, -9.25); box("#22262c", 0.1, 1.5, 0.06, 0.5, 2.6, -9.25); for (let k = 0; k < 5; k++) box("#22262c", 1.0, 0.06, 0.06, 0, 1.95 + k * 0.28, -9.25);   // ladder
-    cyl("#22262c", 0.14, 8.6, 1.34, 1.45, -4.6, "z"); cyl("#2a2f36", 0.1, 8.6, -1.34, 1.35, -4.6, "z");    // hoses
-    for (const x of [-0.95, 0.95]) { box("#d12a1c", 0.3, 0.2, 0.08, x, 1.7, -9.3, 0.8); box("#101214", 0.7, 0.8, 0.05, x, 0.7, -9.1); }   // tail lights and mud flaps
-    // wheels: a steer axle, a tandem under the sleeper, a tri-axle under the trailer
+    // the tanker: a round tank with dished ends, three cone hoppers hanging under it, all the weight on the back axles
+    const metal = i % 2 ? "#eef1f4" : "#c9d1d9", trim = "#9aa2ab";
+    cyl(metal, 2.5, 8.2, 0, 2.85, -4.7, "z", 2.5, 24, 0.7);
+    for (const z of [-0.6, -8.8]) { const cap = MeshBuilder.CreateSphere("sd", { diameter: 2.5, segments: 16 }, sc); cap.parent = root; cap.position.set(0, 2.85, z); cap.scaling.z = 0.28; cap.material = this.m(metal, 0, 0.7); cap.isPickable = false; }
+    for (const z of [-0.75, -3.1, -4.9, -6.7, -8.65]) cyl(trim, 2.54, 0.07, 0, 2.85, z, "z", 2.54, 24, 0.6);
+    for (const z of [-2.2, -4.0, -5.8]) { cyl(metal, 0.45, 1.35, 0, 1.45, z, "y", 2.3, 20, 0.7); cyl("#4a4f58", 0.5, 0.22, 0, 0.7, z, "y", 0.5, 12); }
+    cyl("#8a929c", 0.24, 7.9, 0, 0.52, -5.45, "z", 0.24, 10, 0.5);                                   // discharge pipe under the hoppers
+    for (const x of [-1.22, 1.22]) { cyl(trim, 0.2, 8.6, x, 1.55, -5.0, "z", 0.2, 10, 0.6); for (let k = 0; k < 12; k++) box(k % 2 ? "#f4f4f4" : "#d12a1c", 0.04, 0.09, 0.6, x * 0.972, 2.38, -1.1 - k * 0.66, 0.25); }   // air pipes and reflective tape
+    for (const x of [-1.19, 1.19]) box(stripe, 0.05, 0.42, 3.4, x * 1.04, 2.95, -4.6);                  // the company's color
+    for (const z of [-1.6, -3.5, -5.4, -7.3]) { cyl(trim, 0.8, 0.12, 0, 4.14, z, "y", 0.8, 14, 0.6); cyl("#4a4f58", 0.3, 0.12, 0, 4.25, z, "y", 0.3, 10); }   // hatches
+    // what holds it up: a gooseneck over the fifth wheel, posts, rear frame rails and the braces up to the tank
+    box(trim, 1.7, 0.2, 2.2, 0, 1.38, 0.4, 0, 0.4);
+    const beam = (hex: string, x: number, y0: number, z0: number, y1: number, z1: number, t: number) => { const k = box(hex, t, Math.hypot(y1 - y0, z1 - z0), t, x, (y0 + y1) / 2, (z0 + z1) / 2, 0, 0.4); k.rotation.x = Math.atan2(z1 - z0, y1 - y0); };
+    for (const x of [-0.95, 0.95]) { beam(trim, x, 1.4, 0.3, 2.5, -0.7, 0.16); beam(trim, x, 1.4, -0.9, 2.3, -0.7, 0.16); box(trim, 0.16, 0.2, 3.3, x, 1.2, -7.9, 0, 0.4); beam(trim, x, 1.2, -9.55, 2.7, -8.95, 0.16); beam(trim, x, 1.2, -8.2, 2.35, -8.8, 0.14); }
+    box(trim, 2.45, 0.3, 0.3, 0, 1.15, -9.55, 0, 0.4);                                                 // rear bumper
+    for (let k = 0; k < 8; k++) box(k % 2 ? "#f4f4f4" : "#d12a1c", 0.3, 0.1, 0.03, -1.05 + k * 0.3, 1.05, -9.72, 0.25);
+    for (const x of [-0.9, 0.9]) { box("#d12a1c", 0.3, 0.14, 0.06, x, 1.22, -9.73, 0.8); box("#f4f4f4", 0.72, 0.8, 0.04, x, 0.6, -9.62); box(stripe, 0.5, 0.14, 0.02, x, 0.62, -9.65); }   // tail lights and mud flaps
+    // the slanted ladder up the back
+    for (const x of [-0.32, 0.32]) beam(trim, x, 1.3, -9.85, 4.35, -9.2, 0.08);
+    for (let k = 0; k < 9; k++) { const t = (k + 0.6) / 9.4; box(trim, 0.64, 0.05, 0.09, 0, 1.3 + 3.05 * t, -9.85 + 0.65 * t, 0, 0.4); }
+    // wheels: a steer axle, a tandem under the sleeper, a tandem at the back of the trailer
     const wheel = (x: number, z: number) => { cyl("#111214", 1.12, 0.46, x, 0.56, z, "x", 1.12, 16, 0.05); cyl("#aab1ba", 0.62, 0.5, x, 0.56, z, "x", 0.62, 12, 0.5); cyl("#2a2f36", 0.2, 0.52, x, 0.56, z, "x", 0.2, 8); };
-    for (const z of [4.95, 1.3, 0.1, -6.2, -7.4, -8.6]) for (const x of [-1.12, 1.12]) wheel(x, z);
-    for (const z of [1.3, 0.1, -6.2, -7.4, -8.6]) for (const x of [-1.42, 1.42]) wheel(x, z);   // duals
+    for (const z of [4.95, 1.3, 0.1, -7.5, -8.75]) for (const x of [-1.12, 1.12]) wheel(x, z);
+    for (const z of [1.3, 0.1, -7.5, -8.75]) for (const x of [-1.42, 1.42]) wheel(x, z);   // duals
     const marker = MeshBuilder.CreatePolyhedron("smark", { type: 1, size: 0.8 }, sc); marker.parent = root; marker.position.set(0, 6, 0); marker.isPickable = false;
     const mm = new StandardMaterial("smark" + i, sc); mm.diffuseColor = Color3.FromHexString("#ef4444"); mm.emissiveColor = Color3.FromHexString("#ef4444"); mm.specularColor = Color3.Black(); marker.material = mm;
     return (this.rigs[i] = { root, marker, mat: mm });
@@ -103,8 +117,9 @@ export class SandJob {
   update(dt: number, px: number, pz: number) {
     const run = this.run; if (!run) return;
     this.clock += dt;
-    if (run.work) { const t = run.trucks[run.work.id]; if (Math.hypot(px - t.x, pz - t.z) > 13) { run.cancel(); this.hooks.say("You walked off. Start over."); } }
+    if (run.work) { const t = run.trucks[run.work.id]; if (Math.hypot(px - t.x, pz - t.z) > 13) { run.cancel(); this.chat?.walkedOff(t.id); } }
     run.step(dt);
+    this.chat?.update(dt, run.trucks, px, pz);
     // a horn when a truck gets in trouble, a chime when you fix one, an alarm while the silos are nearly dry
     const bad = run.trucks.filter((t) => t.state === "trouble").length;
     if (bad > this.heard.bad) FX.horn();

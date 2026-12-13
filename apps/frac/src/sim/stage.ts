@@ -38,6 +38,8 @@ export class Stage {
   frQuit = false;
   private frFade = 1;
   diverterOffered = false;
+  /** the player has called the flush before the design says to */
+  earlyFlush = false;
   /** diverter being pumped, pounds a minute (the same for every well) */
   diverterRate = 0;
   /** complications: the blender's sand screw jams, a pump goes down, the neighbor's frac hits, the silo runs dry */
@@ -49,15 +51,15 @@ export class Stage {
   constructor(mode: Mode, opts: { stage?: number; rand?: () => number; trouble?: boolean; sides?: ("A" | "B")[]; sandLimit?: number } = {}) {
     const rand = opts.rand ?? Math.random, stage = opts.stage ?? 3, trouble = opts.trouble ?? true;
     this.mode = mode; this.sandLimit = opts.sandLimit ?? Infinity;
-    // one stretch of tight rock, somewhere in the sand ramp
-    const streak = (): HardStreak[] => { if (!trouble) return []; const from = 1800 + rand() * 2600; return [{ from, to: from + 900 + rand() * 500, factor: 0.68 + rand() * 0.08 }]; };
+    // tight rock late in the sand ramp, where the sand is heavy enough for it to matter: pressure creeps up for minutes before it is a screenout
+    const streak = (odds: number): HardStreak[] => { if (!trouble || rand() >= odds) return []; const from = 6300 + rand() * 1200; return [{ from, to: from + 2000 + rand() * 500, factor: 0.5 + rand() * 0.06 }]; };
     const make = (name: string, color: string, streaks: HardStreak[]): StageWell =>
       ({ name, color, well: new Well(stage, streaks), rateSet: 0, clean: false, shutAt: null, flushError: null, isipPick: null, isipTrue: null, kickouts: 0, history: [], cleanBbl: 0, frGal: 0 });
     const sides = opts.sides ?? (mode === "zipper" ? ["A"] : ["A", "B"]);
     const COLORS = { A: "#0d9488", B: "#7c3aed" };
     this.wells = mode === "zipper"
-      ? [make(`Side ${sides[0]}`, COLORS[sides[0]], streak())]
-      : [make("Side A", COLORS.A, trouble && rand() < 0.5 ? streak() : []), make("Side B", COLORS.B, streak())];
+      ? [make(`Side ${sides[0]}`, COLORS[sides[0]], streak(0.55))]
+      : [make("Side A", COLORS.A, streak(0.3)), make("Side B", COLORS.B, streak(0.5))];
     this.design = designFor(mode, this.wells[0].well.casing);
     this.frQuitAt = trouble && rand() < 0.45 ? 30 + rand() * 30 : Infinity;
     if (trouble) {
@@ -75,14 +77,18 @@ export class Stage {
     if (this.blenderJam || w.well.sandSurface >= this.sandLimit) return 0;
     return w.clean ? this.ppa * 0.5 : this.ppa;
   }
-  /** true once the blender has stopped putting sand in and there was some */
-  get flushing() { return this.ppa === 0 && this.wells.some((w) => w.well.sandSurface > 0); }
+  /** sand has been pumped and the blender is set to none */
+  private get sandOff() { return this.ppa === 0 && this.wells.some((w) => w.well.sandSurface > 0); }
+  /** the flush: sand off at the end of the ramp (or with the silo dry, or because you called it). Cutting sand before that is a sweep, not the end. */
+  get flushing() { return this.sandOff && (this.earlyFlush || this.progress >= this.design.steps[this.design.steps.length - 1].from || this.wells.some((w) => w.well.sandSurface >= this.sandLimit)); }
+  /** sand cut in the middle of the stage: keep pumping and bring it back */
+  get sweeping() { return this.sandOff && !this.flushing && !this.done; }
   get done() { return this.wells.every((w) => w.shutAt !== null || w.well.screenedOut); }
   /** the lead well's clean barrels: where in the design the stage is */
   get progress() { return Math.max(...this.wells.map((w) => w.cleanBbl)); }
 
   /** the player sets the sand. Taking it to zero clears a jammed screw. */
-  setPpa(v: number) { this.ppa = Math.max(0, Math.min(3, v)); if (this.ppa === 0) this.blenderJam = false; }
+  setPpa(v: number) { this.ppa = Math.max(0, Math.min(3, v)); if (this.ppa === 0) this.blenderJam = false; else this.earlyFlush = false; }
   setFr(v: number) { this.frSet = Math.max(0, Math.min(1.6, v)); }
   setDiverter(v: number) { this.diverterRate = Math.max(0, Math.min(60, v)); }
 
@@ -96,12 +102,11 @@ export class Stage {
     if (this.frQuit) this.frFade = Math.max(0.55, this.frFade - dtMin * 0.05);      // it fades, so there are a few seconds to act
     if (!this.blenderJam && lead >= this.jamAt && sanding) { this.blenderJam = true; this.jamAt = Infinity; out.push({ well: 0, kind: "blenderJam" }); }
     if (this.maxRate === 110 && lead >= this.pumpAt && this.pumpAt !== Infinity) { this.maxRate = 70; this.pumpAt = Infinity; out.push({ well: 0, kind: "pumpDown" }); }
-    if (lead >= this.hitAt && this.hitAt !== Infinity) { this.hitAt = Infinity; const v = Math.random() < 0.5 ? 0 : 1; this.wells[v].well.hitPsi += 1900; out.push({ well: v, kind: "fracHit" }); }
+    if (lead >= this.hitAt && this.hitAt !== Infinity) { this.hitAt = Infinity; const v = Math.random() < 0.5 ? 0 : 1; this.wells[v].well.hitPsi += 600; out.push({ well: v, kind: "fracHit" }); }
     this.wells.forEach((w, i) => {
       if (w.rateSet > this.maxRate) w.rateSet = this.maxRate;
-      if (w.well.rate > 0.5) w.well.addDiverter(this.diverterRate * dtMin);
       if (w.well.sandSurface >= this.sandLimit && !this.firedSandOut.has(i) && this.ppa > 0) { this.firedSandOut.add(i); out.push({ well: i, kind: "sandOut" }); }
-      for (const kind of w.well.step(dtMin, { rate: w.rateSet, ppa: this.ppaFor(w), fr: this.fr })) {
+      for (const kind of w.well.step(dtMin, { rate: w.rateSet, ppa: this.ppaFor(w), fr: this.fr, div: this.diverterRate })) {
         if (kind === "kickout") { w.kickouts++; w.rateSet = 0; }
         if (kind === "screenout") w.isipTrue = null;
         out.push({ well: i, kind });
@@ -142,7 +147,7 @@ export class Stage {
       if (w.well.screenedOut) cost += 250_000;
       cost += w.kickouts * 15_000;
       if (flushErr !== null && Math.abs(flushErr) > 10) cost += Math.min(60_000, (Math.abs(flushErr) - 10) * 600);
-      const frOver = Math.max(0, w.frGal - nominalFr), diverter = Math.round(w.well.divLb);
+      const frOver = Math.max(0, w.frGal - nominalFr), diverter = Math.round(w.well.divPumped);
       cost += Math.round(frOver * FR_COST) + diverter * DIVERT_COST;
       // sand and fluid against the design: over costs money, under loses value
       const sandLb = Math.round(w.well.sandPlaced), sandDesign = this.design.sandLb, fluid = Math.round(w.cleanBbl), fluidDesign = Math.round(this.design.end + this.design.flush);

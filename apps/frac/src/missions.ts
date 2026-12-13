@@ -59,5 +59,18 @@ export function unlock(id: string) {
   const have = unlocked(); if (have.includes(id)) return null;
   write("pp.ach", [...have, id]); return ACHIEVEMENTS.find((a) => a.id === id) ?? null;
 }
+/** the achievements you can earn on each job or side mission, by its id (the finale is "volcano") */
+const GOALS: Record<string, string[]> = {
+  sign: ["signed"], wireline: ["depth", "engineered", "streak"], manifold: ["valves", "streak"], pumprow: ["wrench", "streak"], pumps: ["wrench", "streak"],
+  sandtrucks: ["silo", "streak"], pump: ["clean", "shift"], volcano: ["volcano"], drone: ["lava"], hours: ["belt", "legal"],
+};
+/** what the on-screen reminder says when the achievement's own description would give the game away */
+const TEASE: Record<string, string> = { lava: "Don't touch the fire. Unless you want to get an achievement. I mean burned." };
+/** the ones still to get, as markup for the screen; empty once they are all earned. `side` adds the one for playing every side mission */
+export function goalsHTML(key: string, side = false): string {
+  const have = unlocked(), ids = [...(GOALS[key] ?? []), ...(side ? ["tourist"] : [])];
+  return ids.filter((id) => !have.includes(id) && !(id === "engineered" && !have.includes("depth")))   // one rung of a ladder at a time
+    .map((id) => { const a = ACHIEVEMENTS.find((x) => x.id === id)!; return `<i class="achg"><b>${a.name}</b> ${TEASE[id] ?? a.desc}</i>`; }).join("");
+}
 export const visited = () => read<string[]>("pp.sites", []);
 export function visit(id: string) { const v = visited(); if (!v.includes(id)) write("pp.sites", [...v, id]); return visited().length; }

@@ -26,7 +26,7 @@ import { SideJobs, SIDE_HOW } from "./world/sidejobs.ts";
 import { DroneJob } from "./roles/side/drone.ts";
 import { playPumps } from "./roles/pumps/view.ts";
 import { SandJob } from "./roles/sand/world.ts";
-import { mission, recordBest, unlock, unlocked, visit, type MissionId } from "./missions.ts";
+import { goalsHTML, mission, recordBest, unlock, unlocked, visit, type MissionId } from "./missions.ts";
 import { showMissionCard, showSideCard, showFinaleCard } from "./menu/missioncard.ts";
 import { finaleScore, NEED_COOL, NEED_PLUG } from "./sim/volcano.ts";
 import type { VolcanoRun } from "./sim/volcano.ts";
@@ -83,6 +83,8 @@ const sky = buildSky(scene);
 const colliders = [...pad.b.colliders, ...land.b.colliders, ...rooms.b.colliders];
 const player = new Player(scene, canvas, colliders, { shirt: "#e6dfc8", pants: "#2f5f95", overalls: "#2f5f95", hat: "#f4f4f4", skin: "#e0b48f", detail: true, hair: "#3b2616", band: false, height: 1.0 });   // Floyd: cream work shirt, denim bib overalls
 player.touch = isTouch; if (isTouch) player.lockFailed = true;
+// a card or a screen is up: the mouse stays yours, even if a capture asked for just before it lands late
+player.canLock = () => !document.body.classList.contains("modal");
 player.slick = { x0: -9999, x1: -9998, z0: 0, z1: 0, dx: -1, dz: 0, end: 0 };      // no greasy V-door out here
 player.bound = WORLD_EDGE;
 player.teleport(52.5, 0.3, -99, 0.45);
@@ -325,7 +327,7 @@ function finaleBriefing() {
   if (!started || !$("panel").hidden || perfOpen || hole.visible || paused || cardOpen || phone?.open || cars.active) { setTimeout(finaleBriefing, 1200); return; }
   cardOpen = true; freeze(true);
   const close = () => { cardOpen = false; freeze(false); if (!isTouch) player.lock(); };
-  showFinaleCard(() => { close(); toast("THE FINALE", "Get to the data van and sit down at HoleTruth."); }, () => { close(); toast("LATER", "The mountain will not wait. The plan is at the data van."); });
+  showFinaleCard(() => { close(); toast("THE FINALE", "Get to the data van and sit down at HoleTruth."); }, () => { close(); toast("LATER", "She will hold until you sit down. The plan is at the data van."); });
 }
 /** back in with a save that was mid-finale (or an older save that finished the shift before there was a finale) */
 function resumeFinale() {
@@ -596,7 +598,7 @@ const sand = new SandJob(scene, {
     panel("Sand Trucks", "The silos ran dry", `<p>Stage ${stage}. Score ${fmt(r.score)}.</p><p class="dim">Dusty: "${enough ? "Nobody is mad. Everybody is mad." : "Nobody leaves my sand before stage " + SAND_MIN + "."}"</p>`,
       enough ? [{ label: "Finish job", cls: "green", run: () => sandDone(r) }] : [{ label: "Try again", cls: "green", run: startSand }, { label: "Back to the pad", cls: "alt" }]);
   },
-  say: (t) => say("Dusty", t),
+  say: (t, who = "Dusty") => say(who, t),
 }, (b) => cars.addSolid(b));
 function briefSand() {
   panel("Sand Trucks", "How this one works", `<p>${mission("sandtrucks").how}</p>`, [{ label: "Start", cls: "green", run: startSand }, { label: "Not yet", cls: "alt" }]);
@@ -858,7 +860,17 @@ let clock = 0, inRed = false, foundTruck = false;
 let here = "THE PAD", paintT = 0;
 const areaAt = (x: number, z: number) => x < -140 && Math.abs(z) < 70 ? "WATTS-UP COMPLETIONS" : x < -80 && z > 60 && z < 135 ? "THE FRAC POND" : z > 190 && x < 80 ? "LOCAL SAND CO." : x > 80 && z > 135 ? "SUNBEAM RANCH SOLAR" : x > 100 && z > 40 && z <= 135 ? "THE PETTIBONE PLACE" : x > 125 && z <= 40 && z > -80 ? "OFFSET FIELD" : x > 45 && x < 100 && z < -175 ? "STOP-N-FLOWBACK" : x > -75 && x < 75 && z > -95 && z < 105 ? "THE PAD" : "";
 const beacon = buildBeacon(scene);
+/** the achievements still to get on whatever you are doing now, under the job title and in the data van's header */
+let goalsShown = "";
+function paintGoals() {
+  const side1 = side.active ?? (sideOn && !sand.active ? sideOn.id : null);
+  const key = sand.active ? "sandtrucks" : side1 ? side1 : deferred || phase === "after" ? "" : phase === "order" || phase === "lineup" ? "pump" : phase;
+  const html = goalsHTML(key, !!side1), van = goalsHTML(phase === "volcano" ? "volcano" : "pump");
+  if (html + "|" + van === goalsShown) return;
+  goalsShown = html + "|" + van; $("g-ach").innerHTML = html; $("v-ach").innerHTML = van;
+}
 function hud(dt: number) {
+  paintGoals();
   keyCard.update();
   const g = goal();
   $("g-count").textContent = (sideOn || side.active) && !sand.active ? "Side mission" : phase === "sign" ? "Main mission 1 of 6" : phase === "wireline" ? "Main mission 2 of 6" : phase === "manifold" ? "Main mission 3 of 6" : phase === "pumprow" ? "Main mission 4 of 6" : phase === "sandtrucks" ? "Main mission 5 of 6" : `Main mission 6 of 6 · stage ${Math.min(stageNo, SHIFT_STAGES)} of ${SHIFT_STAGES}`; $("g-title").textContent = g.title; $("g-text").textContent = g.text;

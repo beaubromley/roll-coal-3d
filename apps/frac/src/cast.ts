@@ -21,6 +21,19 @@ const CAST: Record<string, Spec> = {
   cashier:      { skin: "#c58a62", hair: "#15110e", style: "bun", hat: "hairnet", hatCol: "#e8e8ea", shirt: "#8a5a3a", outfit: "apron", female: true, earrings: true, bg: ["#c4331c", "#f2b33a"], smile: 0.6 },
   sandy:        { skin: "#e0b08a", hair: "#a88a42", style: "wavy", shirt: "#a88a42", outfit: "polo", lanyard: true, female: true, bg: ["#b8943f", "#f0dca0"], smile: 0.5 },
   smoothie:     { skin: "#d39a74", hair: "#2a1a10", style: "curly", shirt: "#0f766e", outfit: "apron", bg: ["#0f766e", "#9ae8d8"], smile: 1, w: 0.95 },
+  // the sand truck drivers
+  tater:        { skin: "#d8a07a", hair: "#a8541f", style: "buzz", beard: "#a8541f", beardStyle: "stubble", hat: "cap", hatCol: "#b3231c", shirt: "#6b7f4a", outfit: "plaid", bg: ["#7a5a2a", "#e8c98a"], smile: 0.6, w: 1.1 },
+  bigron:       { skin: "#c9946c", hair: "#2a1d12", style: "bald", beard: "#2a1d12", beardStyle: "full", shirt: "#2457b8", outfit: "plaid", bg: ["#22304a", "#7a9ac8"], smile: 0.2, w: 1.1 },
+  cletus:       { skin: "#e6b995", hair: "#6a4a22", style: "wavy", beard: "#6a4a22", beardStyle: "mustache", hat: "cap", hatCol: "#1f8a4c", shirt: "#c4561a", outfit: "vest", bg: ["#1f4a2c", "#a8d8a0"], smile: 0.8 },
+  lurleen:      { skin: "#e2ae88", hair: "#c4561a", style: "curly", shirt: "#b3457a", outfit: "plaid", female: true, earrings: true, bg: ["#8a2a5a", "#f0b8d0"], smile: 0.7 },
+  moose:        { skin: "#8a5a3a", hair: "#15110e", style: "buzz", beard: "#15110e", beardStyle: "goatee", hat: "bandana", hatCol: "#2457b8", shirt: "#3a3a3a", outfit: "vest", bg: ["#2a2a3a", "#9a9ac0"], smile: 0.1, w: 1.1 },
+  junior:       { skin: "#edc7a8", hair: "#d8a84a", style: "side", hat: "cap", hatCol: "#e8a21c", shirt: "#e8a21c", outfit: "polo", bg: ["#c48a1c", "#fbe8a8"], smile: 1, w: 0.95 },
+  skeeter:      { skin: "#d3a07c", hair: "#5a3a22", style: "short", glasses: "shades", hat: "cap", hatCol: "#6a3fa0", shirt: "#4a525b", outfit: "plaid", bg: ["#3a2a5a", "#c8b8e8"], smile: 0.4, w: 0.95 },
+  dottie:       { skin: "#e0b898", hair: "#b5b5b5", style: "bun", glasses: "round", shirt: "#1f8a4c", outfit: "cardigan", female: true, earrings: true, bg: ["#2a6a4a", "#c8e8d0"], smile: 0.5, age: 1 },
+  hoss:         { skin: "#b9805a", hair: "#1a1410", style: "slick", beard: "#1a1410", beardStyle: "chops", shirt: "#8a1f1a", outfit: "plaid", bg: ["#5a1a14", "#d8887a"], smile: 0.3, w: 1.1 },
+  pickles:      { skin: "#e8bd98", hair: "#2a1a10", style: "curly", glasses: "rect", hat: "cap", hatCol: "#4a8a2a", shirt: "#f2f4f6", outfit: "polo", bg: ["#3a6a1a", "#d0e8a0"], smile: 0.9 },
+  tbone:        { skin: "#c58a62", hair: "#15110e", style: "short", glasses: "shades", beard: "#15110e", beardStyle: "stubble", shirt: "#15181d", outfit: "vest", bg: ["#10151f", "#6a7488"], smile: 0.2 },
+  earl:         { skin: "#d9a982", hair: "#c9c9c9", style: "bald", beard: "#c9c9c9", beardStyle: "mustache", glasses: "rect", hat: "cap", hatCol: "#2b4a66", shirt: "#a88a42", outfit: "plaid", bg: ["#5a4a2a", "#d8c89a"], smile: 0.1, age: 1 },
 };
 addPortraits(CAST);
 

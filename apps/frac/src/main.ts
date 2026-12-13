@@ -532,7 +532,8 @@ const line = (who: string, role: string, hello: string, choices: PhoneChoice[]) 
 phone = items({
   wedge: () => owns(GEAR.find((g) => g.id === "golfclub")!),
   swing: () => { if (!busy() && !cars.active) golf.swing(); },
-  holding: (what) => golf.carry(what === "wedge"),
+  driver: () => owns(GEAR.find((g) => g.id === "driver")!),
+  holding: (what) => golf.carry(what === "wedge" || what === "driver", what === "driver"),
   ok: () => started && !paused && $("panel").hidden && !hole.visible && !cars.active,
   open: () => freeze(true), closed: () => { freeze(false); if (!isTouch) player.lock(); },
   clock: hhmm,
@@ -772,7 +773,7 @@ window.addEventListener("keydown", (e) => {
   if (e.code === "AltLeft" || e.code === "AltRight") { e.preventDefault(); player.unlock(); }   // your cursor back, without pausing
 });
 canvas.addEventListener("click", () => { if (!busy() && !isTouch) player.lock(); });
-window.addEventListener("mousedown", (e) => { if (e.button !== 0 || !player.locked || busy() || cars.active) return; if (phone!.held === "phone") phone!.call(); else if (phone!.held === "wedge") golf.swing(); else useNear(); });
+window.addEventListener("mousedown", (e) => { if (e.button !== 0 || !player.locked || busy() || cars.active) return; if (phone!.held === "phone") phone!.call(); else if (phone!.held === "wedge" || phone!.held === "driver") golf.swing(); else useNear(); });
 window.addEventListener("resize", () => engine.resize());
 for (const ev of ["gesturestart", "gesturechange", "gestureend"]) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
 

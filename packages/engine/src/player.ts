@@ -171,7 +171,8 @@ export class Player {
     const len = Math.hypot(ix, iz);
     const sprint = this.keys.has("ShiftLeft") || this.keys.has("ShiftRight") || this.sprintLatch || this.stickSprint;
     const wet = this.pos.y < -0.4;   // wading or swimming: slow, no sprint, no jumping
-    const speed = (sprint && !wet ? 10.5 : 6.0) * this.speedMul * (wet ? 0.55 : 1) * (joy ? Math.min(1, Math.max(0.35, len)) : 1);
+    const hat = this.body.hat, moon = hat === "helmet";   // hat perks: the cowboy hat runs faster, the space helmet jumps like it is on the moon
+    const speed = (hat === "cowboy" ? 1.25 : 1) * (sprint && !wet ? 10.5 : 6.0) * this.speedMul * (wet ? 0.55 : 1) * (joy ? Math.min(1, Math.max(0.35, len)) : 1);
     let vx = 0, vz = 0;
     if (len > 0) {
       ix /= len; iz /= len;
@@ -189,11 +190,11 @@ export class Player {
       this.sliding = true; this.slipTop = Math.max(this.slipTop, this.pos.y);
     } else {
       this.slideV = Math.max(0, this.slideV - 20 * dt);
-      if (this.sliding && (this.pos.y < 0.6 || (this.pos.x * k.dx + this.pos.z * k.dz) >= k.end - 0.05)) { const h = this.slipTop; this.sliding = false; this.slipTop = 0; if (h > 1.5 && !this.body.wearing("jetpack")) this.onRampFall(h); }
+      if (this.sliding && (this.pos.y < 0.6 || (this.pos.x * k.dx + this.pos.z * k.dz) >= k.end - 0.05)) { const h = this.slipTop; this.sliding = false; this.slipTop = 0; if (h > 1.5 && !this.body.wearing("jetpack") && this.body.hat !== "helmet") this.onRampFall(h); }
       else if (this.sliding && !this.grounded) { /* airborne off the side: let the fall logic judge it */ this.sliding = false; this.slipTop = 0; }
     }
     // jump
-    if (this.enabled && this.grounded && !wet && this.keys.has("Space")) { this.vel.y = 5.0; this.grounded = false; this.fallStart = this.pos.y; this.onJump(); }
+    if (this.enabled && this.grounded && !wet && this.keys.has("Space")) { this.vel.y = moon ? 8.5 : 5.0; this.grounded = false; this.fallStart = this.pos.y; this.onJump(); }
     this.vel.y -= G * this.gScale * dt;
     // the jetpack: hold jump to climb, let go to come down. No fall counts while you have it on
     const jet = this.body.wearing("jetpack");
@@ -235,7 +236,7 @@ export class Player {
     if (snapped || (this.pos.y <= sup + 0.0001 && this.vel.y <= 0)) {
       if (!this.grounded) {
         const fall = this.fallStart - sup;
-        if (fall > 3.2 && !jet) this.onFall(fall);
+        if (fall > 3.2 && !jet && this.body.hat !== "helmet") this.onFall(fall);
       }
       this.pos.y = sup; this.vel.y = 0; this.grounded = true;
     } else {

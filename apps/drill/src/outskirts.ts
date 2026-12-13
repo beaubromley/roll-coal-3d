@@ -1045,7 +1045,7 @@ export class Outskirts {
     if (f.st === "fly") {
       f.t += dt / 0.6; const u = Math.min(1, f.t);
       this.bobber.position.set(tip.x + (f.bx - tip.x) * u, tip.y + (WATER_Y + 0.08 - tip.y) * u + Math.sin(Math.PI * u) * 2.4, tip.z + (f.bz - tip.z) * u);
-      if (u >= 1) { f.st = "wait"; f.t = rnd(2.5, 7.5); g.sfx.click(); this.ripple.setEnabled(true); this.ripple.position.set(f.bx, WATER_Y + 0.02, f.bz); this.ripple.scaling.set(0.3, 1, 0.3); }
+      if (u >= 1) { f.st = "wait"; f.t = rnd(2.5, 7.5) * (g.player.body.hat === "bucket" ? 0.5 : 1); g.sfx.click(); this.ripple.setEnabled(true); this.ripple.position.set(f.bx, WATER_Y + 0.02, f.bz); this.ripple.scaling.set(0.3, 1, 0.3); }
     } else if (f.st === "wait") {
       f.t -= dt; this.bobber.position.set(f.bx, WATER_Y + 0.08 + Math.sin(this.t * 2.2) * 0.015, f.bz);
       const k = ((this.t * 0.6) % 1); this.ripple.scaling.set(0.3 + k * 1.2, 1, 0.3 + k * 1.2); (this.ripple.material as StandardMaterial).alpha = 0.6 * (1 - k);

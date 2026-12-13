@@ -3,7 +3,7 @@
 import { MISSIONS, ACHIEVEMENTS, bests, unlocked, visited, type MissionId, type Stat } from "../missions.ts";
 import { SIDE_MISSIONS, sideName } from "../sidemissions.ts";
 import { GEAR, owns, wear, wearingIt } from "../gear.ts";
-import { unlockLine } from "@rcmh2/ui/gear";
+import { PERKS, unlockLine } from "@rcmh2/ui/gear";
 import { hatIcon, hatLocked, slotIcon } from "@rcmh2/ui/haticons";
 
 export interface PauseData {
@@ -63,7 +63,7 @@ export function renderPause(el: HTMLElement, d: PauseData) {
       const own = owns(g), on = wearingIt(g.id);
       const pic = own ? (g.slot ? slotIcon(g.slot, g.color!) : hatIcon(g.hat!)) : hatLocked;
       const line = own ? (g.slot === "bag" ? "In your item bar: Q or 2" : g.slot ? (on ? "Wearing it. Click to take it off" : "Click to wear") : on ? "Wearing it" : "Click to wear") : unlockLine(g, "frac");
-      return `<button class="hatb ${own ? "own" : ""} ${on && own ? "on" : ""}" data-a="wear" data-g="${g.id}" ${own ? "" : "disabled"}><i>${pic}</i><div><div class="tt">${own ? g.name : "???"}</div><div class="ts">${line}</div></div></button>`;
+      return `<button class="hatb ${own ? "own" : ""} ${on && own ? "on" : ""}" data-a="wear" data-g="${g.id}" ${own ? "" : "disabled"}><i>${pic}</i><div><div class="tt">${own ? g.name : "???"}</div>${PERKS[g.id] ? `<div class="ts" style="color:#f4c04a">${PERKS[g.id]}</div>` : ""}<div class="ts">${line}</div></div></button>`;
     }).join("") + `</div><div class="ts" style="padding:8px 4px">Hats go on once you have signed in. Press V to see yourself.</div>`;
   }
   if (tab === "controls") {

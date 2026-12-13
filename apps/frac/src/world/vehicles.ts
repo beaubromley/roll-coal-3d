@@ -1,6 +1,7 @@
 /** Your pickup and the survey drone, carried over from the drilling game: walk up, E to get in, E to get out.
  *  Truck: W gas, S brake then reverse, A/D steer, SPACE handbrake. Drone: mouse aims, WASD flies, SPACE up, SHIFT down, E sends it home. */
 import { Color3, Color4, DynamicTexture, Mesh, MeshBuilder, ParticleSystem, Scene, StandardMaterial, TransformNode, Vector3 } from "@babylonjs/core";
+import { Nitro, NITRO_PULL, NITRO_TOP } from "@rcmh2/engine/nitro";
 import { pushOutXZ, type AABB } from "@rcmh2/engine/builder";
 import type { Player } from "@rcmh2/engine/player";
 
@@ -55,6 +56,7 @@ export function buildVehicles(scene: Scene, player: Player, colliders: AABB[], h
   // ---------------- the truck: a lifted long-bed with stacks ----------------
   const smoke: ParticleSystem[] = [];
   const truck = blank("truck", "Company Truck", ...at.truck);
+  const nitro = new Nitro(scene, truck.root, [[-0.65, 0.95, -4.9], [0.65, 0.95, -4.9]]);
   { const v = truck, r = v.root; Object.assign(v, { radius: 1.15, pts: [2.0, 0, -2.0, -3.4] });
     const BODY = "#9c1c16", CH = "#c4c8ce", EXT = 1.5;
     box(v, r, "#22262c", 1.5, 0.28, 5.6 + EXT, 0, 1.05, -EXT / 2);
@@ -208,7 +210,11 @@ export function buildVehicles(scene: Scene, player: Player, colliders: AABB[], h
     const acc = (v.speed - lastSp) / Math.max(dt, 1e-3); lastSp = v.speed;
     coalT = gasIn > 0.6 && v.speed > 6.7 && v.speed < 21.5 && acc > 2.6 ? 0.9 : Math.max(0, coalT - dt);
     const hand = k("Space"); if (hand) v.speed -= Math.sign(v.speed) * Math.min(Math.abs(v.speed), 12 * dt);
-    v.speed = Math.max(-8, Math.min(40, v.speed));
+    // nitrous: SHIFT with your foot down. The trucker cap makes the bottle last twice as long
+    const boost = nitro.step(dt, gasIn > 0 && v.speed >= 0 && (k("ShiftLeft", "ShiftRight") || player.sprintLatch), player.body.hat === "cap");
+    if (boost) v.speed += 9 * NITRO_PULL * dt;
+    const top = 40 * (boost ? NITRO_TOP : 1);
+    v.speed = Math.max(-8, Math.min(!boost && v.speed > top ? Math.max(top, v.speed - 9 * dt) : top, v.speed));   // coming off the bottle you coast back down
     v.steer += (-str * 0.62 / (1 + Math.abs(v.speed) * 0.07) - v.steer) * Math.min(1, dt * 7);
     v.yaw += (v.speed / 5.0) * Math.tan(-v.steer) * (hand && Math.abs(v.speed) > 4 ? 2.7 : 1) * dt;
     // sweep the move in short steps and stop at the first wall: at 40 m/s one frame is over a metre, enough to hop the front of the truck into a wall and only push it out on the far side
@@ -296,7 +302,7 @@ export function buildVehicles(scene: Scene, player: Player, colliders: AABB[], h
     update(dt: number) {
       dt = Math.min(dt, 0.05); crashCd -= dt;
       if (drone.returning) flyHome(drone, dt);
-      if (!active) { for (const s of smoke) s.emitRate = 0; if (truck.speed !== 0) coast(truck, dt); return; }
+      if (!active) { nitro.step(dt, false); for (const s of smoke) s.emitRate = 0; if (truck.speed !== 0) coast(truck, dt); return; }
       const v = active;
       if (!hooks.busy()) { if (v.kind === "drone") fly(v, dt); else drive(v, dt); }
       for (const s of smoke) s.emitRate = v.kind === "truck" && coalT > 0 ? 230 : 0;
@@ -307,7 +313,7 @@ export function buildVehicles(scene: Scene, player: Player, colliders: AABB[], h
         const bar = (label: string, x: number, col: string) => `<div class="dbar"><span>${label}</span><i><b style="width:${Math.round(x * 100)}%;background:${col}"></b></i></div>`;
         dash.innerHTML = v.kind === "drone"
           ? `<div class="dhead"><span>${v.name}</span><em>${Math.round(v.alt * 3.281)}<small> FT</small></em></div><div class="dhead"><span></span><em>${Math.round(Math.hypot(dvx, dvz) * 2.237)}<small> MPH</small></em></div>`
-          : `<div class="dhead"><span>${v.name}</span><em>${Math.round(Math.abs(v.speed) * 2.237)}<small> MPH</small></em></div>${bar("GAS", gas, "#2fd05a")}${bar("BRAKE", brk, "#e5483b")}<div class="dkeys">E get out · SPACE handbrake · V camera</div>`;
+          : `<div class="dhead"><span>${v.name}</span><em>${Math.round(Math.abs(v.speed) * 2.237)}<small> MPH</small></em></div>${bar("GAS", gas, "#2fd05a")}${bar("BRAKE", brk, "#e5483b")}${bar("NOS (SHIFT)", nitro.tank, nitro.on ? "#d8f4ff" : "#2a7bff")}<div class="dkeys">E get out · SPACE handbrake · V camera</div>`;
       }
     },
   };

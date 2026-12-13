@@ -21,6 +21,8 @@ export interface GolfHooks {
   /** the first notable thing this shot hit */
   say(who: string, text: string): void;
   sound(kind: "hit" | "bounce" | "splash"): void;
+  /** the club has just met the ball, `height` meters up */
+  struck?(height: number): void;
 }
 
 const G = 9.81, BEST = "pp.longdrive";
@@ -39,7 +41,10 @@ export function buildGolf(scene: Scene, player: Player, hooks: GolfHooks, world:
   const part = (m: Mesh, material: StandardMaterial, x: number, y: number, z: number) => { m.material = material; m.parent = pivot; m.position.set(x, y, z); m.isPickable = false; return m; };
   part(MeshBuilder.CreateCylinder("shaft", { diameter: 0.028, height: SHAFT }, scene), chrome, 0, -SHAFT / 2, 0);
   part(MeshBuilder.CreateCylinder("grip", { diameter: 0.045, height: 0.28 }, scene), grip, 0, -0.04, 0);
-  part(MeshBuilder.CreateBox("head", { width: 0.05, height: 0.085, depth: 0.17 }, scene), chrome, 0, -SHAFT, 0.06);
+  const head = part(MeshBuilder.CreateBox("head", { width: 0.05, height: 0.085, depth: 0.17 }, scene), chrome, 0, -SHAFT, 0.06);
+  // the driver: the same swing with a great big wooden head on it, and it goes a long way further
+  const wood = part(MeshBuilder.CreateSphere("driverhead", { diameter: 0.19, segments: 10 }, scene), mat("#7a3c14", 0.2), 0, -SHAFT, 0.06); wood.scaling.set(0.75, 0.75, 1.15);
+  let driver = false;
   pivot.setEnabled(false);
   /** point the club from the hands along `dir`, its toe out away from the golfer */
   const aim = (hands: Vector3, dir: Vector3) => {
@@ -83,10 +88,10 @@ export function buildGolf(scene: Scene, player: Player, hooks: GolfHooks, world:
   const tee = () => { const face = yaw + Math.PI / 2; p.x = player.pos.x + Math.sin(face) * BALL; p.y = player.pos.y + 0.07; p.z = player.pos.z + Math.cos(face) * BALL; ball.position.set(p.x, p.y, p.z); };
   const strike = () => {
     shank = Math.random() < 0.08;
-    const speed = shank ? 12 + Math.random() * 5 : 23 + Math.random() * 5, dir = yaw + (shank ? (Math.random() < 0.5 ? -1 : 1) * (0.5 + Math.random() * 0.4) : (Math.random() - 0.5) * 0.07), up = shank ? 0.25 : loft;
+    const speed = (shank ? 12 + Math.random() * 5 : 23 + Math.random() * 5) * (driver ? 1.55 : 1), dir = yaw + (shank ? (Math.random() < 0.5 ? -1 : 1) * (0.5 + Math.random() * 0.4) : (Math.random() - 0.5) * 0.07), up = shank ? 0.25 : loft;
     tee(); from.x = p.x; from.z = p.z;
     v.x = Math.sin(dir) * Math.cos(up) * speed; v.y = Math.sin(up) * speed; v.z = Math.cos(dir) * Math.cos(up) * speed;
-    flying = true; age = 0; remarked = false; drop = 0; trail.forEach((t) => t.setEnabled(false)); ball.setEnabled(true); hooks.sound("hit");
+    flying = true; age = 0; remarked = false; drop = 0; trail.forEach((t) => t.setEnabled(false)); ball.setEnabled(true); hooks.sound("hit"); hooks.struck?.(player.pos.y);
     if (shank) hooks.say(...world.shank);
   };
   const rest = (inPond: boolean) => {
@@ -120,8 +125,8 @@ export function buildGolf(scene: Scene, player: Player, hooks: GolfHooks, world:
   return {
     get best() { return best; },
     get swinging() { return swing >= 0; },
-    /** have it in your hands, or not */
-    carry(on: boolean) { if (!on && swing >= 0) { swing = -1; arms(null); player.third = wasThird; ball.setEnabled(false); } pivot.setEnabled(on); if (on && swing < 0) idle(); },
+    /** have a club in your hands, or not: the wedge, or the driver */
+    carry(on: boolean, big = false) { driver = big; head.setEnabled(!big); wood.setEnabled(big); if (!on && swing >= 0) { swing = -1; arms(null); player.third = wasThird; ball.setEnabled(false); } pivot.setEnabled(on); if (on && swing < 0) idle(); },
     swing() {
       if (swing >= 0 || (flying && age < 1)) return;
       yaw = player.yaw; loft = Math.max(0.3, Math.min(1.1, 0.75 - player.pitch * 0.8)); swing = 0; struck = false; flying = false;
@@ -144,7 +149,7 @@ export function buildGolf(scene: Scene, player: Player, hooks: GolfHooks, world:
       ball.position.set(p.x, p.y, p.z);
       drop += dt; if (drop > 0.07 && p.y > floorAt(p.x, p.z) + 0.2) { drop = 0; const t = trail.shift()!; t.position.copyFrom(ball.position); t.setEnabled(true); trail.push(t); }
       if (!remarked) { const m = world.remarks.find((s) => p.y < floorAt(p.x, p.z) + 7 && s.at(p.x, p.z)); if (m && Math.hypot(p.x - from.x, p.z - from.z) > 8) { remarked = true; hooks.say(m.who, m.text); } }
-      if (flying && age > 12) rest(false);
+      if (flying && age > 20) rest(false);
     },
   };
 }

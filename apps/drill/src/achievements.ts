@@ -41,6 +41,7 @@ export const ACHIEVEMENTS: Ach[] = [
   { id: "bigfootdown", name: "Cryptid Control", desc: "Shoot Bigfoot.", secret: true },
   { id: "alien", name: "Close Encounter", desc: "Meet the neighbors on the asteroid.", secret: true },
   { id: "ramps", name: "Ramp Hat Trick", desc: "Drive off all three ramps in the pasture." },
+  { id: "teedeck", name: "Tee Box In The Sky", desc: "Hit a golf ball off the monkey board." },
   { id: "td", name: "Total Depth", desc: `Reach ${WELL.td.toLocaleString("en-US")} feet.`, check: (g) => g.sim.s.depth >= WELL.td - 1 },
 ];
 

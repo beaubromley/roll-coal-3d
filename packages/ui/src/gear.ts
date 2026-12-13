@@ -18,6 +18,14 @@ const WHITE: HatStyle = { shell: "#f4f4f4", ridge: "#dfe3e6", band: "#3a4250" };
 const D = (ach: string, name: string): Via => ({ game: "drill", ach, name });
 const F = (ach: string, name: string): Via => ({ game: "frac", ach, name });
 
+/** what some hats do besides looking good */
+export const PERKS: Record<string, string> = {
+  cowboy: "Perk: you run 25% faster",
+  helmet: "Perk: moon jumps, and no fall ever hurts",
+  cap: "Perk: the truck's nitrous lasts twice as long",
+  bucket: "Perk: fish bite twice as fast",
+};
+
 export const GEAR: GearItem[] = [
   // the hats: all won in Drilling
   { id: "hardhat", name: "Company Hard Hat", hat: "hardhat", via: [] },
@@ -43,6 +51,7 @@ export const GEAR: GearItem[] = [
   { id: "wrench", name: "Gears' Giant Wrench", slot: "back", color: "#aab4c0", via: [F("wrench", "Gears Noticed")] },
   { id: "sandsack", name: "Sand Hourglass", slot: "back", color: "#e8c46a", via: [F("silo", "Never Ran Dry")] },
   { id: "golfclub", name: "The Sand Wedge", slot: "bag", color: "#c9d2dc", via: [F("ramp", "Sand Wedge")] },
+  { id: "driver", name: "The Big Driver", slot: "bag", color: "#b5651d", via: [D("teedeck", "Tee Box In The Sky")] },
   { id: "jetpack", name: "Jetpack", slot: "back", color: "#ff8a00", via: [F("volcano", "Saved West Texas")] },
   { id: "fanny", name: "Tourist Fanny Pack", slot: "waist", color: "#8e2fbf", via: [F("tourist", "Sightseer")] },
   { id: "flamingo", name: "Flamingo Float", slot: "waist", color: "#ff6fae", via: [F("flamingo", "Pink Float")] },

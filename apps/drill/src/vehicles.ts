@@ -1,4 +1,5 @@
 import { Wreck } from "./wreck";
+import { Nitro, NITRO_PULL, NITRO_TOP } from "@rcmh2/engine/nitro";
 import { ParticleSystem, Color4, DynamicTexture, Scene, MeshBuilder, StandardMaterial, Color3, TransformNode, Mesh, Vector3, ShadowGenerator } from "@babylonjs/core";
 import type { AABB } from "@rcmh2/engine/builder";
 import { pushOutXZ } from "@rcmh2/engine/builder";
@@ -81,6 +82,7 @@ export class Vehicles {
   private blend: { t: number; dur: number; fromPos: Vector3; fromTgt: Vector3; body?: { from: Vector3; to: Vector3; mode: "in" | "out" } } | null = null;
   private uiKind = "";
   /** pedals: travel 0..1; reverse only engages after the brake has been released at a stop */
+  private nitro: Nitro | null = null;
   private gas = 0; private brk = 0; private revArm = true; private spaceWas = false;
   private pallets: TransformNode[] = []; private held: TransformNode | null = null; private palletVs: Veh[] = []; private palletVy = new Map<TransformNode, number>();
   private mudPallets = new Set<TransformNode>();
@@ -236,6 +238,7 @@ export class Vehicles {
         ps.start(); this.coalPS.push(ps);
       } }
     v.wreck = new Wreck(this.game, this.scene, { root: r, hood, scoop, lights, front, rear });
+    this.nitro = new Nitro(this.scene, r, [[-0.65, 0.95, -4.9], [0.65, 0.95, -4.9]]);
     const W = 1.35;
     for (const s of [-1, 1]) { this.wheel(v, r, s * 1.12, W / 2, 2.0, W, 0.55, 1); this.wheel(v, r, s * 1.12, W / 2, -3.0, W, 0.55, null); }
     return v;
@@ -851,6 +854,7 @@ export class Vehicles {
     if (this.climb.on) { this.updateClimb(dt); return; }
     if (this.chair.on) { this.updateChair(dt); return; }
     const v = this.active;
+    if (v?.id !== "f250") this.nitro?.step(dt, false);
     if (!v) return;
     const p = this.player, joy = p.touchMove;
     const dr = v.kind === "drone";                              // the drone reads its own keys: mouse aims, WASD flies, Space / Shift climb and descend
@@ -882,7 +886,11 @@ export class Vehicles {
     const hand = v.kind === "car" && this.k("Space");
     if (hand) v.speed -= Math.sign(v.speed) * Math.min(Math.abs(v.speed), 12 * dt);
     if (v.wreck) { maxF *= v.wreck.power; }
-    v.speed = Math.max(-maxR, Math.min(maxF, v.speed));
+    // nitrous on the F-250: SHIFT with your foot down. The trucker cap makes the bottle last twice as long
+    const nos = v.id === "f250" ? this.nitro : null;
+    const boost = !!nos && nos.step(dt, gasIn > 0 && v.speed >= 0 && (this.k("ShiftLeft", "ShiftRight") || p.sprintLatch), p.body.hat === "cap");
+    if (boost) { v.speed += v.accel * NITRO_PULL * dt; maxF *= NITRO_TOP; }
+    v.speed = Math.max(-maxR, Math.min(nos && !boost && v.speed > maxF ? Math.max(maxF, v.speed - 9 * dt) : maxF, v.speed));   // coming off the bottle you coast back down
     if (v.bh?.dig) v.speed = 0;   // dug in: no driving
     const thr = gasIn - brkIn;
     if (v.kind === "drone") this.flyDrone(v, dt); else {
@@ -1079,7 +1087,7 @@ export class Vehicles {
     } else if (v.kind === "lift") {
       diagram = `<div style="display:flex;gap:10px;align-items:flex-end;margin:6px 0"><div style="width:34px;height:96px;background:#0b141e;border:1px solid #243649;position:relative"><div style="position:absolute;left:0;right:0;bottom:0;height:${pct(v.lift)}%;background:#e8b923"></div></div><div style="font-size:22px;color:#e8b923">${(v.platformY * 3.281).toFixed(0)} ft</div><div style="color:#9fb4c8;font-size:10px">basket height<br>R / F raise and lower</div></div>`;
     }
-    d.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:baseline"><span style="color:#f4c04a">${v.name.toUpperCase()}</span><span style="font-size:20px">${mph}<small style="font-size:10px;color:#9fb4c8"> MPH</small></span></div>${bar("GAS", this.gas, "#2fd05a")}${bar("BRAKE", this.brk, "#e5483b")}${diagram}${extra}`;
+    d.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:baseline"><span style="color:#f4c04a">${v.name.toUpperCase()}</span><span style="font-size:20px">${mph}<small style="font-size:10px;color:#9fb4c8"> MPH</small></span></div>${bar("GAS", this.gas, "#2fd05a")}${bar("BRAKE", this.brk, "#e5483b")}${v.id === "f250" && this.nitro ? bar("NOS (SHIFT)", this.nitro.tank, this.nitro.on ? "#d8f4ff" : "#2a7bff") : ""}${diagram}${extra}`;
   }
 
   /** quadcopter flight: the mouse aims (the drone turns to face where you look), W/S fly forward and back, A/D slide sideways, Space climbs, Shift descends */

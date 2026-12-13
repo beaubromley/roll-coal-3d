@@ -711,6 +711,8 @@ export class Human {
   setPPE(on: boolean) { this.ppeOn = on; if (this.suitOn) return; this.ppe.forEach((x) => x.setEnabled(on)); this.shades(); this.refreshHat(); /* the hair stays: the hat sits over the top of it and the back still shows below the brim */ }
   /** wear a different hat: the company hard hat, or one of the unlockables (a cowboy hat, a robot head, a crown...) */
   private hatKind: HatKind = "hardhat"; private hats = new Map<HatKind, Mesh[]>();
+  /** which hat is on (some of them do something) */
+  get hat(): HatKind { return this.hatKind; }
   setHat(kind: HatKind) {
     if (kind === this.hatKind) return; this.hatKind = kind;
     if (kind !== "hardhat" && !this.hats.has(kind)) {

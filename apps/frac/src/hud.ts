@@ -37,19 +37,19 @@ export interface PhoneHooks {
   live(): { title: string; rows: [string, string][] };
 }
 
-export function items(hooks: PhoneHooks & { wedge(): boolean; swing(): void; holding(what: string): void }) {
-  let held: "none" | "phone" | "wedge" = "none", live = 0;
-  const have = () => (hooks.wedge() ? (["none", "phone", "wedge"] as const) : (["none", "phone"] as const));
+export function items(hooks: PhoneHooks & { wedge(): boolean; driver(): boolean; swing(): void; holding(what: string): void }) {
+  let held: "none" | "phone" | "wedge" | "driver" = "none", live = 0;
+  const have = () => ["none", "phone", ...(hooks.wedge() ? ["wedge"] : []), ...(hooks.driver() ? ["driver"] : [])] as (typeof held)[];
   const bar = $("itembar"), phone = $("phone"), screen = $("ph-screen");
-  const names = { none: "HANDS", phone: "PHONE", wedge: "WEDGE" };
+  const names = { none: "HANDS", phone: "PHONE", wedge: "WEDGE", driver: "DRIVER" };
   const paint = () => {
     const touch = document.body.classList.contains("touch");
-    const hint = (s: string) => (s !== held ? "" : s === "phone" ? (touch ? " · tap to call" : " · click to call") : s === "wedge" ? (touch ? " · tap to swing" : " · click to swing") : "");
+    const hint = (s: string) => (s !== held ? "" : s === "phone" ? (touch ? " · tap to call" : " · click to call") : s === "wedge" || s === "driver" ? (touch ? " · tap to swing" : " · click to swing") : "");
     bar.innerHTML = have().map((s) => `<button type="button" data-s="${s}" class="${held === s ? "on" : ""}">${held === s ? "▶ " : ""}${names[s]}${hint(s)}</button>`).join("") + (touch ? "" : `<small><kbd>Q</kbd> or wheel to switch</small>`);
-    bar.querySelectorAll<HTMLButtonElement>("[data-s]").forEach((b) => (b.onclick = (e) => { e.stopPropagation(); const s = b.dataset.s as typeof held; if (s === "phone" && held === "phone") call(); else if (s === "wedge" && held === "wedge") hooks.swing(); else set(s); }));
+    bar.querySelectorAll<HTMLButtonElement>("[data-s]").forEach((b) => (b.onclick = (e) => { e.stopPropagation(); const s = b.dataset.s as typeof held; if (s === "phone" && held === "phone") call(); else if ((s === "wedge" || s === "driver") && held === s) hooks.swing(); else set(s); }));
   };
   const set = (s: typeof held) => { held = s; hooks.holding(s); paint(); };
-  const next = () => { const list = have() as readonly (typeof held)[]; set(list[(list.indexOf(held) + 1) % list.length]); };
+  const next = () => { const list = have(); set(list[(list.indexOf(held) + 1) % list.length]); };
   const drawLive = () => { const d = hooks.live(); $("ph-live").innerHTML = `<h4>${d.title}</h4>` + d.rows.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join(""); $("ph-time").textContent = hooks.clock(); };
   const hang = () => { if (phone.hidden) return; phone.hidden = true; clearInterval(live); hooks.closed(); };
   const menu = () => {
@@ -75,7 +75,7 @@ export function items(hooks: PhoneHooks & { wedge(): boolean; swing(): void; hol
   window.addEventListener("keydown", (e) => {
     if (!phone.hidden) { if (e.code === "Escape" || e.code === "KeyQ") { e.preventDefault(); e.stopImmediatePropagation(); hang(); } return; }
     if (e.repeat || !hooks.ok()) return;
-    if (e.code === "KeyQ") next(); else if (e.code === "Digit1") set("phone"); else if (e.code === "Digit2" && hooks.wedge()) set("wedge"); else if (e.code === "Digit0") set("none");
+    if (e.code === "KeyQ") next(); else if (e.code === "Digit1") set("phone"); else if (e.code === "Digit2" && hooks.wedge()) set("wedge"); else if (e.code === "Digit3" && hooks.driver()) set("driver"); else if (e.code === "Digit0") set("none");
   }, true);
   window.addEventListener("wheel", (e) => { if (hooks.ok() && phone.hidden && document.pointerLockElement && Math.abs(e.deltaY) > 4) next(); }, { passive: true });
   paint();

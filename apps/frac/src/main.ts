@@ -26,7 +26,7 @@ import { SideJobs, SIDE_HOW } from "./world/sidejobs.ts";
 import { DroneJob } from "./roles/side/drone.ts";
 import { playPumps } from "./roles/pumps/view.ts";
 import { SandJob } from "./roles/sand/world.ts";
-import { goalsHTML, mission, recordBest, unlock, unlocked, visit, type MissionId } from "./missions.ts";
+import { goalsHTML, mission, recordBest, unlock, unlocked, visit, visited, type MissionId } from "./missions.ts";
 import { showMissionCard, showSideCard, showFinaleCard } from "./menu/missioncard.ts";
 import { finaleScore, NEED_COOL, NEED_PLUG } from "./sim/volcano.ts";
 import type { VolcanoRun } from "./sim/volcano.ts";
@@ -660,7 +660,7 @@ function sideCard(m: SideMission) {
 }
 function sideScore(m: SideMission, score: number) {
   ms.sides[m.id] = Math.max(ms.sides[m.id] ?? 0, score); save();
-  if (visit(m.id) >= SIDE_MISSIONS.length) award("tourist");
+  visit(m.id); if (SIDE_MISSIONS.every((s) => visited().includes(s.id))) award("tourist");
 }
 const drone = new DroneJob(scene, () => hump.swimmer(), (t) => say("Buck", t, false, 5), () => sfx.good());
 const side = new SideJobs({ scene, player, where, driving: () => !!cars.active, busy: () => paused || standing || perfOpen || cardOpen || !$("panel").hidden || hole.visible || !!phone?.open, people, toast, say: (who, t) => say(who, t, false, 6) });
@@ -784,7 +784,7 @@ window.addEventListener("keydown", (e) => { if (!$("intro").hidden && !e.repeat 
 function pauseHeader() {
   $("pstat").innerHTML = `DAY ${day()} · ${hhmm()}<br/>STAGE ${Math.min(stageNo, SHIFT_STAGES)} · $${fmt(cost)}`;
   const id = (phase === "order" || phase === "lineup" ? "pump" : phase) as MissionId, mm = (["sign", "wireline", "manifold", "pumprow", "sandtrucks", "pump"] as string[]).includes(id) ? mission(id) : undefined;
-  $("pjob").innerHTML = sideOn || side.active ? `SIDE MISSION<br/>&gt; ${sideOn?.title ?? ""}` : mm ? `${mm.title.toUpperCase()}<br/>&gt; ${deferred ? "Activate it from the book below" : mm.how}` : "NO ACTIVE JOB";
+  $("pjob").innerHTML = sideOn || side.active ? `SIDE MISSION<br/>&gt; ${sideOn?.title ?? ""}` : mm ? `${mm.title.toUpperCase()}<br/>&gt; ${deferred ? "Activate it from the book below" : mm.how}` : phase === "volcano" ? "MOUNT PETTIBONE<br/>&gt; Get to the data van and sit down at HoleTruth" : "NO ACTIVE JOB";
 }
 function togglePause(on: boolean) {
   if (!started || paused === on) return;

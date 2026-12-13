@@ -227,16 +227,6 @@ const SIDE_SCENES: Record<string, (c: C) => void> = {
     person(c, 52, 106, { ...FLOYD, arm: "up" }, 1.1); R(c, "#d8dce0", 56, 64, 12, 4); R(c, "#e8ecef", 56, 62, 10, 2);
     R(c, "#10151c", 150, 86, 30, 14); R(c, "#6ff08c", 154, 90, 22, 6); text(c, "4W", 158, 91, "#10151c", 5);
   },
-  // an offset pumpjack and its rods launched into the sky; goats look up; Mrs. Pettibone scores it
-  jacks: (c) => {
-    sky(c, "#79b4e6", "#d8e8f2", 66); cloud(c, 120, 20, 30); cloud(c, 20, 36, 26); ground(c, "#b08555", 66, "#c09565");
-    R(c, "#33383f", 24, 56, 6, 18); R(c, "#2457b8", 8, 50, 44, 6); R(c, "#b3231c", 6, 52, 10, 12); disc(c, "#33383f", 40, 52, 5); line(c, "#33383f", 26, 74, 20, 90, 2); line(c, "#33383f", 28, 74, 38, 90, 2);
-    for (let i = 0; i < 6; i++) { const x = 60 + i * 12, top = 4 + ((i * 17) % 22); R(c, "#c8d0da", x, top, 3, 36); R(c, "#9aa4ad", x + 2, top, 1, 36); for (let k = 0; k < 3; k++) R(c, "#dfe6ee", x - 1, top + 6 + k * 10, 5, 1); R(c, "#5a636d", x, top + 36, 3, 2); line(c, "#d8dce0", x + 1, top + 38, x + 1, top + 52, 1); }
-    for (let i = 0; i < 3; i++) { const x = 100 + i * 20, y = 98 + (i % 2) * 4; R(c, "#e9e4d8", x, y - 8, 14, 8); R(c, "#e9e4d8", x + 11, y - 13, 5, 6); R(c, "#6b5a40", x + 13, y - 15, 1, 3); R(c, "#6b5a40", x + 15, y - 15, 1, 3); for (const lx of [1, 4, 10, 12]) R(c, "#6b5a40", x + lx, y, 1, 4); }
-    person(c, 168, 106, hand("#7a3b8a", null, { arm: "up", hair: "#cfd4d8", glasses: true }), 1.1); R(c, "#f4efe0", 172, 62, 12, 9); text(c, "9", 175, 63, "#c4231c", 7);
-    person(c, 26, 106, { ...FLOYD, arm: "point" }, 0.95);
-  },
-  // the drone: over the rim of Mount Pettibone, with something swimming in the lava
   drone: (c) => {
     sky(c, "#3a1c24", "#c0602c", 60); ground(c, "#4a2e26", 58, "#5a3a2c");
     const oval = (x: number, y: number, rx: number, ry: number, col: string) => { for (let dy = -ry; dy <= ry; dy++) { const w = rx * Math.sqrt(1 - (dy * dy) / (ry * ry)); R(c, col, x - w, y + dy, w * 2, 1); } };

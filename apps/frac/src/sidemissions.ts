@@ -15,8 +15,6 @@ export const SIDE_MISSIONS: SideMission[] = [
     blurb: "The mine ships whatever falls off the belt. Screen it into the right sizes (100 mesh, 40/70, 30/50), throw out the rocks, the boulders and somebody's lunch, and get the trucks out before Sandy calls it damp." },
   { id: "solar", at: 4, who: "Buck", call: "The solar farm called. Their panels are under an inch of West Texas.", site: "The solar farm", title: "Dust Bowl", x: SPOTS.solar.x - 12, z: SPOTS.solar.z - 26, r: 7,
     blurb: "The panels make four watts under an inch of West Texas. Wipe them clean as the dust cloud rolls in and covers them again. Anything over six watts and the investors will want a call." },
-  { id: "jacks", at: 6, who: "Mrs. Pettibone", call: "Your frac is in my well and my rods are in the sky. Come get them.", site: "The offset pumpjacks", title: "Rod Launch", x: SPOTS.jacks.x - 5, z: SPOTS.jacks.z + 6, r: 7,
-    blurb: "An offset well takes the hit and its whole rod string leaves the ground. Cap it before it clears the goats. Mrs. Pettibone is grading the arc." },
   { id: "hours", at: 3, who: "Buck", call: "Floyd, Houston is on the other line asking how we calculate pumping hours. How ARE we calculating that?", site: "The data van", title: "Show Your Work", x: 26.9, z: 14, r: 1.4,
     blurb: "Houston wants to know how the pumping hours are figured. Sit down at the computer in the data van or your trailer and keep recalculating until the number beats Fleet 7's record. Then nobody will ask again." },
   { id: "drone", at: 5, who: "Buck", call: "There is something swimming in the top of Mount Pettibone. Put the drone up and get it on video.", site: "The drone", title: "Something In The Crater", x: 36, z: 4, r: 3,

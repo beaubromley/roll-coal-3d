@@ -21,7 +21,8 @@ const state = (t: string) => `<em>${t}</em>`;
 const btn = (t: string, attrs: string, off = false) => `<button class="tact" ${attrs} ${off ? "disabled" : ""}>${t}</button>`;
 
 export function renderPause(el: HTMLElement, d: PauseData) {
-  const cur = MISSIONS.findIndex((m) => m.id === d.current), have = unlocked(), seen = visited(), best = bests();
+  // past the six main jobs (the finale, then free roam) there is no current one: they are all done
+  const at = MISSIONS.findIndex((m) => m.id === d.current), cur = at < 0 ? MISSIONS.length : at, finale = String(d.current) === "volcano", have = unlocked(), seen = visited(), best = bests();
   const tabs: [Tab, string][] = [["missions", "MISSIONS"], ["side", "SIDE MISSIONS"], ["scores", "SCORES"], ["ach", "ACHIEVEMENTS"], ["gear", "GEAR"], ["controls", "CONTROLS"]];
   let body = "";
   // a main mission keeps its name to itself until you get to it
@@ -35,6 +36,7 @@ export function renderPause(el: HTMLElement, d: PauseData) {
       const extra = (d.deferred ? btn("ACTIVATE", `data-a="activate"`) : "") + (d.quitSand ? btn("BACK TO THE PAD", `data-a="quitsand"`) : "");
       return row("now", ">", m.title, m.brief, extra || state(d.deferred ? "WAITING" : "NOW"));
     }).join("");
+    if (at < 0) body += row(finale ? "now" : "ok", finale ? ">" : "+", "Mount Pettibone", finale ? "The finale. Get to the data van and sit down at HoleTruth. She waits until you do." : "The finale. She is asleep. Replay it from the data van.", state(finale ? "NOW" : "DONE"));
   }
   if (tab === "side") {
     const done = SIDE_MISSIONS.filter((m) => d.sides[m.id] !== undefined).length;
@@ -53,7 +55,7 @@ export function renderPause(el: HTMLElement, d: PauseData) {
     const got = ACHIEVEMENTS.filter((a) => have.includes(a.id)).length, stage = (id: MissionId) => best[id]?.stage ?? 0;
     const streak = Math.max(0, ...Object.values(best).map((s) => s?.streak ?? 0));
     // how far along the countable ones are: [have, need]
-    const PROG: Record<string, [number, number]> = { depth: [stage("wireline"), 15], engineered: [stage("wireline"), 50], streak: [streak, 25], valves: [stage("manifold"), 10], wrench: [stage("pumprow"), 15], silo: [stage("sandtrucks"), 12], tourist: [seen.length, SIDE_MISSIONS.length] };
+    const PROG: Record<string, [number, number]> = { depth: [stage("wireline"), 15], engineered: [stage("wireline"), 50], streak: [streak, 25], valves: [stage("manifold"), 10], wrench: [stage("pumprow"), 15], silo: [stage("sandtrucks"), 12], tourist: [SIDE_MISSIONS.filter((m) => seen.includes(m.id)).length, SIDE_MISSIONS.length] };
     const bar = (id: string) => { const q = PROG[id]; if (!q || have.includes(id)) return ""; const h = Math.max(0, Math.min(q[1], Math.floor(q[0]))); return `<div class="abar"><i style="width:${Math.round((h / q[1]) * 100)}%"></i></div>${h} / ${q[1]}`; };
     body = `<div class="tmarks">${got} / ${ACHIEVEMENTS.length} earned</div>` + ACHIEVEMENTS.map((a) => row(have.includes(a.id) ? "ok" : "wait", have.includes(a.id) ? "+" : "-", a.name, how(a) + (how(a) === "???" ? "" : bar(a.id)), state(have.includes(a.id) ? "EARNED" : "LOCKED"))).join("");
   }

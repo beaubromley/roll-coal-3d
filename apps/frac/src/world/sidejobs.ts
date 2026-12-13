@@ -43,7 +43,6 @@ export const SIDE_HOW: Record<string, string> = {
   pond: "Jump up on the pond berm and face the water. Hold E (or the mouse) to wind up, let go to cast. When the bobber goes under, press again to set the hook, then hold to pull and let go to ease, keeping the line in the green. Six casts.",
   store: "Grab the bag at the counter, then get fourteen burritos to fourteen people on location before they go cold. Your pickup helps. Walk up to each one and press E.",
   solar: "Walk the panel rows and hold E at a panel to wipe it. The wind keeps dusting them back over. Get the farm past eight watts and the investors will call.",
-  jacks: "The offset well is throwing its rod string. Watch for the red ring on the ground and be standing in it when the rod comes down. On foot or in the pickup. Three rods on the ground and the goats file a complaint.",
   arc: "Photograph every capacitor bank and feeder cable on Watts-Up's pad: walk up and press E. Sterling walks the pad. Do not let him catch you: stay out of the red patch in front of him.",
   mine: "Pick the rocks, lunchboxes and work gloves out of the sand piles: walk up and press E. Then press E again to throw it the way you are facing. It only counts if it lands anywhere that is not on a sand pile, so carry it off the edge first. One at a time.",
   drone: "Fly the drone to the gold beam on Mount Pettibone, climb above the rim and keep the camera on what is swimming until the footage is full. Mouse aims, WASD flies, SPACE up, SHIFT down. E sends it home.",
@@ -84,7 +83,7 @@ export class SideJobs {
 
   start(id: string, finish: Finish) {
     if (this.job) this.end(null, "");
-    const make = { pond: fishing, store: burritoRun, solar: dustBowl, jacks: rodLaunch, arc: cordAudit, mine: sortSand }[id];
+    const make = { pond: fishing, store: burritoRun, solar: dustBowl, arc: cordAudit, mine: sortSand }[id];
     if (!make) return false;
     this.finishCb = finish; this.active = id;
     this.job = make(this.ctx, makeKit(this.ctx.scene, this.mats), (score, line) => this.end(score, line));
@@ -295,45 +294,6 @@ function dustBowl(ctx: SideCtx, k: Kit, finish: Finish): Job {
       const w = watts();
       return { text: `${w.toFixed(1)} WATTS  ·  ${secs(t)}  ·  investor calls ${calls}<br>${wiping >= 0 ? "Wiping..." : "Hold E at a dusty panel. Get past eight watts."}`, bar: { frac: w / 12, color: w > 8 ? "#3ddc84" : "#ffd24a", zone: [8 / 12, 1], label: "OUTPUT" } };
     },
-    stop: () => k.clear(),
-  };
-  return job;
-}
-
-// ================================================================ the offset well: be where the rod comes down
-function rodLaunch(ctx: SideCtx, k: Kit, finish: Finish): Job {
-  let t = 75, next = 2, capped = 0, bonks = 0, last = { x: HIT_WELL.x - 12, z: HIT_WELL.z + 6 };
-  const flying: { rod: ReturnType<Kit["stick"]>; ring: Mesh; fx: number; fz: number; tx: number; tz: number; t: number; T: number }[] = [];
-  const down: Mesh[] = [];
-  const spout = k.ball("#3a2c1e", 1.4); spout.position.set(HIT_WELL.x, 3.6, HIT_WELL.z); spout.scaling.set(1, 2.2, 1);
-  const launch = () => {
-    let tx = 0, tz = 0;
-    for (let i = 0; i < 20; i++) { const a = Math.random() * Math.PI * 2, r = 6 + Math.random() * 10; tx = last.x + Math.cos(a) * r; tz = last.z + Math.sin(a) * r; const d = Math.hypot(tx - HIT_WELL.x, tz - HIT_WELL.z); if (d > 7 && d < 36) break; }
-    last = { x: tx, z: tz };
-    const ring = k.ring("#ff3b2e", 6); ring.position.set(tx, 0.12, tz);
-    flying.push({ rod: k.stick("#c8d0da", 0.22), ring, fx: HIT_WELL.x, fz: HIT_WELL.z, tx, tz, t: 0, T: 3.2 });
-    FX.alarm();
-  };
-  const job: Job = {
-    title: "Rod Launch", score: 0, uses: [],
-    target() { const f = flying[0]; return f ? { x: f.tx, z: f.tz, text: "Be in the red ring when the rod comes down" } : { x: last.x, z: last.z, text: "Stand by the offset well. Something is coming up." }; },
-    step(dt) {
-      t -= dt; next -= dt;
-      if (next <= 0 && t > 3) { next = Math.max(2.2, 4 - (75 - t) * 0.025); launch(); }
-      for (let i = flying.length - 1; i >= 0; i--) {
-        const f = flying[i]; f.t += dt; const u = Math.min(1, f.t / f.T);
-        const x = f.fx + (f.tx - f.fx) * u, z = f.fz + (f.tz - f.fz) * u, y = 4 + Math.sin(u * Math.PI) * 26 - u * 3.5, a = f.t * 5;
-        const half = new Vector3(Math.cos(a) * 3, Math.sin(a) * 3, 0); f.rod.span(new Vector3(x, y, z).subtract(half), new Vector3(x, y, z).add(half));
-        f.ring.scaling.setAll(1.15 - u * 0.5);
-        if (u >= 1) {
-          flying.splice(i, 1); f.ring.dispose();
-          if (near(ctx, f.tx, f.tz) < 3.4) { capped++; job.score += 150; FX.good(); f.rod.dispose(); }
-          else { bonks++; FX.bad(); f.rod.span(new Vector3(f.tx - 3, 0.12, f.tz), new Vector3(f.tx + 3, 0.12, f.tz)); down.push(f.rod); ctx.toast("ROD DOWN", bonks >= 3 ? "That's three." : `${3 - bonks} more and the goats file a complaint.`); if (bonks >= 3) { finish(job.score, `A goat has filed a complaint. You capped ${capped}.`); return; } }
-        }
-      }
-      if (t <= 0) finish(job.score + capped * 50, `${capped} rods capped. Mrs. Pettibone gives the arc a B plus.`);
-    },
-    hud: () => ({ text: `Capped ${capped}  ·  On the ground ${bonks}/3  ·  ${secs(t)}<br>Stand in the red ring before the rod lands.` }),
     stop: () => k.clear(),
   };
   return job;

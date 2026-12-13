@@ -45,7 +45,7 @@ export const ACHIEVEMENTS: { id: string; name: string; desc: string }[] = [
   { id: "silo", name: "Never Ran Dry", desc: "Reach sand truck stage 12" },
   { id: "clean", name: "Clean Stage", desc: "Pump a data van stage with no trouble" },
   { id: "shift", name: "Whole Hitch", desc: "Finish a shift" },
-  { id: "tourist", name: "Sightseer", desc: "Play all eight side missions" },
+  { id: "tourist", name: "Sightseer", desc: "Play all seven side missions" },
   { id: "volcano", name: "Saved West Texas", desc: "Keep Mount Pettibone from blowing" },
   { id: "belt", name: "Holds The Belt", desc: "Beat Fleet 7's 24.3 pumping hours (their daylight savings day) with a bigger one" },
   { id: "flamingo", name: "Pink Float", desc: "Catch the flamingo in the frac pond" },

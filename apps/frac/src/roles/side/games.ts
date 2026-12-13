@@ -205,40 +205,6 @@ export function panels(play: Play, rnd = Math.random): Game {
   return g;
 }
 
-// ---------------- the offset wells: catch the rod string before it reaches the goats ----------------
-export function rods(play: Play, rnd = Math.random): Game {
-  let t = 60, next = 1, x = 420, left = false, right = false, bonks = 0, capped = 0;
-  const air: { x: number; y: number; vx: number; vy: number; a: number }[] = [];
-  const g: Game = {
-    score: 0, over: null,
-    update(dt) {
-      if (g.over) return;
-      t -= dt; next -= dt;
-      x = Math.max(250, Math.min(W - 60, x + ((right ? 1 : 0) - (left ? 1 : 0)) * 460 * dt));
-      if (next <= 0) { next = Math.max(0.75, 2 - (60 - t) * 0.022); const land = 270 + rnd() * 480, up = 430 + rnd() * 90, air2 = (up + Math.sqrt(up * up + 2 * 420 * 60)) / 420; air.push({ x: 110, y: 370, vx: (land - 110) / air2, vy: -up, a: 0 }); play("click"); }
-      for (let i = air.length - 1; i >= 0; i--) {
-        const r = air[i]; r.vy += 420 * dt; r.x += r.vx * dt; r.y += r.vy * dt; r.a += dt * 7;
-        if (r.vy > 0 && r.y > 385 && r.y < 425 && Math.abs(r.x - x) < 52) { air.splice(i, 1); capped++; g.score += 150; play("good"); }
-        else if (r.y > 440) { air.splice(i, 1); bonks++; play("bad"); if (bonks >= 3) g.over = `A goat has filed a complaint. You capped ${capped}.`; }
-      }
-      if (t <= 0 && !g.over) g.over = `${capped} rods capped. Mrs. Pettibone gives the arc a B plus.`;
-    },
-    move(px) { x = Math.max(250, Math.min(W - 60, px)); },
-    down(px) { x = Math.max(250, Math.min(W - 60, px)); },
-    key(code) { const on = !code.endsWith("Up"), k = code.replace(/Up$/, ""); if (k === "ArrowLeft" || k === "KeyA") left = on; if (k === "ArrowRight" || k === "KeyD") right = on; },
-    draw(c) {
-      sky(c, "#79b4e6", "#b08555", 420);
-      // the offended pumpjack
-      c.strokeStyle = "#33383f"; c.lineWidth = 12; c.beginPath(); c.moveTo(60, 440); c.lineTo(110, 340); c.lineTo(150, 440); c.stroke(); c.beginPath(); c.moveTo(60, 330); c.lineTo(160, 352); c.stroke(); dot(c, 165, 356, 18, "#b3231c");
-      for (const r of air) { c.save(); c.translate(r.x, r.y); c.rotate(r.a); rect(c, -34, -4, 68, 8, "#c8d0da"); rect(c, -40, -7, 10, 14, "#8d98a5"); rect(c, 30, -7, 10, 14, "#8d98a5"); c.restore(); }
-      for (let i = 0; i < 4; i++) { const gx = 330 + i * 120; rect(c, gx - 24, 448, 46, 24, i < bonks ? "#ff8a7a" : "#e9e4d8"); dot(c, gx + 26, 444, 12, "#e9e4d8"); dot(c, gx + 30, 442, 2.5, "#111"); for (const l of [-18, -4, 8]) rect(c, gx + l, 470, 5, 14, "#6b6256"); }
-      rect(c, x - 50, 394, 100, 14, "#e8b923"); rect(c, x - 40, 408, 80, 16, "#b8860b"); say(c, "CAP", x, 402, 12);
-      hud(c, `CAPPED ${capped}`, `${Math.ceil(t)}s   GOATS BONKED ${bonks}/3`);
-    },
-  };
-  return g;
-}
-
 // ---------------- the gas station: remember who wanted what ----------------
 export const BURRITOS: [string, string][] = [["BEAN", "#8a5a3a"], ["EGG", "#e8c94a"], ["CHORIZO", "#d9531f"], ["POTATO", "#c9b27a"], ["GREEN CHILE", "#3f9a4a"], ["STEAK-ISH", "#8a2f3a"]];
 export function burritos(play: Play, rnd = Math.random): Game {
@@ -281,6 +247,5 @@ export const SIDE_GAMES: Record<string, { make: (play: Play) => Game; how: strin
   pond: { make: fishing, how: "Tap or SPACE to cast. Tap again when you see the !. Then hold to pull and let go to ease, keeping the line in the green." },
   mine: { make: sorter, how: "Send the NEXT load to the right bin by grain size: fine, medium, coarse. Rocks, lunches and gloves get tossed. Keys 1 to 4 or tap." },
   solar: { make: panels, how: "Hold and drag to scrub the dust off. It keeps blowing back. Get past six watts." },
-  jacks: { make: rods, how: "The offset well is throwing rods. Slide the cap under each one before it reaches the goats. Mouse, drag or arrow keys." },
   store: { make: burritos, how: "Memorize who wanted what, then grab the burritos in order. Keys 1 to 6 or tap." },
 };

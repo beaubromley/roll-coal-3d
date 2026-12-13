@@ -9,7 +9,7 @@ import { hatIcon, hatLocked, slotIcon } from "@rcmh2/ui/haticons";
 export interface PauseData {
   sides: Record<string, number>; current: MissionId; deferred: boolean; touch: boolean;
   shift: Partial<Record<MissionId, Stat | null>>; vanScore: number; vanStages: number;
-  activate(): void; sideOn: string | null; goSide(id: string): void; quitSand: (() => void) | null; dress(): void;
+  activate(): void; sideOn: string | null; goSide(id: string): void; quitSand: (() => void) | null; dress(): void; /** free roam after the finale: what can be played again */ replay: { van(): void; finale(): void } | null;
 }
 type Tab = "missions" | "side" | "scores" | "ach" | "gear" | "controls";
 let tab: Tab = "missions";
@@ -29,12 +29,12 @@ export function renderPause(el: HTMLElement, d: PauseData) {
   const shown = (id: MissionId) => MISSIONS.findIndex((m) => m.id === id) <= cur;
   if (tab === "missions") {
     body = `<div class="tmarks">${Math.max(0, cur)} / ${MISSIONS.length} done</div>` + MISSIONS.map((m, i) => {
-      if (i < cur) return row("ok", "+", m.title, m.who, state("DONE"));
+      if (i < cur) return row("ok", "+", m.title, m.who, d.replay && m.id === "pump" ? btn("REPLAY", `data-a="replayvan"`) : state("DONE"));
       if (i > cur) return row("wait", "?", "???", "Not found yet.", state("LOCKED"));
       const extra = (d.deferred ? btn("ACTIVATE", `data-a="activate"`) : "") + (d.quitSand ? btn("BACK TO THE PAD", `data-a="quitsand"`) : "");
       return row("now", ">", m.title, m.brief, extra || state(d.deferred ? "WAITING" : "NOW"));
     }).join("");
-    if (at < 0) body += row(finale ? "now" : "ok", finale ? ">" : "+", "Mount Pettibone", finale ? "The finale. Get to the data van and sit down at HoleTruth. She waits until you do." : "The finale. She is asleep. Replay it from the data van.", state(finale ? "NOW" : "DONE"));
+    if (at < 0) body += row(finale ? "now" : "ok", finale ? ">" : "+", "Mount Pettibone", finale ? "The finale. Get to the data van and sit down at HoleTruth. She waits until you do." : "The finale. She is asleep. Wake her up again here or at the data van.", d.replay ? btn("REPLAY", `data-a="replayfinale"`) : state(finale ? "NOW" : "DONE"));
   }
   if (tab === "side") {
     const done = SIDE_MISSIONS.filter((m) => d.sides[m.id] !== undefined).length;
@@ -78,6 +78,8 @@ export function renderPause(el: HTMLElement, d: PauseData) {
     const b = (e.target as HTMLElement).closest("button"); if (!b) return;
     if (b.dataset.t) { tab = b.dataset.t as Tab; renderPause(el, d); }
     if (b.dataset.a === "activate") d.activate();
+    if (b.dataset.a === "replayvan") d.replay?.van();
+    if (b.dataset.a === "replayfinale") d.replay?.finale();
     if (b.dataset.a === "quitsand") d.quitSand?.();
     if (b.dataset.a === "side") d.goSide(b.dataset.id!);
     if (b.dataset.a === "wear") { const at = el.querySelector(".tbody")?.scrollTop ?? 0; wear(b.dataset.g!); d.dress(); renderPause(el, d); el.querySelector(".tbody")!.scrollTop = at; }

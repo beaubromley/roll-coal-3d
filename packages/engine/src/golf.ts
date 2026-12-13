@@ -1,8 +1,19 @@
 /** The sand wedge: an item you carry. Click and you swing; a ball leaves your feet the way you are looking, bounces off whatever is out there
  *  and gets you a yardage. Look down to hit it low, up to hit it high. Nothing it hits is an incident. */
 import { Color3, Mesh, MeshBuilder, Quaternion, Scene, StandardMaterial, TransformNode, Vector3 } from "@babylonjs/core";
-import type { Player } from "@rcmh2/engine/player";
-import { POND } from "./land.ts";
+import type { Player } from "./player";
+
+/** what each game has lying around for a ball to find */
+export interface GolfWorld {
+  /** the height of the water here, or null on dry land */
+  water(x: number, z: number): number | null;
+  /** the ground height, where it is not flat */
+  ground?(x: number, z: number): number;
+  /** somebody has something to say when the ball lands there */
+  remarks: { at: (x: number, z: number) => boolean; who: string; text: string }[];
+  shank: [who: string, text: string];
+  wet: [who: string, text: string];
+}
 
 export interface GolfHooks {
   /** the ball has come to rest (or gone in the pond): how far, in yards, and the best so far */
@@ -20,7 +31,7 @@ const CHEST = new Vector3(0, 1.35, 0.05), DOWN = new Vector3(0, -1.29, 0.66).nor
 const ARMS = 0.62, SHAFT = 0.83, BALL = 0.71;
 /** a direction in the swing plane, `a` radians round from the ball toward the trail side */
 const inPlane = (a: number) => DOWN.scale(Math.cos(a)).add(TRAIL.scale(Math.sin(a)));
-export function buildGolf(scene: Scene, player: Player, hooks: GolfHooks, marks: { porta: [number, number]; tank: [number, number] }) {
+export function buildGolf(scene: Scene, player: Player, hooks: GolfHooks, world: GolfWorld) {
   const mat = (hex: string, glow = 0.15) => { const m = new StandardMaterial("golf" + hex + glow, scene); m.diffuseColor = Color3.FromHexString(hex); m.emissiveColor = m.diffuseColor.scale(glow); return m; };
   const chrome = mat("#c9d2dc", 0.25), grip = mat("#1c1e22"), white = mat("#ffffff", 0.7);
   // the club, built hanging from the hands (the pivot's origin)
@@ -62,13 +73,7 @@ export function buildGolf(scene: Scene, player: Player, hooks: GolfHooks, marks:
   const ball = MeshBuilder.CreateSphere("golfball", { diameter: 0.13, segments: 8 }, scene); ball.material = white; ball.isPickable = false; ball.setEnabled(false);
   const trail = Array.from({ length: 24 }, (_, i) => { const t = MeshBuilder.CreateSphere("golftrail" + i, { diameter: 0.09, segments: 4 }, scene); t.material = white; t.isPickable = false; t.visibility = 0.45; t.setEnabled(false); return t; });
 
-  const marksList = [
-    { at: (x: number, z: number) => Math.hypot(x - marks.porta[0], z - marks.porta[1]) < 3.5, who: "Buck", text: "Somebody was in that porta-john. They would like a word." },
-    { at: (x: number, z: number) => Math.hypot(x - marks.tank[0], z - marks.tank[1]) < 10, who: "Buck", text: "Do not dent the high quality H2O." },
-    { at: (x: number, z: number) => x < -165 && Math.abs(z) < 60, who: "Sterling", text: "Is that a ball? We are reporting it as our first production." },
-    { at: (x: number, z: number) => x > -6 && x < 9 && z > -23 && z < 60, who: "Buck", text: "Did you just hit a golf ball into my iron? ...Good strike, though." },
-  ];
-
+  const floorAt = (x: number, z: number) => world.ground?.(x, z) ?? 0;
   let best = 0; try { best = Number(localStorage.getItem(BEST)) || 0; } catch { /* storage off */ }
   let swing = -1, struck = false, flying = false, age = 0, remarked = false, shank = false, drop = 0, wasThird = false;
   const p = { x: 0, y: 0, z: 0 }, v = { x: 0, y: 0, z: 0 }, from = { x: 0, z: 0 };
@@ -82,13 +87,13 @@ export function buildGolf(scene: Scene, player: Player, hooks: GolfHooks, marks:
     tee(); from.x = p.x; from.z = p.z;
     v.x = Math.sin(dir) * Math.cos(up) * speed; v.y = Math.sin(up) * speed; v.z = Math.cos(dir) * Math.cos(up) * speed;
     flying = true; age = 0; remarked = false; drop = 0; trail.forEach((t) => t.setEnabled(false)); ball.setEnabled(true); hooks.sound("hit");
-    if (shank) hooks.say("Dusty", "Shank. I am going to pretend I did not see that.");
+    if (shank) hooks.say(...world.shank);
   };
   const rest = (inPond: boolean) => {
     flying = false; if (inPond) ball.setEnabled(false);
     const yards = Math.round(Math.hypot(p.x - from.x, p.z - from.z) * 1.0936);
     if (!inPond && yards > best) { best = yards; try { localStorage.setItem(BEST, String(best)); } catch { /* storage off */ } }
-    if (inPond) hooks.say("Smoothie", "In the pond. The flamingo saw that.");
+    if (inPond) hooks.say(...world.wet);
     hooks.landed(yards, best, inPond);
   };
   const step = (dt: number) => {
@@ -103,9 +108,10 @@ export function buildGolf(scene: Scene, player: Player, hooks: GolfHooks, marks:
       else continue;   // teed up inside something: let it fly out
       hooks.sound("bounce"); break;
     }
-    if (p.y <= 0.07) {
-      if (Math.abs(p.x - POND.x) < POND.w / 2 && Math.abs(p.z - POND.z) < POND.d / 2) { hooks.sound("splash"); rest(true); return; }
-      p.y = 0.07;
+    const water = world.water(p.x, p.z), floor = (world.ground?.(p.x, p.z) ?? 0) + 0.07;
+    if (water !== null && p.y <= water + 0.07) { hooks.sound("splash"); rest(true); return; }
+    if (water === null && p.y <= floor) {
+      p.y = floor;
       if (v.y < -2.5) { v.y = -v.y * 0.35; v.x *= 0.6; v.z *= 0.6; hooks.sound("bounce"); }
       else { v.y = 0; const slow = Math.max(0, 1 - dt * 2.2); v.x *= slow; v.z *= slow; if (Math.hypot(v.x, v.z) < 0.6) rest(false); }
     }
@@ -136,8 +142,8 @@ export function buildGolf(scene: Scene, player: Player, hooks: GolfHooks, marks:
       age += dt;
       for (let i = 0; i < 4 && flying; i++) step(Math.min(dt, 0.05) / 4);
       ball.position.set(p.x, p.y, p.z);
-      drop += dt; if (drop > 0.07 && p.y > 0.2) { drop = 0; const t = trail.shift()!; t.position.copyFrom(ball.position); t.setEnabled(true); trail.push(t); }
-      if (!remarked) { const m = marksList.find((s) => p.y < 7 && s.at(p.x, p.z)); if (m && Math.hypot(p.x - from.x, p.z - from.z) > 8) { remarked = true; hooks.say(m.who, m.text); } }
+      drop += dt; if (drop > 0.07 && p.y > floorAt(p.x, p.z) + 0.2) { drop = 0; const t = trail.shift()!; t.position.copyFrom(ball.position); t.setEnabled(true); trail.push(t); }
+      if (!remarked) { const m = world.remarks.find((s) => p.y < floorAt(p.x, p.z) + 7 && s.at(p.x, p.z)); if (m && Math.hypot(p.x - from.x, p.z - from.z) > 8) { remarked = true; hooks.say(m.who, m.text); } }
       if (flying && age > 12) rest(false);
     },
   };

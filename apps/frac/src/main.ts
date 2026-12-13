@@ -36,7 +36,7 @@ import { playClassic } from "./menu/classic.ts";
 import { openVanWall, type VanData } from "./world/vanscreens.ts";
 import { claim, standings, drawBelt, BELT_HOURS, RECORD_HOURS, HOUR_METHODS } from "./hours.ts";
 import { dress, wear, wearingIt, unlockedBy, owns, GEAR } from "./gear.ts";
-import { buildGolf } from "./world/golf.ts";
+import { buildGolf } from "@rcmh2/engine/golf";
 import { showControls } from "@rcmh2/ui/controls";
 import { sheetHtml } from "@rcmh2/ui/report";
 import { recordFrac, readyPair } from "@rcmh2/ui/campaign";
@@ -187,6 +187,7 @@ function goal(): { title: string; text: string; at: Vector3 } {
   if (sand.active) { const [px, pz] = where(), n = sand.nearest(px, pz); return n ? { title: n.label, text: n.label === "STUCK" ? "Drive up close and tow it from the cab (E)" : "Drive to the marker, get out and press E", at: new Vector3(n.x, 0, n.z) } : { title: "Sand Trucks", text: "Trucks are rolling. Stand by", at: new Vector3(SANDSTN.x, 0, SANDSTN.z) }; }
   if (side.active) { const tg = side.target(); return { title: side.title, text: tg?.text ?? "Side mission", at: tg ? new Vector3(tg.x, 0, tg.z) : player.pos.clone() }; }
   if (sideOn) return { title: sideOn.title, text: `Side mission at ${sideOn.site.toLowerCase()}. Follow the yellow beam`, at: new Vector3(sideOn.x, 0, sideOn.z) };
+  if (vanReplay) return { title: "The Data Van", text: "Sit down at HoleTruth", at: vanPin() };
   if (deferred) return { title: "Free Roam", text: "Open the pause menu to activate your next mission", at: player.pos.clone() };
   if (phase === "pumprow") return { title: "Pump Row", text: "Gears is by the pumps. Take over the pump row", at: new Vector3(PUMPROW.x, 0, PUMPROW.z) };
   if (phase === "sandtrucks") return { title: "Sand Trucks", text: "Stand on the yellow pad by Dusty and press E to start the sand truck run", at: new Vector3(16, 0, 75.4) };
@@ -255,6 +256,13 @@ function suitUp(line: string) {
 
 /** the shift: a zipper on one side (stage 1), then both sides at once, a simulfrac (stage 2, the last) */
 const pairFor = (n: number) => (n === 1 ? ["1H"] : ["3H", "4H"]);
+/** a data van stage pumped for its own sake after the finale: it does not move the shift on or add to its bill */
+let vanReplay = false;
+function replayVan() {
+  vanReplay = true; sideOn = null; hole.start(pairFor(SHIFT_STAGES), SHIFT_STAGES);
+  toast("THE DATA VAN", "A stage is ready. Sit down at HoleTruth.");
+  say("Preston", "One more for the model. Both sides. Get in the van.", false, 7);
+}
 function startPump(line: string) {
   phase = "pump"; hole.start(pairFor(stageNo), stageNo); save();
   setTimeout(() => say("Buck", line, false, 7), 2200);
@@ -286,6 +294,12 @@ function redReaches(want: string, wells: string[]) {
 
 function report(rows: StageRows, lineup: string[], fin?: FinaleResult) {
   if (fin) { finaleReport(rows, fin); return; }
+  if (vanReplay) {
+    vanReplay = false;
+    const bill = rows.reduce((a, r) => a + r.cost, 0); if (bill === 0) award("clean");
+    panel("Stage report", `Replay stage: $${fmt(bill)} of trouble`, rows.map((r, i) => `<article><h3>${r.name} · ${lineup[i]}${r.screenedOut ? " · screened out" : ""}</h3><div class="row"><span>Sand placed</span><b>${Math.round(r.sandPct * 100)}% of design</b></div><div class="row"><span>Your ISIP</span><b>${r.isipErr === null ? "None" : r.isipErr === 0 ? "Dead on" : `${fmt(Math.abs(r.isipErr))} psi ${r.isipErr > 0 ? "high" : "low"}`}</b></div></article>`).join(""), [{ label: "Back to the pad", cls: "green" }]);
+    return;
+  }
   const wrong = 0;
   const trouble = rows.reduce((a, r) => a + r.cost, 0) + wrong * 50_000;
   cost += trouble; troubles.push(trouble); ms.vanScore += Math.max(0, 5000 - Math.round(trouble / 100)); ms.vanStages++;
@@ -318,6 +332,7 @@ function finaleTick(v: VolcanoRun) {
 }
 /** after the last job: the mountain wakes, the sky goes dark, and then you get the task */
 function startFinale(replay = false) {
+  vanReplay = false;
   phase = "volcano"; deferred = false; sideOn = null; erupting = false; hump.erupt(false);
   hole.start(["3H", "4H"], 4, true); save();
   mountain(true); sfx.horn(); shakeCam(4, 0.06); toast("MOUNT PETTIBONE", "The mountain is waking up.");
@@ -538,7 +553,20 @@ const golf = buildGolf(scene, player, {
   say: (who, text) => say(who, text, false, 6),
   sound: (kind) => (kind === "hit" ? sfx.click() : sfx.thud()),
   landed: (yards, best, inPond) => toast(inPond ? "SPLASH" : yards + " YARDS", inPond ? "That one stays in the pond." : yards >= best ? "Your longest yet." : "Longest so far: " + best + " yards."),
-}, { porta: golfMark("porta"), tank: golfMark("tank") });
+}, (() => {
+  const porta = golfMark("porta"), tank = golfMark("tank"), near = (m: [number, number], r: number) => (x: number, z: number) => Math.hypot(x - m[0], z - m[1]) < r;
+  return {
+    water: (x: number, z: number) => (Math.abs(x - POND.x) < POND.w / 2 && Math.abs(z - POND.z) < POND.d / 2 ? 0 : null),
+    shank: ["Dusty", "Shank. I am going to pretend I did not see that."] as [string, string],
+    wet: ["Smoothie", "In the pond. The flamingo saw that."] as [string, string],
+    remarks: [
+      { at: near(porta, 3.5), who: "Buck", text: "Somebody was in that porta-john. They would like a word." },
+      { at: near(tank, 10), who: "Buck", text: "Do not dent the high quality H2O." },
+      { at: (x: number, z: number) => x < -165 && Math.abs(z) < 60, who: "Sterling", text: "Is that a ball? We are reporting it as our first production." },
+      { at: (x: number, z: number) => x > -6 && x < 9 && z > -23 && z < 60, who: "Buck", text: "Did you just hit a golf ball into my iron? ...Good strike, though." },
+    ],
+  };
+})());
 
 // ---------------- things you can use ----------------
 interface Use { x: number; z: number; r: number; label: () => string; act: () => void; ok?: () => boolean; /** wins over plain look-at spots nearby */ first?: boolean }
@@ -688,7 +716,7 @@ uses.push({ x: MANIFOLD.x, z: MANIFOLD.z, r: 3.6, label: () => (phase === "manif
 uses.push({ x: WIRELINE.x, z: WIRELINE.z, r: 3.4, label: () => (phase === "wireline" ? "Go in the wireline cab" : "Run the perf job again"), act: runWireline, ok: () => phase !== "sign" });
 for (const p of people) { let n = 0; uses.push({ x: p.x, z: p.z, r: p.key === "pettibone" ? 7 : 2.6, label: () => "Talk to " + p.name, act: () => say(p.name, p.lines[n++ % p.lines.length]), ok: () => !(p.key === "bernice" && phase === "sign") && !(p.key === "red" && phase === "lineup") }); }
 uses.push({ x: VAN.x, z: VAN.z, r: 1.4, label: () => (phase === "pump" ? "Sit down at HoleTruth" : phase === "volcano" ? "Sit down at HoleTruth: the finale" : phase === "after" ? "Replay the finale" : "Data van"),
-  act: () => { if (phase === "after") { panel("The finale", "Replay Mount Pettibone?", "<p>She will wake up again. Your best finale score stays unless you beat it.</p>", [{ label: "Wake her up", cls: "green", run: () => startFinale(true) }, { label: "Not now", cls: "alt" }]); } else if (phase === "pump" || phase === "volcano") { if (phase === "volcano" && !hole.stage) hole.start(["3H", "4H"], 4, true); freeze(true); hole.show(); } else say("Buck", phase === "sign" ? "Sign in first. Bernice. Gate. In the box." : "Not yet. Finish your other jobs first. Then the van."); } });
+  act: () => { if (phase === "after" && vanReplay && hole.stage) { freeze(true); hole.show(); } else if (phase === "after") { panel("The finale", "Replay Mount Pettibone?", "<p>She will wake up again. Your best finale score stays unless you beat it.</p>", [{ label: "Wake her up", cls: "green", run: () => startFinale(true) }, { label: "Just pump a stage", run: replayVan }, { label: "Not now", cls: "alt" }]); } else if (phase === "pump" || phase === "volcano") { if (phase === "volcano" && !hole.stage) hole.start(["3H", "4H"], 4, true); freeze(true); hole.show(); } else say("Buck", phase === "sign" ? "Sign in first. Bernice. Gate. In the box." : "Not yet. Finish your other jobs first. Then the van."); } });
 uses.push({ x: VAN.x, z: 11.6, r: 1.4, label: () => "Look over the screens", act: vanWall });
 uses.push({ x: DESKS.laptop.x, z: DESKS.laptop.z, r: 1.8, label: () => "Use your computer", act: () => computer("trailer") });
 uses.push({ x: DESKS.vanpc.x, z: DESKS.vanpc.z, r: 1.3, label: () => "Figure the pumping hours", act: () => computer("van") });
@@ -791,7 +819,7 @@ function pauseHeader() {
 function togglePause(on: boolean) {
   if (!started || paused === on) return;
   paused = on; $("pause").hidden = !on;
-  if (on) { player.enabled = false; player.unlock(); player.keys.clear(); releaseTouch(); pauseHeader(); renderPause($("pbody"), { dress: () => dress(player.body, unlocked()), sides: ms.sides, current: (phase === "order" || phase === "lineup" ? "pump" : phase) as MissionId, deferred, touch: isTouch, shift: ms, vanScore: ms.vanScore, vanStages: ms.vanStages, activate: () => { deferred = false; sideOn = null; togglePause(false); introduce(); }, sideOn: sideOn?.id ?? null, goSide: (id: string) => { sideOn = SIDE_MISSIONS.find((m) => m.id === id) ?? null; togglePause(false); if (sideOn) toast("SIDE MISSION", `${sideOn.title}. Follow the yellow beam.`); }, quitSand: sand.active ? () => { togglePause(false); sand.quit(); } : null }); }
+  if (on) { player.enabled = false; player.unlock(); player.keys.clear(); releaseTouch(); pauseHeader(); renderPause($("pbody"), { dress: () => dress(player.body, unlocked()), sides: ms.sides, replay: phase === "after" ? { van: () => { togglePause(false); replayVan(); }, finale: () => { togglePause(false); startFinale(true); } } : null, current: (phase === "order" || phase === "lineup" ? "pump" : phase) as MissionId, deferred, touch: isTouch, shift: ms, vanScore: ms.vanScore, vanStages: ms.vanStages, activate: () => { deferred = false; sideOn = null; togglePause(false); introduce(); }, sideOn: sideOn?.id ?? null, goSide: (id: string) => { sideOn = SIDE_MISSIONS.find((m) => m.id === id) ?? null; togglePause(false); if (sideOn) toast("SIDE MISSION", `${sideOn.title}. Follow the yellow beam.`); }, quitSand: sand.active ? () => { togglePause(false); sand.quit(); } : null }); }
   else if ($("panel").hidden && !hole.visible && !phone!.open) { player.enabled = true; if (!isTouch) player.lock(); }
 }
 $("pResume").onclick = () => togglePause(false);

@@ -5,8 +5,10 @@ import { SPECIES_NAME, SPECIES_LB, type Species } from "./wildlife";
 import { clockString } from "./sim";
 import { drawAnalytics, nextView, tabsHtml, type AnView } from "./analytics";
 import { portraitUrl } from "./portraits";
+import { buildGolf } from "@rcmh2/engine/golf";
+import { owns, gearItem } from "@rcmh2/ui/gear";
 
-type Held = "none" | "phone" | "shotgun" | "rod";
+type Held = "none" | "phone" | "shotgun" | "rod" | "wedge";
 const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
 const pick = <T,>(a: T[]) => a[(Math.random() * a.length) | 0];
 
@@ -14,6 +16,7 @@ export class Items {
   held: Held = "none";
   private gunBody: Mesh | null = null; private gunCam: Mesh | null = null; private phoneBody: Mesh | null = null; private phoneCam: Mesh | null = null; private cool = 0; private bar: HTMLDivElement;
   private bagged = new Set<string>();
+  private golf: ReturnType<typeof buildGolf> | null = null;
 
   constructor(private g: Game, private scene: Scene) {
     const d = document.createElement("div"); d.id = "itembar";
@@ -24,7 +27,7 @@ export class Items {
     window.addEventListener("keydown", (e) => {
       if (e.repeat || !ok()) return;
       if (e.code === "KeyQ") this.cycle(1);
-      else if (e.code === "Digit1") this.select("phone"); else if (e.code === "Digit2") this.select("shotgun"); else if (e.code === "Digit3") this.select("rod"); else if (e.code === "Digit0") this.select("none");
+      else if (e.code === "Digit1") this.select("phone"); else if (e.code === "Digit2") this.select("shotgun"); else if (e.code === "Digit3") this.select("rod"); else if (e.code === "Digit4") this.select("wedge"); else if (e.code === "Digit0") this.select("none");
     });
     window.addEventListener("wheel", (e) => { if (ok() && g.player.locked && Math.abs(e.deltaY) > 4) this.cycle(e.deltaY > 0 ? 1 : -1); }, { passive: true });
     document.addEventListener("mousedown", (e) => { if (e.button === 0 && g.player.locked) this.use(); });
@@ -37,19 +40,44 @@ export class Items {
       const r = g.outskirts.fishClick(); if (r) { g.sfx.click(); g.ui.toast(r[0], r[1]); } return;
     }
     if (!g.started || g.paused || g.ui.panelOpen || g.veh.riding || g.astMode || g.flags.finish || g.outskirts.isFishing()) return;
-    if (this.held === "shotgun") this.fire(); else if (this.held === "phone") this.phone();
+    if (this.held === "shotgun") this.fire(); else if (this.held === "phone") this.phone(); else if (this.held === "wedge") this.golf?.swing();
   }
 
-  private slots(): Held[] { const s: Held[] = ["none", "phone"]; if (this.has("shotgun")) s.push("shotgun"); if (this.has("rod")) s.push("rod"); return s; }
+  private slots(): Held[] { const s: Held[] = ["none", "phone"]; if (this.has("shotgun")) s.push("shotgun"); if (this.has("rod")) s.push("rod"); if (this.has("wedge")) s.push("wedge"); return s; }
   private gunOnLocation = 0;
   cycle(d: number) { const s = this.slots(), i = s.indexOf(this.held); this.setHeld(s[(i + d + s.length) % s.length]); }
-  select(h: Held) { if (h === "rod" && !this.has("rod")) { this.g.ui.toast("NO ROD", "There is one on the dock at the pond."); return; } if (h === "shotgun" && !this.has("shotgun")) { this.g.ui.toast("NO SHOTGUN", "You don't have one. Hank might lend you his."); return; } this.setHeld(this.held === h ? "none" : h); }
+  select(h: Held) { if (h === "rod" && !this.has("rod")) { this.g.ui.toast("NO ROD", "There is one on the dock at the pond."); return; } if (h === "shotgun" && !this.has("shotgun")) { this.g.ui.toast("NO SHOTGUN", "You don't have one. Hank might lend you his."); return; } if (h === "wedge" && !this.has("wedge")) { this.g.ui.toast("NO SAND WEDGE", "Jump your pickup off a sand pile in Completions and it is yours."); return; } this.setHeld(this.held === h ? "none" : h); }
   private setHeld(h: Held) {
     if (h === this.held) return; this.held = h; this.g.sfx.click();
     if (h === "phone") this.g.ui.toast("PHONE OUT", document.body.classList.contains("touch") ? "Tap CALL to make a call." : "Click to make a call. Q or the mouse wheel changes what you hold.");
     else if (h === "shotgun") this.g.ui.toast("SHOTGUN READY", this.huntOk() ? "Click to fire." : "You are too close to people to fire it. Take it out where the animals are.");
   }
-  has(id: "phone" | "shotgun" | "rod") { return id === "phone" || !!(this.g.flags.items && this.g.flags.items[id]); }
+  has(id: "phone" | "shotgun" | "rod" | "wedge") {
+    if (id === "wedge") return this.wedgeOwned();
+    return id === "phone" || !!(this.g.flags.items && this.g.flags.items[id]);
+  }
+  /** the sand wedge is won in Completions and carried in both games. Looked up once a second, not every frame. */
+  private wedge = false; private wedgeAt = -1e9;
+  private wedgeOwned() {
+    const now = performance.now();
+    if (now - this.wedgeAt > 1000) { this.wedgeAt = now; this.wedge = owns(gearItem("golfclub")!); }
+    return this.wedge;
+  }
+  /** the club and the ball, made the first time you have the wedge to carry */
+  private makeGolf() {
+    const g = this.g, pond = { x: -175, z: 165, rx: 68, rz: 52 };   // Hank's pond, as outskirts.ts digs it
+    return buildGolf(this.scene, g.player, {
+      say: (who, text) => g.radio(who as never, text, 5000),
+      sound: (kind) => (kind === "hit" ? g.sfx.click() : g.sfx.thud()),
+      landed: (yards, best, inPond) => g.ui.toast(inPond ? "SPLASH" : yards + " YARDS", inPond ? "That one stays in the pond." : yards >= best ? "Your longest yet." : "Longest so far: " + best + " yards."),
+    }, {
+      water: (x, z) => (((x - pond.x) / pond.rx) ** 2 + ((z - pond.z) / pond.rz) ** 2 < 1 ? -0.3 : null),
+      ground: (x, z) => g.outskirts.baseTerrain(x, z),
+      shank: ["earl", "Shank. I am writing that up."],
+      wet: ["hank", "That is my pond. That is where the fish live."],
+      remarks: [{ at: (x, z) => Math.abs(x) < 30 && Math.abs(z) < 30, who: "earl", text: "Somebody is driving golf balls at my rig. Hard hats, everybody." }],
+    });
+  }
   give(id: "shotgun" | "rod") {
     (this.g.flags.items ??= {})[id] = true;
     if (id === "rod") this.g.ui.toast("ITEM: FISHING ROD", "It's yours. Q or the mouse wheel takes it out; it only works near the pond.");
@@ -257,10 +285,10 @@ export class Items {
     const g = this.g, p = g.player; this.cool -= dt;
     const show = g.started && !g.astMode && !g.flags.finish && !g.veh.riding;
     // the item bar: your hands, the phone and the shotgun down the right side. Click one to take it out (a second click on the phone calls)
-    const names: Record<Held, string> = { none: "HANDS", phone: "PHONE", shotgun: "SHOTGUN", rod: "FISHING ROD" };
+    const names: Record<Held, string> = { none: "HANDS", phone: "PHONE", shotgun: "SHOTGUN", rod: "FISHING ROD", wedge: "SAND WEDGE" };
     const touch = document.body.classList.contains("touch");
-    const useName = this.held === "phone" ? "CALL" : this.held === "shotgun" ? (this.huntOk() ? "FIRE" : "NOT HERE") : this.held === "rod" ? "CAST / REEL" : "";
-    const html = show && touch ? `<button type="button" data-cycle><small>TAP TO SWITCH</small>${names[this.held]}</button>` + (useName ? `<button type="button" data-use>${useName}</button>` : "") : show ? this.slots().map((s) => `<div data-s="${s}" style="cursor:pointer;padding:6px 10px;background:rgba(10,16,24,.88);border:2px solid ${this.held === s ? "#f4c04a" : "#3a4a62"};opacity:${this.held === s ? 1 : 0.75}">${this.held === s ? "▶ " : ""}${names[s]}${this.held === s && s === "shotgun" ? (this.huntOk() ? " · click to fire" : " · not here") : this.held === s && s === "phone" ? " · click to call" : ""}</div>`).join("") + `<div style="font-size:10px;opacity:.75;text-align:center"><kbd>Q</kbd> or wheel to switch</div>` : "";
+    const useName = this.held === "phone" ? "CALL" : this.held === "shotgun" ? (this.huntOk() ? "FIRE" : "NOT HERE") : this.held === "rod" ? "CAST / REEL" : this.held === "wedge" ? "SWING" : "";
+    const html = show && touch ? `<button type="button" data-cycle><small>TAP TO SWITCH</small>${names[this.held]}</button>` + (useName ? `<button type="button" data-use>${useName}</button>` : "") : show ? this.slots().map((s) => `<div data-s="${s}" style="cursor:pointer;padding:6px 10px;background:rgba(10,16,24,.88);border:2px solid ${this.held === s ? "#f4c04a" : "#3a4a62"};opacity:${this.held === s ? 1 : 0.75}">${this.held === s ? "▶ " : ""}${names[s]}${this.held === s && s === "shotgun" ? (this.huntOk() ? " · click to fire" : " · not here") : this.held === s && s === "phone" ? " · click to call" : this.held === s && s === "wedge" ? " · click to swing" : ""}</div>`).join("") + `<div style="font-size:10px;opacity:.75;text-align:center"><kbd>Q</kbd> or wheel to switch</div>` : "";
     if (this.bar.dataset.h !== html) {
       this.bar.dataset.h = html; this.bar.innerHTML = html; this.bar.style.display = html ? "flex" : "none";
       this.bar.querySelectorAll("kbd").forEach((k) => ((k as HTMLElement).style.cssText = "background:#f1f4f7;color:#111;padding:1px 5px;border-radius:3px;font:700 11px ui-monospace,Consolas,monospace"));
@@ -269,7 +297,9 @@ export class Items {
       if (use) use.onclick = () => this.use();
       this.bar.querySelectorAll<HTMLElement>("[data-s]").forEach((el) => { el.onclick = () => { const s = el.dataset.s as Held; if (this.held === s && s === "phone") this.phone(); else this.setHeld(s); }; });
     }
-    if (!show && this.held === "shotgun") this.held = "none";
+    if (!show && (this.held === "shotgun" || this.held === "wedge")) this.held = "none";
+    if (this.held === "wedge") this.golf ??= this.makeGolf();
+    this.golf?.carry(this.held === "wedge"); this.golf?.update(dt);
     // the gun in hand: on the camera in first person, on the body in third
     if (this.held === "shotgun") {
       if (!this.gunBody) { this.gunBody = this.makeGun(); this.gunBody.parent = p.body.root; this.gunBody.position.set(0.19, 1.035, 0.5); this.gunBody.rotation.set(0.13, 0, 0); }   // the stock tucked under the right arm, the hand on its wrist, muzzle a little down

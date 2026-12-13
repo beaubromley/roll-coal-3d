@@ -835,7 +835,15 @@ export class Human {
     const w = this.handW;
     this.armR.rotation.x += (T.s - this.armR.rotation.x) * w; this.armR.rotation.z = T.z * w; this.elbowR.rotation.x += (T.e - this.elbowR.rotation.x) * w;
   }
-  animate(dt: number, speed: number) { this.baseAnimate(dt, speed); this.applyHand(dt); }
+  animate(dt: number, speed: number) { this.baseAnimate(dt, speed); this.applyHand(dt); this.flow(dt, speed); }
+  private capeTime = 0;
+  /** the cape streams out behind while you move, well clear of the legs, and settles when you stop */
+  private flow(dt: number, speed: number) {
+    const hang = this.gear.get("cape")?.hang; if (!hang || !this.worn.has("cape")) return;
+    this.capeTime += dt;
+    const moving = speed > 0.15, to = moving ? Math.min(1.05, 0.5 + speed * 0.09) + Math.sin(this.capeTime * 11) * 0.05 : 0;
+    hang.rotation.x += (to - hang.rotation.x) * Math.min(1, dt * (moving ? 12 : 6));
+  }
   private baseAnimate(dt: number, speed: number) {
     if (this.ch) { this.animateChar(dt, speed); return; }
     if (this.seated) {

@@ -4,10 +4,11 @@ import { Color3, DynamicTexture, Mesh, MeshBuilder, Scene, StandardMaterial, Tra
 
 export interface Anchors { root: TransformNode; kneeL?: TransformNode; kneeR?: TransformNode; elbowL?: TransformNode; elbowR?: TransformNode }
 /** meshes that lick and flicker (the burning boots) */
-export interface Built { meshes: Mesh[]; flames: Mesh[] }
+export interface Built { meshes: Mesh[]; flames: Mesh[]; /** the cape's hinge at the shoulders: tip it back to make it stream */ hang?: TransformNode }
 
 export function buildGearItem(id: string, sc: Scene, a: Anchors): Built {
   const meshes: Mesh[] = [], flames: Mesh[] = [];
+  let hang: TransformNode | undefined;
   const mats = new Map<string, StandardMaterial>();
   const mat = (hex: string, o: { glow?: number; shine?: boolean; alpha?: number } = {}) => {
     const k = hex + (o.glow ?? "") + (o.shine ? "s" : "") + (o.alpha ?? ""); let x = mats.get(k);
@@ -117,6 +118,7 @@ export function buildGearItem(id: string, sc: Scene, a: Anchors): Built {
     // a cape of well log printout: it flares and folds, with a header, depth grid, a gamma ray track and two resistivity curves
     const at = (u: number, t: number, lift = 0) => new Vector3(u * (0.175 + 0.19 * t), 1.455 - 0.98 * t + 0.022 * t * Math.cos(u * 7), -0.142 - 0.15 * t - 0.03 * t * Math.cos(u * 8) - 0.012 * (1 - u * u) - lift);
     const T = Array.from({ length: 21 }, (_, i) => i / 20), U = Array.from({ length: 25 }, (_, i) => i / 12 - 1);
+    const first = meshes.length;
     sheet(T.map((t) => U.map((u) => at(u, t))), "#f6f1e2", { glow: 0.35 });
     sheet([0.02, 0.07, 0.12].map((t) => U.map((u) => at(u * 0.96, t, 0.004))), "#f4c04a", { glow: 0.3 });   // the header
     const line = (pts: Vector3[], r: number, hex: string) => wire(pts.map((q) => [q.x, q.y, q.z] as [number, number, number]), r, hex, { glow: 0.25 });
@@ -125,6 +127,9 @@ export function buildGearItem(id: string, sc: Scene, a: Anchors): Built {
     const curve = (mid: number, amp: number, a: number, b: number, hex: string, r = 0.0042) => line(Array.from({ length: 48 }, (_, i) => { const t = 0.15 + (i / 47) * 0.83; return at(mid + amp * (Math.sin(t * a) * 0.6 + Math.sin(t * b + 1.7) * 0.4), t, 0.008); }), r, hex);
     curve(-0.54, 0.34, 31, 73, "#178a3a"); curve(0.5, 0.3, 23, 61, "#c62828"); curve(0.54, 0.34, 41, 17, "#2457b8", 0.0032);
     for (let k = 0; k < 5; k++) { const q = at(0, 0.22 + k * 0.17, 0.006); box(0.05, 0.016, 0.006, q.x, q.y, q.z, "#14100c"); }   // depth numbers
+    // everything so far is the hanging sheet: move it onto a hinge so it can swing clear of the legs (the shoulder flaps and pins stay put)
+    hang = new TransformNode("capehang", sc); hang.parent = a.root; hang.position.set(0, 1.455, -0.14);
+    for (const m of meshes.slice(first)) { m.parent = hang; m.position.subtractInPlace(hang.position); }
     for (const s of [-1, 1]) {   // over the shoulders, pinned at the front
       sheet([0.03, -0.03].map((dx) => [at(s * 0.82, 0), new Vector3(s * 0.15, 1.495, -0.06), new Vector3(s * 0.14, 1.49, 0.04), new Vector3(s * 0.115, 1.425, front(0.115, 1.425) + 0.018)].map((q) => q.add(new Vector3(dx * s, 0, 0)))), "#f6f1e2", { glow: 0.35 });
       cyl(0.052, 0.052, 0.016, s * 0.115, 1.425, front(0.115, 1.425) + 0.03, "#d9b54a", a.root, { shine: true, glow: 0.3 }).rotation.x = Math.PI / 2;
@@ -184,7 +189,7 @@ export function buildGearItem(id: string, sc: Scene, a: Anchors): Built {
     }
   }
   for (const f of flames) f.metadata = { y: f.position.y, h: (f.getBoundingInfo().boundingBox.extendSize.y) * 2, up: id !== "jetpack" };
-  return { meshes, flames };
+  return { meshes, flames, hang };
 }
 /** make the flames move; call every frame. `long` stretches them and `wide` fattens them (the jetpack under thrust) */
 export function flicker(flames: Mesh[], t: number, long = 1, wide = 1) {

@@ -88,11 +88,33 @@ export function buildPad(scene: Scene): Pad {
   };
   const hose = (pts: [number, number][], m = "black", y = 0.13) => { for (let i = 1; i < pts.length; i++) b.beam(m, V(pts[i - 1][0], y, pts[i - 1][1]), V(pts[i][0], y, pts[i][1]), 0.2, 6); };
 
+  /** engine, transmission, power end and fluid end along x. `at` turns a distance along the unit into world x, `u0` is where the engine starts, `k` scales the length */
+  const pumpSet = (at: (u: number) => number, z: number, u0: number, k: number, wid: number, m: string) => {
+    const u = (d: number) => at(u0 + d * k), span = (m2: string, d0: number, d1: number, y0: number, h: number, w: number) => box(m2, (u(d0) + u(d1)) / 2, y0, z, Math.abs(u(d1) - u(d0)), h, w);
+    const tube = (m2: string, d0: number, d1: number, y: number, dz: number, dia: number) => b.cyl(m2, (u(d0) + u(d1)) / 2, y, z + dz, dia, Math.abs(u(d1) - u(d0)), { axis: "x" });
+    // the diesel: block, hood with louvers, air cleaners, a muffler and its stack
+    span("dsteel", 0, 2.7, 1.1, 0.7, wid * 0.72); span(m, 0.1, 2.6, 1.8, 0.72, wid * 0.86); span("black", 0.1, 2.6, 2.52, 0.06, wid * 0.6);
+    for (let i = 0; i < 6; i++) for (const s of [-1, 1]) box("black", u(0.4 + i * 0.36), 1.92, z + s * wid * 0.435, 0.12 * k, 0.48, 0.03);
+    for (const s of [-0.28, 0.28]) b.cyl("black", u(0.55), 2.8, z + s * wid, 0.42, 0.42, { tess: 14 });
+    tube("pipe", 1.3, 2.5, 2.82, -wid * 0.2, 0.42); b.cyl("pipe", u(2.45), 3.3, z - wid * 0.2, 0.22, 0.9); b.cyl("black", u(2.45), 3.8, z - wid * 0.2, 0.28, 0.12);
+    // transmission and the drive shaft under its guard
+    tube("dsteel", 2.85, 3.85, 1.6, 0, 0.95); tube("black", 3.1, 3.3, 1.6, 0, 1.08); tube("yellow", 3.85, 4.4, 1.6, 0, 0.36);
+    // power end: the big rounded crankcase
+    span("steel", 4.4, 6.1, 1.1, 0.75, wid * 0.7); b.cyl("steel", u(5.1), 1.85, z, 1.3 * Math.min(1, k + 0.2), wid * 0.74, { axis: "z", tess: 20 });
+    for (const s of [-1, 1]) b.cyl("dsteel", u(5.1), 1.85, z + s * wid * 0.39, 0.7, 0.1, { axis: "z", tess: 16 });
+    // five stay rods across to the fluid end, then the block with its valve caps and the suction manifold behind it
+    for (let i = -2; i <= 2; i++) tube("steel", 5.7, 7.3, 1.62, i * wid * 0.15, 0.13);
+    span(m === "blue" ? "red" : "dred", 7.3, 8.5, 1.15, 1.05, wid * 0.94);
+    for (let i = -2; i <= 2; i++) { const dz = i * wid * 0.17; b.cyl("steel", u(7.9), 2.3, z + dz, 0.26, 0.2); b.cyl("black", u(7.9), 2.45, z + dz, 0.14, 0.1); tube("steel", 8.5, 8.66, 1.5, dz, 0.24); }
+    b.cyl("pipe", u(8.85), 0.95, z, 0.42, wid, { axis: "z", tess: 14 }); for (const s of [-1, 1]) b.cyl("yellow", u(8.85), 0.95, z + s * wid * 0.52, 0.52, 0.1, { axis: "z", tess: 14 });
+  };
   // ---------------- wells: frac trees ----------------
   for (const w of ITEMS.filter((i) => i.kind === "well")) {
     const c = wellMat(w.id), { x, z } = w;
     box("dsteel", x, 0, z, 2.2, 0.18, 2.2);
     b.cyl("orange", x, 0.55, z, 0.8, 0.75); b.cyl(c, x, 1.0, z, 1.0, 0.18);
+    b.cyl("orange", x, 1.95, z, 0.46, 1.9, { tess: 16 });                                                    // the bore, so there is no daylight between the valves
+    for (const y of [1.13, 1.97, 2.73]) b.cyl("dsteel", x, y, z, 0.68, 0.1, { tess: 16 });
     for (const y of [1.45, 2.35]) { box("orange", x, y - 0.28, z, 0.7, 0.56, 0.7); for (const s of [-1, 1]) { b.cyl("orange", x + s * 0.55, y, z, 0.26, 0.5, { axis: "x" }); b.cyl(c, x + s * 0.88, y, z, 0.62, 0.08, { axis: "x" }); } b.cyl("dsteel", x, y + 0.34, z, 0.62, 0.12); }
     box("orange", x, 2.75, z, 0.9, 0.7, 0.9); b.cyl("orange", x + 0.9, 3.1, z, 0.28, 1.1, { axis: "x" }); b.cyl("orange", x, 3.75, z, 0.45, 0.6); b.cyl(c, x, 4.15, z, 0.62, 0.2);
     b.blocker(x - 0.6, 0, z - 0.6, x + 0.6, 4.2, z + 0.6);
@@ -114,19 +136,21 @@ export function buildPad(scene: Scene): Pad {
     const step = (row.d - 2.9) / (row.count! - 1);
     for (let i = 0; i < row.count!; i++) {
       const z = row.z - row.d / 2 + 1.45 + i * step, n = row.first! + i, at = (u: number) => row.x + dir * u;
-      box("dsteel", row.x, 0.8, z, 12, 0.3, 2.4);
-      box("blue", at(-2.4), 1.1, z, 4.4, 1.5, 2.2); box("dsteel", at(-2.4), 2.6, z, 4.2, 0.15, 2.0);     // engine
-      box("blue", at(-5.2), 1.1, z, 1.1, 2.2, 2.3);                                                    // radiator
-      b.cyl("black", at(-5.2), 3.35, z, 1.5, 0.1, { tess: 20 });
-      box("steel", at(1.0), 1.1, z, 2.0, 1.0, 1.4);                                                    // power end
-      box("red", at(4.0), 1.1, z, 2.2, 1.2, 2.2);                                                      // fluid end
-      for (let k = -2; k <= 2; k++) b.cyl("steel", at(4.2), 2.42, z + k * 0.4, 0.28, 0.24);
-      b.cyl("black", at(-0.6), 2.5, z + 0.7, 0.28, 1.6);
-      for (const u of [-4.6, -3.4, 3.2, 4.6]) for (const side of [-1, 1]) wheel(at(u), z + side * 1.15, "x", 0.9);
+      // the trailer: two frame rails, stepped up into a gooseneck at the front, with landing legs under the step
+      for (const s of [-0.8, 0.8]) { box("dsteel", at(1.2), 0.8, z + s, 9.6, 0.3, 0.22); box("dsteel", at(-4.9), 1.35, z + s, 2.2, 0.25, 0.22); box("dsteel", at(-3.7), 0.8, z + s, 0.28, 0.8, 0.22); box("steel", at(-3.3), 0.1, z + s, 0.16, 0.75, 0.16); box("black", at(-3.3), 0, z + s, 0.42, 0.1, 0.42); }
+      for (const u of [-5.6, -4.3, -2.2, 0, 2.2, 4.4]) box("dsteel", at(u), u < -3.6 ? 1.38 : 0.84, z, 0.18, 0.16, 1.7);
+      // radiator, with slats on its sides and face, a fan ring on top
+      box("blue", at(-5.0), 1.6, z, 1.5, 1.75, 2.3);
+      for (let j = 0; j < 7; j++) { for (const s of [-1, 1]) box("black", at(-5.0), 1.75 + j * 0.21, z + s * 1.16, 1.2, 0.1, 0.03); box("black", at(-5.765), 1.75 + j * 0.21, z, 0.03, 0.1, 1.9); }
+      b.cyl("dsteel", at(-5.0), 3.38, z, 1.75, 0.08, { tess: 24 }); b.cyl("black", at(-5.0), 3.44, z, 1.5, 0.06, { tess: 24 });
+      pumpSet(at, z, -3.9, 1, 2.2, "blue");
+      // fuel and oil tanks down low, a red stripe, mud flaps
+      for (const s of [-1, 1]) { b.cyl("steel", at(-1.4), 0.55, z + s * 1.0, 0.55, 2.2, { axis: "x", tess: 14 }); box("red", at(-0.3), 1.12, z + s * 1.2, 4.6, 0.1, 0.03); box("black", at(5.9), 0.15, z + s * 1.0, 0.04, 0.7, 0.45); }
+      for (const u of [2.0, 3.35, 4.7]) for (const side of [-1, 1]) { wheel(at(u), z + side * 1.15, "x", 0.9); b.cyl("steel", at(u), 0.45, z + side * 1.4, 0.36, 0.06, { axis: "z" }); box("black", at(u), 0.96, z + side * 1.18, 1.15, 0.06, 0.4); }
       iron(at(5.2), z, row.x < 0 ? -1.4 : 1.4, z, "dred", 0.5, 0.16);
       b.blocker(row.x - 6, 0, z - 1.2, row.x + 6, 3.4, z + 1.2);
-      if (i % 3 === 0 || n === 7) sign("P" + n, at(-5.82), 2.2, z, 0.9, 0.6, dir > 0 ? Math.PI / 2 : -Math.PI / 2, "#14253a", "#f4c04a", 150);
-      const hub = new TransformNode("fan" + n, scene); hub.position.set(at(-5.2), 3.45, z);
+      if (i % 3 === 0 || n === 7) sign("P" + n, at(-5.82), 2.45, z, 0.9, 0.6, dir > 0 ? Math.PI / 2 : -Math.PI / 2, "#14253a", "#f4c04a", 150);
+      const hub = new TransformNode("fan" + n, scene); hub.position.set(at(-5.0), 3.5, z);
       for (let k = 0; k < 2; k++) { const bl = MeshBuilder.CreateBox("blade", { width: 1.35, height: 0.04, depth: 0.2 }, scene); bl.material = fanMat; bl.rotation.y = k * Math.PI / 2; bl.parent = hub; bl.isPickable = false; }
       fans.push(hub);
     }
@@ -135,11 +159,29 @@ export function buildPad(scene: Scene): Pad {
   // ---------------- blender, spare, boost ----------------
   for (const id of ["blender", "spare"]) {
     const it = item(id), { x, z } = it, m = id === "spare" ? "dred" : "red";
-    box("dsteel", x, 0.8, z, 9, 0.3, 2.6); truckCab(m, x + 5.6, z, "x", 1);
-    box(m, x - 2.6, 1.1, z, 3.0, 1.6, 2.4); box("dsteel", x + 0.4, 1.1, z, 2.2, 1.9, 2.2); box("black", x + 0.4, 3.0, z, 1.8, 0.1, 1.8);
-    for (let k = -1; k <= 1; k++) b.beam("steel", V(x - 0.2 + k * 0.5, 3.1, z + 1.6), V(x + k * 0.4, 1.2, z - 0.4), 0.28, 8);
-    box("white", x + 2.7, 1.1, z, 1.8, 1.7, 2.2); box("glass", x + 2.7, 2.1, z, 1.84, 0.55, 1.6);
-    for (const u of [-3.8, -2.4]) for (const s of [-1, 1]) wheel(x + u, z + s * 1.3, "x");
+    truckCab(m, x + 5.6, z, "x", 1);
+    box(m, x + 7.0, 0.9, z, 0.9, 1.0, 2.1); box("black", x + 7.47, 1.0, z, 0.04, 0.8, 1.3); box("steel", x + 7.55, 0.65, z, 0.25, 0.3, 2.6);   // hood, grille, bumper
+    for (const s of [-1, 1]) { wheel(x + 6.9, z + s * 1.2, "x", 1.1); box("white", x + 7.48, 1.3, z + s * 0.82, 0.04, 0.22, 0.28); b.cyl("steel", x + 4.35, 2.5, z + s * 1.0, 0.2, 2.6); }
+    for (const s of [-0.95, 0.95]) box("dsteel", x + 0.3, 0.8, z + s, 10, 0.32, 0.26);
+    box("dsteel", x - 0.2, 1.08, z, 8.6, 0.08, 2.5);
+    // engine house at the back: louvers, stack, radiator grille
+    box(m, x - 3.1, 1.16, z, 2.4, 1.6, 2.3); box("offwhite", x - 3.1, 2.76, z, 2.5, 0.08, 2.4);
+    for (let j = 0; j < 6; j++) { for (const s of [-1, 1]) box("black", x - 3.3, 1.42 + j * 0.2, z + s * 1.16, 1.5, 0.09, 0.03); box("black", x - 4.31, 1.42 + j * 0.2, z, 0.03, 0.09, 1.7); }
+    b.cyl("pipe", x - 2.4, 3.3, z + 0.6, 0.3, 1.0); b.cyl("black", x - 2.4, 3.85, z + 0.6, 0.36, 0.12); b.cyl("black", x - 3.6, 2.9, z - 0.4, 0.9, 0.12, { tess: 20 });
+    // the mixing tub, with its rim and the agitator motor across the top
+    b.cyl("dsteel", x + 0.4, 2.0, z - 0.1, 1.9, 1.7, { tess: 24 }); b.cyl("steel", x + 0.4, 2.88, z - 0.1, 2.02, 0.1, { tess: 24 }); b.cyl("black", x + 0.4, 2.9, z - 0.1, 1.7, 0.08, { tess: 24 });
+    box("steel", x + 0.4, 2.95, z - 0.1, 2.0, 0.1, 0.22); b.cyl("yellow", x + 0.4, 3.25, z - 0.1, 0.45, 0.5);
+    // the sand hopper on the silo side, and three screws climbing from it into the tub
+    b.cyl("yellow", x + 0.4, 1.0, z + 1.85, 1.1, 0.8, { dia2: 2.2, tess: 4 });
+    for (let k = -1; k <= 1; k++) { const low = V(x + 0.4 + k * 0.55, 0.85, z + 1.85), high = V(x + 0.4 + k * 0.42, 3.45, z + 0.25); b.beam("steel", low, high, 0.3, 10); b.beam("dsteel", Vector3.Lerp(low, high, 0.45), Vector3.Lerp(low, high, 0.5), 0.4, 10); b.beam("black", high, Vector3.Lerp(low, high, 1.1), 0.36, 10); }
+    // suction and discharge manifolds down both sides, capped stubs, and the two big centrifugal pumps
+    for (const s of [-1, 1]) { b.cyl("pipe", x - 0.2, 0.62, z + s * 1.32, 0.34, 6.4, { axis: "x", tess: 14 }); for (let i = 0; i < 9; i++) { b.cyl("steel", x - 3.0 + i * 0.7, 0.62, z + s * 1.55, 0.22, 0.2, { axis: "z" }); b.cyl(s < 0 ? "blue" : "orange", x - 3.0 + i * 0.7, 0.62, z + s * 1.68, 0.3, 0.08, { axis: "z" }); } }
+    for (const u of [-1.3, 2.0]) { b.cyl("dsteel", x + u, 1.5, z - 0.85, 0.8, 0.4, { axis: "z", tess: 18 }); b.cyl("steel", x + u, 1.5, z - 1.08, 0.3, 0.1, { axis: "z" }); }
+    // the operator's perch up top: windows all round, a roof, a rail and a ladder
+    box("dsteel", x + 3.0, 1.16, z, 1.7, 0.9, 2.2); box("white", x + 3.0, 2.06, z, 1.8, 1.4, 2.2); box("glass", x + 3.0, 2.55, z, 1.84, 0.62, 2.24); box("offwhite", x + 3.0, 3.46, z, 2.0, 0.12, 2.4);
+    for (const u of [2.15, 3.0, 3.85]) for (const s of [-1, 1]) box("white", x + u, 2.55, z + s * 1.13, 0.09, 0.62, 0.02);
+    for (let i = 0; i < 5; i++) box("steel", x + 2.0, 0.35 + i * 0.4, z - 1.2, 0.5, 0.06, 0.06); for (const s of [-0.27, 0.27]) box("steel", x + 2.0 + s, 0.1, z - 1.2, 0.05, 2.0, 0.05);
+    for (const u of [-4.2, -2.8, 4.2]) for (const s of [-1, 1]) { wheel(x + u, z + s * 1.2, "x", 1.1); b.cyl("steel", x + u, 0.55, z + s * 1.45, 0.42, 0.06, { axis: "z" }); }
     b.blocker(x - 4.5, 0, z - 1.3, x + 6.7, 3.2, z + 1.3);
     sign(id === "spare" ? "SPARE BLENDER\nDO NOT NEED" : "BLENDER\nNOT FOR MARGARITAS", x - 0.5, 2.0, z - 1.36, 3.4, 0.9, 0, "#14253a", "#f4c04a", 40);
   }
@@ -292,7 +334,17 @@ export function buildPad(scene: Scene): Pad {
   { const t = item("bench"); box("wood", t.x, 0.9, t.z, 3, 0.12, 5, true); for (const sx of [-1.3, 1.3]) for (const sz of [-2.2, 2.2]) box("dsteel", t.x + sx, 0, t.z + sz, 0.15, 0.9, 0.15); for (let i = 0; i < 4; i++) b.cyl("dsteel", t.x - 0.8 + i * 0.5, 1.15, t.z, 0.24, 3.4, { axis: "z" }); }
   // ---------------- pump-down ----------------
   { const it = item("pumpdown"), step = it.d / it.count!;
-    for (let i = 0; i < it.count!; i++) { const z = it.z - it.d / 2 + step * (i + 0.5); box("dsteel", it.x, 0.8, z, 7, 0.3, step * 0.78); box("dred", it.x + 2, 1.1, z, 2.6, 1.2, step * 0.72); box("blue", it.x - 1.4, 1.1, z, 3, 1.4, step * 0.7); truckCab("white", it.x - 4.6, z, "x", -1); for (const u of [1.6, 3]) for (const s of [-1, 1]) wheel(it.x + u, z + s * step * 0.36, "x", 0.8); b.blocker(it.x - 5.7, 0, z - step * 0.4, it.x + 3.5, 2.7, z + step * 0.4); }
+    for (let i = 0; i < it.count!; i++) {
+      const z = it.z - it.d / 2 + step * (i + 0.5), wid = step * 0.72;
+      for (const s of [-0.62, 0.62]) box("dsteel", it.x - 1.1, 0.8, z + s, 8.8, 0.3, 0.2);
+      // the tractor end: cab, long hood, grille, bumper, fenders, stacks
+      truckCab("white", it.x - 3.9, z, "x", -1);
+      box("white", it.x - 5.35, 0.95, z, 0.9, 1.05, wid * 0.82); box("black", it.x - 5.82, 1.05, z, 0.04, 0.8, wid * 0.6); box("steel", it.x - 5.9, 0.62, z, 0.22, 0.3, wid * 1.1);
+      for (const s of [-1, 1]) { box("white", it.x - 5.83, 1.35, z + s * wid * 0.34, 0.04, 0.2, 0.24); box("red", it.x - 3.9, 1.35, z + s * 1.26, 1.9, 0.16, 0.03); wheel(it.x - 5.2, z + s * wid * 0.52, "x", 0.95); box("white", it.x - 5.2, 1.0, z + s * wid * 0.55, 1.15, 0.1, 0.4); b.cyl("steel", it.x - 2.75, 2.5, z + s * wid * 0.42, 0.16, 2.4); b.cyl("steel", it.x - 2.2, 0.62, z + s * wid * 0.5, 0.5, 1.1, { axis: "x", tess: 14 }); }
+      pumpSet((u) => it.x + u, z, -2.5, 0.64, wid, "dred");
+      for (const u of [0.7, 1.95]) for (const s of [-1, 1]) { wheel(it.x + u, z + s * wid * 0.52, "x", 0.95); b.cyl("steel", it.x + u, 0.47, z + s * wid * 0.66, 0.36, 0.06, { axis: "z" }); box("black", it.x + u, 1.02, z + s * wid * 0.55, 1.15, 0.06, 0.38); }
+      b.blocker(it.x - 6, 0, z - step * 0.4, it.x + 3.6, 2.7, z + step * 0.4);
+    }
     iron(it.x + 5, -13, -2.8, -13, "dred", 0.34, 0.2); iron(-2.8, -19, -2.8, 19, "dred", 0.3, 0.18);
   }
   { const t = item("pdtanks"); for (let i = 0; i < 3; i++) { const z = t.z - 4.5 + i * 4.5; box(i === 1 ? "yellow" : "blue", t.x, 0.3, z, 12, 2.7, 3.8, true); box("dsteel", t.x, 3.0, z, 11.8, 0.1, 3.7); sign("SOME HIGH QUALITY H2O", t.x + 6.04, 1.7, z, 3.5, 0.8, -Math.PI / 2, "#e9eef3", "#14253a", 44); } }

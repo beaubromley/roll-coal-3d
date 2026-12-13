@@ -27,8 +27,6 @@ export function renderPause(el: HTMLElement, d: PauseData) {
   let body = "";
   // a main mission keeps its name to itself until you get to it
   const shown = (id: MissionId) => MISSIONS.findIndex((m) => m.id === id) <= cur;
-  const NEEDS: Record<string, MissionId> = { depth: "wireline", engineered: "wireline", valves: "manifold", wrench: "pumprow", silo: "sandtrucks", clean: "pump" };
-  const how = (a: (typeof ACHIEVEMENTS)[number]) => (have.includes(a.id) || !NEEDS[a.id] || shown(NEEDS[a.id]) ? a.desc : "???");
   if (tab === "missions") {
     body = `<div class="tmarks">${Math.max(0, cur)} / ${MISSIONS.length} done</div>` + MISSIONS.map((m, i) => {
       if (i < cur) return row("ok", "+", m.title, m.who, state("DONE"));
@@ -57,7 +55,7 @@ export function renderPause(el: HTMLElement, d: PauseData) {
     // how far along the countable ones are: [have, need]
     const PROG: Record<string, [number, number]> = { depth: [stage("wireline"), 15], engineered: [stage("wireline"), 50], streak: [streak, 25], valves: [stage("manifold"), 10], wrench: [stage("pumprow"), 15], silo: [stage("sandtrucks"), 12], tourist: [SIDE_MISSIONS.filter((m) => seen.includes(m.id)).length, SIDE_MISSIONS.length] };
     const bar = (id: string) => { const q = PROG[id]; if (!q || have.includes(id)) return ""; const h = Math.max(0, Math.min(q[1], Math.floor(q[0]))); return `<div class="abar"><i style="width:${Math.round((h / q[1]) * 100)}%"></i></div>${h} / ${q[1]}`; };
-    body = `<div class="tmarks">${got} / ${ACHIEVEMENTS.length} earned</div>` + ACHIEVEMENTS.map((a) => row(have.includes(a.id) ? "ok" : "wait", have.includes(a.id) ? "+" : "-", a.name, how(a) + (how(a) === "???" ? "" : bar(a.id)), state(have.includes(a.id) ? "EARNED" : "LOCKED"))).join("");
+    body = `<div class="tmarks">${got} / ${ACHIEVEMENTS.length} earned</div>` + ACHIEVEMENTS.map((a) => row(have.includes(a.id) ? "ok" : "wait", have.includes(a.id) ? "+" : "-", a.name, a.desc + bar(a.id), state(have.includes(a.id) ? "EARNED" : "LOCKED"))).join("");
   }
   if (tab === "gear") {
     const mine = GEAR.filter((g) => owns(g)).length;

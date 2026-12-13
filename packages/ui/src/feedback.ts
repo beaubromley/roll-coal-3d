@@ -13,12 +13,6 @@ export interface FeedbackConfig {
 
 export function openFeedback(cfg: FeedbackConfig) {
   const d = overlay(`<div class="ttitle">SUBMIT FEEDBACK</div>
-    <div class="checks">
-      <label><input type="checkbox" value="bug"/> A bug</label>
-      <label><input type="checkbox" value="idea"/> An idea</label>
-      <label><input type="checkbox" value="balance"/> Too hard / too easy</label>
-      <label><input type="checkbox" value="other"/> Something else</label>
-    </div>
     <textarea id="fbm" maxlength="2000" placeholder="Add a comment"></textarea>
     <input id="fbn" maxlength="30" placeholder="Your name (optional)"/>
     <div class="thint" id="fbs"></div>
@@ -29,7 +23,7 @@ export function openFeedback(cfg: FeedbackConfig) {
   send.onclick = async () => {
     const message = msg.value.trim(); if (!message) { st.textContent = "Write something first."; msg.focus(); return; }
     send.disabled = true; st.textContent = "Sending...";
-    const note = { kinds: [...d.querySelectorAll<HTMLInputElement>(".checks input:checked")].map((c) => c.value), message, name: (d.querySelector("#fbn") as HTMLInputElement).value, version: cfg.version };
+    const note = { message, name: (d.querySelector("#fbn") as HTMLInputElement).value, version: cfg.version };
     let online = false;
     try { online = (await fetch(cfg.endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(note) })).ok; } catch { /* not reachable */ }
     if (!online) { try { const had = JSON.parse(localStorage.getItem(cfg.backupKey) ?? "[]"); localStorage.setItem(cfg.backupKey, JSON.stringify([...(Array.isArray(had) ? had : []), { ...note, at: Date.now() }])); } catch { /* storage off */ } }
@@ -37,7 +31,7 @@ export function openFeedback(cfg: FeedbackConfig) {
   };
 }
 
-/** a galvanized trash can: ribbed sides, rolled bands, side handles, a dented hinged lid with a knob */
+/** a galvanized trash can: ribbed sides, rolled bands, a dented hinged lid with a knob */
 const CAN = `<svg viewBox="0 0 120 150" width="110" height="138" aria-hidden="true">
   <defs>
     <linearGradient id="tin" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#3b4452"/><stop offset=".18" stop-color="#9aa8b8"/><stop offset=".34" stop-color="#e9eff6"/><stop offset=".52" stop-color="#a6b3c2"/><stop offset=".78" stop-color="#7f8c9c"/><stop offset="1" stop-color="#363e4a"/></linearGradient>
@@ -57,8 +51,6 @@ const CAN = `<svg viewBox="0 0 120 150" width="110" height="138" aria-hidden="tr
   <path d="M30 98 q6 -3 13 -1 q-2 6 -8 6 q-4 -1 -5 -5z" fill="rgba(15,22,32,.18)" stroke="rgba(255,255,255,.22)" stroke-width="1"/>
   <ellipse cx="60" cy="44" rx="43.5" ry="10.5" fill="url(#hole)" stroke="url(#band)" stroke-width="5.5"/>
   <ellipse cx="60" cy="44" rx="43.5" ry="10.5" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1" transform="translate(0 -2.4)"/>
-  <path d="M15 52 q-14 8 -1 24" fill="none" stroke="#0f151d" stroke-width="7.5" stroke-linecap="round"/><path d="M15 52 q-14 8 -1 24" fill="none" stroke="#b6c2d0" stroke-width="4.5" stroke-linecap="round"/>
-  <path d="M105 52 q14 8 1 24" fill="none" stroke="#0f151d" stroke-width="7.5" stroke-linecap="round"/><path d="M105 52 q14 8 1 24" fill="none" stroke="#8f9cac" stroke-width="4.5" stroke-linecap="round"/>
   <g class="lid" style="transform-origin:104px 44px; transform:rotate(58deg)">
     <ellipse cx="60" cy="40" rx="48" ry="11.5" fill="url(#tin)" stroke="#0f151d" stroke-width="2.5"/>
     <ellipse cx="60" cy="38.5" rx="40" ry="8.4" fill="none" stroke="rgba(15,22,32,.5)" stroke-width="2"/>

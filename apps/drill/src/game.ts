@@ -360,7 +360,7 @@ export class Game {
     };
     let body = "";
     const main = this.allMissions, side = this.sideList, sd = side.filter((m) => this.doneIds.has(m.id)).length, md = main.filter((m) => this.doneIds.has(m.id)).length;
-    if (tab === "main") body = `<div class="tmarks">${md} / ${main.length} done</div>${main.map(row).join("")}` + (this.flags.storm && !this.storm?.active ? `<div class="trow ok"><b>▶</b><div><div class="tt">Thunderstorm</div><div class="ts">Weather. Dodge the lightning again.</div></div><button class="tact" data-act="storm">REPLAY</button></div>` : "");
+    if (tab === "main") body = `<div class="tmarks">${md} / ${main.length} done</div>${main.map(row).join("")}` + ((this.flags.storm || this.wins() > 0) && !this.storm?.active ? `<div class="trow ok"><b>▶</b><div><div class="tt">Thunderstorm</div><div class="ts">Weather. Dodge the lightning again.</div></div><button class="tact" data-act="storm">REPLAY</button></div>` : "");
     else if (tab === "side") body = `<div class="tmarks">${sd} / ${side.length} done</div>${side.map(row).join("")}`;
     else if (tab === "hats") { const have = HATS.filter((h) => this.hatOwned(h.id)).length; const pr = profile.read(); body = `<div class="tmarks">${have} / ${HATS.length} hats and gear</div><div class="agrid">${HATS.map((h) => { const own = this.hatOwned(h.id), on = h.slot ? pr.gear[h.slot] === h.id : pr.head === h.id, pic = own ? (h.slot ? slotIcon(h.slot, h.color!) : hatIcon(h.hat!)) : hatLocked; return `<button class="hatb ${own ? "own" : ""} ${on && own ? "on" : ""}" data-hat="${h.id}" ${own ? "" : "disabled"}><i>${pic}</i><div><div class="tt">${own ? h.name : "???"}</div>${PERKS[h.id] ? `<div class="ts" style="color:#f4c04a">${PERKS[h.id]}</div>` : ""}<div class="ts">${own ? (h.slot === "bag" ? "In your item bar: Q or 4" : on ? (h.slot ? "Wearing it. Click to take it off" : "Wearing it") : "Click to wear") : unlockLine(h, "drill")}</div></div></button>`; }).join("")}</div>`; }
     else if (tab === "items") { body = `<div class="trow ok"><b>☎</b><div><div class="tt">Cell phone</div><div class="ts">Press 1. Call the driller (shut in, weight on bit, trip), the engineer for help on what to do next, the directional driller, the superintendent, Houston, or Mom.</div></div><em>OWNED</em></div><div class="trow ${this.items.has("shotgun") ? "ok" : "wait"}"><b>${this.items.has("shotgun") ? "✔" : "?"}</b><div><div class="tt">${this.items.has("shotgun") ? "Shotgun" : "???"}</div><div class="ts">${this.items.has("shotgun") ? "Press 2 to ready it, click to fire. It only fires out in the country where the animals are, never around people." : "Somebody out there might lend you one."}</div></div><em>${this.items.has("shotgun") ? "OWNED" : ""}</em></div><div class="trow ${this.items.has("rod") ? "ok" : "wait"}"><b>${this.items.has("rod") ? "✔" : "?"}</b><div><div class="tt">${this.items.has("rod") ? "Fishing rod" : "???"}</div><div class="ts">${this.items.has("rod") ? "Press 3 to take it out, click to cast. Only near the pond or from the boat." : "There is one down by the water."}</div></div><em>${this.items.has("rod") ? "OWNED" : ""}</em></div>`; }
@@ -1194,7 +1194,7 @@ export class Game {
         this.clouds.push({ root, speed: 2 + R() * 3 });
       }
     }
-    const m = this.cloudMat!; m.emissiveColor = Color3.Lerp(Color3.Lerp(new Color3(1, 1, 1), new Color3(0.1, 0.13, 0.2), clamp(night * 1.15, 0, 1)), new Color3(0.3, 0.32, 0.38), this.gloom); m.alpha = this.astMode ? 0 : 0.9 * (1 - dk);
+    const m = this.cloudMat!; m.emissiveColor = Color3.Lerp(Color3.Lerp(new Color3(1, 1, 1), new Color3(0.1, 0.13, 0.2), clamp(night * 1.15, 0, 1)), new Color3(0.3, 0.32, 0.38), this.gloom); m.alpha = this.astMode ? 0 : 0.9 * (1 - dk) * (1 - this.gloom);
     for (const c of this.clouds) { c.root.position.x += c.speed * dt; if (c.root.position.x > 800) c.root.position.x = -800; c.root.setEnabled(!this.astMode); }
   }
   // ---------- the thunderstorm: once by itself, somewhere past half way and well short of the finale; again from the tally book ----------
@@ -1215,6 +1215,7 @@ export class Game {
       if (this.stormWait > 20) { this.stormWait = 0; this.startStorm(); }
       return;
     }
+    this.storm.follow(this.player.cam.position);
     if (!this.wellQuiet() || this.astMode || this.flags.finish) { this.storm.stop(); this.ui.toast("STORM MOVED OFF", "It will be back. Look after your well."); return; }
     if (!this.free()) return;   // a box on screen: the sky waits
     const r = this.storm.update(dt, this.player.pos);
@@ -1230,7 +1231,7 @@ export class Game {
     const a = ((hour - 6.5) / 13.25) * Math.PI, d = new Vector3(Math.cos(a) * 0.8, Math.sin(a) * 0.95, 0.45).normalize();
     k.sun.position.copyFrom(d.scale(1000)); k.moon.position.copyFrom(d.scale(-1000));
     const dk = this.asteroidT >= 0 ? Math.min(1, this.asteroidT / 6) : 0;
-    k.sun.setEnabled(!this.astMode && d.y > -0.1 && dk < 0.5); k.moon.setEnabled(!this.astMode && d.y < 0.1);
+    k.sun.setEnabled(!this.astMode && d.y > -0.1 && dk < 0.5 && this.gloom < 0.3); k.moon.setEnabled(!this.astMode && d.y < 0.1 && this.gloom < 0.3);
     k.sunMat.emissiveColor = Color3.Lerp(new Color3(1, 0.55, 0.28), new Color3(1, 1, 0.92), clamp(d.y * 3.2, 0, 1));
     k.starMat.alpha = this.astMode ? 1 : Math.max(clamp(night * 1.1 - 0.1, 0, 1), dk);
   }
@@ -1854,10 +1855,10 @@ export class Game {
     };
     const dawn = clamp(1 - Math.abs(elev) * 4, 0, 1) * (elev > -0.2 ? 1 : 0);
     let col = sky(day, dawn);
-    // a thunderstorm is a daytime sky with the lid on: brighter than night, grayer than day, white for an instant at each bolt
+    // a thunderstorm in the daytime: black and heavy overhead, the whole sky white for an instant at each flash
     const g = this.gloom, flash = this.storm?.flash ?? 0;
-    if (g > 0.01) col = Color3.Lerp(Color3.Lerp(col, sky(1, 0), g), new Color3(0.3, 0.33, 0.4), 0.7 * g);
-    if (flash > 0) col = Color3.Lerp(col, new Color3(0.85, 0.88, 1), flash * 0.6);
+    if (g > 0.01) col = Color3.Lerp(col, new Color3(0.12, 0.14, 0.19), g);
+    if (flash > 0) col = Color3.Lerp(col, new Color3(0.82, 0.86, 1), flash * 0.7);
     const dark = this.asteroidT >= 0 ? Math.min(1, this.asteroidT / 6) : 0;     // the asteroid is in the sky: the day goes dark
     if (dark > 0) col = Color3.Lerp(col, new Color3(0.012, 0.01, 0.022), dark);
     if (this.astMode) { col = new Color3(0.008, 0.007, 0.018); }
@@ -1865,7 +1866,7 @@ export class Game {
     this.scene.fogColor = col.clone();
     this.env.hemi.intensity = this.astMode ? 0.32 : (0.5 + 0.4 * day) * (1 - 0.45 * dark);
     this.env.sun.intensity = this.astMode ? 1.15 : (0.2 + 1.05 * day) * (1 - 0.7 * dark);
-    if (g > 0.01) { this.env.hemi.intensity = this.env.hemi.intensity * (1 - g) + 0.62 * g + flash * 0.9; this.env.sun.intensity = this.env.sun.intensity * (1 - g) + 0.35 * g; }
+    if (g > 0.01) { this.env.hemi.intensity = this.env.hemi.intensity * (1 - g) + 0.36 * g + flash * 1.3; this.env.sun.intensity = this.env.sun.intensity * (1 - g) + 0.08 * g; }
     const az = (hour - 6.5) / 13.25 * Math.PI;
     const ex = Math.cos(az), ey = Math.max(0.12, elev);
     this.env.sun.direction.set(-ex * 0.8, -ey, -0.45);

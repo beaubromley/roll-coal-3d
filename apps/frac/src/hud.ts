@@ -49,7 +49,7 @@ export function items(hooks: PhoneHooks & { wedge(): boolean; driver(): boolean;
     bar.querySelectorAll<HTMLButtonElement>("[data-s]").forEach((b) => (b.onclick = (e) => { e.stopPropagation(); const s = b.dataset.s as typeof held; if (s === "phone" && held === "phone") call(); else if ((s === "wedge" || s === "driver") && held === s) hooks.swing(); else set(s); }));
   };
   const set = (s: typeof held) => { held = s; hooks.holding(s); paint(); };
-  const next = () => { const list = have(); set(list[(list.indexOf(held) + 1) % list.length]); };
+  const next = (d = 1) => { const list = have(); set(list[(list.indexOf(held) + d + list.length) % list.length]); };   // d: which way round the bar
   const drawLive = () => { const d = hooks.live(); $("ph-live").innerHTML = `<h4>${d.title}</h4>` + d.rows.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join(""); $("ph-time").textContent = hooks.clock(); };
   const hang = () => { if (phone.hidden) return; phone.hidden = true; clearInterval(live); hooks.closed(); };
   const menu = () => {
@@ -77,7 +77,7 @@ export function items(hooks: PhoneHooks & { wedge(): boolean; driver(): boolean;
     if (e.repeat || !hooks.ok()) return;
     if (e.code === "KeyQ") next(); else if (e.code === "Digit1") set("phone"); else if (e.code === "Digit2" && hooks.wedge()) set("wedge"); else if (e.code === "Digit3" && hooks.driver()) set("driver"); else if (e.code === "Digit0") set("none");
   }, true);
-  window.addEventListener("wheel", (e) => { if (hooks.ok() && phone.hidden && document.pointerLockElement && Math.abs(e.deltaY) > 4) next(); }, { passive: true });
+  window.addEventListener("wheel", (e) => { if (hooks.ok() && phone.hidden && document.pointerLockElement && Math.abs(e.deltaY) > 4) next(e.deltaY > 0 ? 1 : -1); }, { passive: true });
   paint();
   return { get held() { return held; }, call, hang, get open() { return !phone.hidden; }, set, repaint: paint };
 }

@@ -23,7 +23,7 @@ export function openSlots(o: SlotChoice) {
   const rows = SLOTS.map((n) => {
     const d = line("drill", n), f = line("frac", n), at = Math.max(d?.at ?? 0, f?.at ?? 0);
     const label = d || f
-      ? `${GAME_NAME.drill}: ${d?.line ?? "not started"}<small>${GAME_NAME.frac}: ${f?.line ?? "not started"}${at ? " · " + new Date(at).toLocaleDateString([], { month: "short", day: "numeric" }) : ""}</small>`
+      ? `<em>${GAME_NAME.drill}: ${d?.line ?? "not started"}</em><em>${GAME_NAME.frac}: ${f?.line ?? "not started"}</em>${at ? `<small>${new Date(at).toLocaleDateString([], { month: "short", day: "numeric" })}</small>` : ""}`
       : "empty";
     const off = o.mode === "continue" && !line(o.game, n);
     return `<button class="tslot" data-n="${n}" ${off ? "disabled" : ""}><b>SLOT ${n}</b><span>${label}</span></button>`;
